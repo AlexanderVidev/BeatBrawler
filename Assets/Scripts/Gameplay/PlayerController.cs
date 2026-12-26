@@ -35,7 +35,7 @@ public class PlayerController : Fighter
     void OnEnable() { AudioSync.OnBeat += OnBeat; }
     void OnDisable() { AudioSync.OnBeat -= OnBeat; }
 
-    void OnBeat()
+    internal void OnBeat()
     {
         if (!canAct) return;
         var action = bufferedAction;
@@ -54,11 +54,17 @@ public class PlayerController : Fighter
     {
         if (!canAct) return;
 
-        float h = Input.GetAxisRaw("Horizontal");
-        if (animator != null)
-            animator.SetBool("isWalking", h != 0f); 
+        MoveHorizontally(Input.GetAxisRaw("Horizontal"), Time.deltaTime);
+        BufferCombatInput(Input.GetKeyDown(KeyCode.J), Input.GetKeyDown(KeyCode.K));
+    }
 
-        float dx = h * moveSpeed * Time.deltaTime;
+    internal void MoveHorizontally(float direction, float deltaTime)
+    {
+        if (!canAct) return;
+        if (animator != null)
+            animator.SetBool("isWalking", direction != 0f);
+
+        float dx = direction * moveSpeed * deltaTime;
         float left = minX;
         float right = maxX;
         if (clampToCamera && cam != null)
@@ -72,13 +78,16 @@ public class PlayerController : Fighter
         if (dx != 0f) transform.Translate(Vector3.right * dx, Space.World);
 
         AutoFaceToOpponent();
+    }
 
-        // --- Combat Inputs ---
+    internal void BufferCombatInput(bool attackPressed, bool blockPressed)
+    {
+        if (!canAct) return;
         // Latest input wins; block wins if both are pressed in the same frame.
-        if (Input.GetKeyDown(KeyCode.J))
-            bufferedAction = BufferedAction.Attack;
-        if (Input.GetKeyDown(KeyCode.K))
+        if (blockPressed)
             bufferedAction = BufferedAction.Block;
+        else if (attackPressed)
+            bufferedAction = BufferedAction.Attack;
     }
 
     private IEnumerator BlockForBeat()

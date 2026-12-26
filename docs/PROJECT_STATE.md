@@ -28,3 +28,9 @@ Next: automated Unity gameplay tests, clock/hitch and song-change verification, 
 - New personal continuation target: AlexanderVidev/BeatBrawler. Verified private and empty at migration; owner authorized source transfer. Release permissions remain unresolved.
 - Latest verified gameplay checkpoint 84aa27f on local portfolio-development. Git shell cannot resolve github.com. A source snapshot is prepared for connector migration rather than pushing full repository history; the original local first-party and third-party assets remain intact. See REPOSITORY_TRANSFER.md.
 - Next work batch: Phase 2 Unity regression suite, movement/facing tests, both victory outcomes, twenty rematches and stale actions; then Phase 3 rhythm measurements. See PHASE_SCHEDULE for capability/model assignments.
+
+## Phase 2 regression checkpoint
+
+- Phase 2 is in progress on `phase-2-gameplay-regressions` in the personal BeatBrawler continuation. Added Edit Mode and Play Mode tests covering both winners, twenty rematches, stale combat actions, guard arbitration, player movement and facing, track changes, and natural track end. See TEST_MATRIX for the run instructions and coverage.
+- Python static suite passed 8/8. Unity compilation and runtime results are pending. The fixture uses generated silence and programmatic scene objects, so it can run against the source snapshot in Unity 6000.1.13f1. The Main-scene playtest needs the authorized local assets.
+- Next Phase 2 batch: run both Unity suites, add reactive-opponent movement coverage, and verify the full scene in the asset-complete development copy. Phase 3 follows the Phase 2 gate.

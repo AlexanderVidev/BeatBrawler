@@ -31,3 +31,19 @@ Record command/date/environment, expected result and observed result for each ex
 6. Post-fix baseline audit PASS. Fallback compilation PASS, 20 scripts, 289 references, 4 warnings. Diff reviewed; no full build or comprehensive Play Mode automated test.
 
 These are smoke tests, not proof of exact timing, AI fairness, all songs, all movement cases or release quality.
+
+## Phase 2 automated checkpoint
+
+The Unity Test Framework suite lives in `Assets/Tests`. In Unity 6000.1.13f1, open **Window → General → Test Runner**. Run **Edit Mode → Run All**, then **Play Mode → Run All**. The Play Mode fixture creates its own fighters, UI panels and silent audio clips in memory. Running these tests does not require restoring the prototype tracks or opening Main.
+
+| Mode | Checks | Status |
+|---|---|---|
+| Edit Mode | Lethal damage sends one KO notification per life. Full heal permits a new KO. | Pending Unity execution |
+| Play Mode | Both KO outcomes over twenty rematches, clean health, positions and action history, no stale hitboxes or buffered guard | Pending Unity execution |
+| Play Mode | Guard takes priority for same-frame input, latest input wins across frames, consumed input stays consumed, guard clears on reset | Pending Unity execution |
+| Play Mode | Repeated player movement into both arena edges and into the opponent from both sides, mirrored attack origin and physics-trigger damage | Pending Unity execution |
+| Play Mode | Song change loads a new clip and beat map, a real scheduled beat consumes input, and natural track end reports a draw | Pending Unity execution |
+
+- Cloud checkout baseline and post-change static suite: `python -m unittest discover -s Tools -p 'test_*.py' -v` (8/8 passed).
+- The Cloud checkout has no Unity 6000.1.13f1 editor. Unity compilation and test execution need the matching editor. The Main-scene smoke test still needs the authorized local development assets documented in REPOSITORY_TRANSFER.md.
+- Remaining Phase 2 verification includes the Main scene, actual keyboard controls, and the reactive opponent's movement teardown during a slide.

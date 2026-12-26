@@ -1,0 +1,4 @@
+{
+    "name": "BeatBrawler.Gameplay",
+    "references": ["UnityEngine.UI", "Unity.TextMeshPro"]
+}

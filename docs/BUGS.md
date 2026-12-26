@@ -1,0 +1,35 @@
+# Issue backlog — baseline static findings
+
+Initial findings below were **static**; see the repair checkpoint evidence after the table. P0 = blocks core reliable fight or rhythm; P1 = important correctness/quality; P2 = cleanup. Record reproduction, test and fix commit in this file when available.
+
+| ID | Priority | Evidence / symptom to reproduce | Acceptance |
+|---|---|---|---|
+| BB-001 | P0 | `BehaviorController.Start` caches `AudioSync.CurrentSongData` before song selection; no refresh. | Selecting different songs and replaying updates energy/section context and resets beat index/cache. |
+| BB-002 | P0 | `AudioSync.BeatCoroutine` uses scaled frame waits and invokes listeners before updating interval/timestamp. | DSP-relative times and beat IDs correct; no missing/duplicate beats in controlled test; defined hitch policy. |
+| BB-003 | P0 | `Fighter.ResetFighter` resets health/position/canAct only; buffer, coroutines, history, block, AI counters persist. | Repeated reset, KO and track switch clear round state; no late hit/movement/actions. |
+| BB-004 | P0 | `GameManager.ReportKO` stops AudioSource but not beat coroutine; player OnBeat lacks canAct guard. | KO/song end stops beat decisions and gameplay, no stale input on restart. |
+| BB-005 | P1 | `PlayerController.OnBeat` can attack and block when both buffers set; timing and actionAvailable flags are unused for gating. | Deterministic mutually exclusive input resolution, one committed action per beat. |
+| BB-006 | P1 | AI `ApplyMovement`: approach step multiplies speed again, boundary reverses movement, sprite bounds influence movement; slide can continue through reset. | No overlap/overshoot or reversal surprise, both fighters remain inside arena and stop at round end. |
+| BB-007 | P1 | Scene BehaviorController history count = 3, repetition threshold = 5; condition unreachable. | History and repetition semantics tested, patterns affect policy. |
+| BB-008 | P1 | `Fighter` flips sprite only; attacks origins independently offset; Animator attack/block clips not triggered by scripts. | Facing/offset works on both sides; actions drive readable animations and hit direction. |
+| BB-009 | P1 | AI class `ReactiveEnemyController` lives in `AI/EnemyController.cs`; `BeatIndicatorUI` in BeatIndicator.cs. Scene GUID wiring exists but Unity import/attach compatibility needs runtime verification. | No missing script or animation references in baseline scene. |
+| BB-010 | P2 | Empty AudioTimeline/PlayerInputLogger/analyzer tool, unused TMP samples, no custom automated tests/CI. | Remove only after reference check, implement test suite and document clean build. |
+
+Blocker: direct git network DNS and MSYS process error. Private GitHub connector reads remain available, but a push/remote PR has not been attempted.
+
+
+## Repair checkpoint and evidence
+
+| ID | Status |
+|---|---|
+| BB-001 | Implemented current-song context and reset; song-change/energy metrics pending. |
+| BB-002 | Implemented DSP-relative scheduler and latest-due-beat hitch policy; timing metrics pending. |
+| BB-003 | Smoke-tested KO/replay: both HP and positions reset, new history starts empty. Full 20-cycle test pending. |
+| BB-004 | Observed KO and victory panel; cleanup implemented; natural song-end and no-late-action assertions pending. |
+| BB-005 | Observed attack/block input records, one-slot arbitration implemented; automated simultaneous-input assertions pending. |
+| BB-006 | Observed crossing/overlap before correction; shared spacing, capped approach, clamped boundaries implemented; after correction fight damages both without crossing at observed moments. Held movement/edge stress pending. |
+| BB-007 | Lookback reaches repetition threshold (5); policy impact not benchmarked. |
+| BB-008 | Origins mirrored; fight damage works in default positions; both-facing and new animations pending. |
+| BB-009 | Editor loaded scene and entered Play Mode, no runtime missing-script errors observed; cleanup pending. |
+| BB-011 | Resolved empty Untitled scene by opening Main; documented quick start. |
+| BB-012 | Fixed floating fighters, overlapping initial panels, and song-list component attached to replay prompt. Final scene Start, song menu, fight visually verified. |

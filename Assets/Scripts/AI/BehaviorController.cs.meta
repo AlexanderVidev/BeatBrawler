@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 839e2ef561ef8654ea167021a0e119c5
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - playerModel: {instanceID: 0}
+  - songJson: {fileID: 4900000, guid: 49f5520a666587f4d93d2466f72c4f8a, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

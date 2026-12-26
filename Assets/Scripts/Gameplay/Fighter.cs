@@ -1,0 +1,170 @@
+using UnityEngine;
+using System.Collections;
+
+public enum Team { Player, Enemy }
+
+public abstract class Fighter : MonoBehaviour
+{
+    [Header("Fighter")]
+    public Team team;
+    public Health health;
+    public Transform spriteRoot;
+    public Transform attackOrigin;
+
+    [Range(0f, 1f)] public float blockDamageFactor = 0.2f;
+
+    [Header("Facing")]
+    public Transform opponent;          // set by GameManager
+    public bool autoFaceOpponent = true;
+
+    protected bool isBlocking;
+    protected bool canAct = true;
+    public bool CanAct => canAct;
+    protected bool facingRight = true;
+    protected Animator animator; // <-- ADDED
+    private Collider2D bodyCollider;
+
+    private Coroutine activeFlashCoroutine;
+    protected SpriteRenderer spriteRenderer;
+    protected Color originalColor;
+    private Vector3 startPosition;
+
+    protected virtual void Awake()
+    {
+        if (health == null) health = GetComponent<Health>();
+        if (health != null) health.onDeath += OnDeath;
+
+        if (spriteRoot != null)
+        {
+            spriteRenderer = spriteRoot.GetComponent<SpriteRenderer>();
+            animator = spriteRoot.GetComponent<Animator>(); // <-- ADDED
+            if (spriteRenderer != null) originalColor = spriteRenderer.color;
+        }
+        bodyCollider = GetComponent<Collider2D>();
+        startPosition = transform.position;
+    }
+
+    protected virtual void OnDestroy()
+    {
+        if (health != null) health.onDeath -= OnDeath;
+    }
+
+    public void ResetFighter()
+    {
+        SetCanAct(false);
+        if (health != null) health.HealFull();
+        transform.position = startPosition;
+        if (TryGetComponent<Rigidbody2D>(out var body))
+        {
+            body.position = startPosition;
+            body.linearVelocity = Vector2.zero;
+            body.angularVelocity = 0;
+        }
+        AutoFaceToOpponent();
+        SetCanAct(true);
+    }
+
+    public void SetCanAct(bool state)
+    {
+        canAct = state;
+        if (state) return;
+        StopAllCoroutines();
+        activeFlashCoroutine = null;
+        isBlocking = false;
+        if (spriteRenderer != null) spriteRenderer.color = originalColor;
+        if (animator != null) animator.SetBool("isWalking", false);
+        if (TryGetComponent<Rigidbody2D>(out var body))
+        {
+            body.linearVelocity = Vector2.zero;
+            body.angularVelocity = 0;
+        }
+        foreach (var hitbox in GetComponentsInChildren<AttackHitbox>())
+        {
+            hitbox.gameObject.SetActive(false);
+            Destroy(hitbox.gameObject);
+        }
+        ClearRoundState();
+    }
+
+    protected virtual void ClearRoundState() { }
+
+    public virtual void ReceiveHit(int damage)
+    {
+        if (health == null || !canAct) return;
+        int final = isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
+        health.TAKE(final);
+    }
+
+    public void PerformFlash(Color color, float duration)
+    {
+        if (spriteRenderer == null) return;
+        if (activeFlashCoroutine != null) StopCoroutine(activeFlashCoroutine);
+        activeFlashCoroutine = StartCoroutine(FlashColorCoroutine(color, duration));
+    }
+
+    private IEnumerator FlashColorCoroutine(Color color, float duration)
+    {
+        spriteRenderer.color = color;
+        yield return new WaitForSeconds(duration);
+        spriteRenderer.color = isBlocking ? Color.gray : originalColor;
+        activeFlashCoroutine = null;
+    }
+
+    protected void Face(float dx)
+    {
+        if (dx == 0) return;
+        bool wantRight = dx > 0;
+        if (facingRight != wantRight)
+        {
+            facingRight = wantRight;
+            if (spriteRoot != null)
+            {
+                Vector3 s = spriteRoot.localScale;
+                s.x = Mathf.Abs(s.x) * (facingRight ? 1 : -1);
+                spriteRoot.localScale = s;
+            }
+        }
+        // Origins are siblings of the sprite, so flipping the sprite alone does not mirror them.
+        if (attackOrigin != null && attackOrigin.parent == transform)
+        {
+            Vector3 origin = attackOrigin.localPosition;
+            origin.x = Mathf.Abs(origin.x) * (facingRight ? 1 : -1);
+            attackOrigin.localPosition = origin;
+        }
+    }
+
+    protected float ClampAgainstOpponent(float proposedX)
+    {
+        if (opponent == null || bodyCollider == null) return proposedX;
+        var other = opponent.GetComponent<Collider2D>();
+        if (other == null) return proposedX;
+        float selfX = transform.position.x;
+        float otherX = opponent.position.x;
+        float separation = bodyCollider.bounds.extents.x + other.bounds.extents.x + 0.02f;
+        // Allow retreat from existing overlap, but prevent moving further into or through a fighter.
+        if (selfX <= otherX)
+            return Mathf.Min(proposedX, Mathf.Max(selfX, otherX - separation));
+        return Mathf.Max(proposedX, Mathf.Min(selfX, otherX + separation));
+    }
+
+    protected void AutoFaceToOpponent()
+    {
+        if (!autoFaceOpponent || opponent == null) return;
+        float dx = opponent.position.x - transform.position.x;
+        if (Mathf.Abs(dx) > 0.0001f) Face(dx);
+    }
+
+    protected AttackHitbox SpawnHitbox(int damage, float lifetime, Vector2 size, Vector2 localOffset)
+    {
+        var go = new GameObject("Hitbox");
+        var hb = go.AddComponent<AttackHitbox>();
+        hb.Initialize(this, damage, lifetime, size, localOffset);
+        return hb;
+    }
+
+    protected virtual void OnDeath()
+    {
+        SetCanAct(false);
+        GameManager.Instance?.ReportKO(this);
+    }
+}

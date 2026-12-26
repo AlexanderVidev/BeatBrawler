@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 91e422e854a7bc14b91f425daf70cbf4
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - songClip: {instanceID: 0}
+  - beatMapJson: {fileID: 4900000, guid: 49f5520a666587f4d93d2466f72c4f8a, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -16,4 +16,3 @@ Phase 2: core gameplay stabilization. The original prototype is playable locally
 Prototype assets and songs are not cleared for public redistribution. A clean release will use verified redistributable content.
 
 **Private source snapshot:** Existing uncleared audio and third-party binary art are intentionally not committed to this repository. The full local development workspace remains playable; follow [repository transfer notes](docs/REPOSITORY_TRANSFER.md) before attempting a clean-clone playtest.
-

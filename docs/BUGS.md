@@ -33,3 +33,14 @@ Blocker: direct git network DNS and MSYS process error. Private GitHub connector
 | BB-009 | Editor loaded scene and entered Play Mode, no runtime missing-script errors observed; cleanup pending. |
 | BB-011 | Resolved empty Untitled scene by opening Main; documented quick start. |
 | BB-012 | Fixed floating fighters, overlapping initial panels, and song-list component attached to replay prompt. Final scene Start, song menu, fight visually verified. |
+
+## Deferred combat backlog — owner playtest feedback (2026-12-26)
+
+| ID | Priority | Reported / proposed | Acceptance |
+|---|---|---|---|
+| BB-013 | P1 | Owner reports enemy approach continuously pushes player toward arena edge (extends BB-006). | Normal contact/approach does not push the opponent indefinitely; intentional knockback is explicit; movement escape and boundaries tested. |
+| BB-014 | P1 | Deliberate side switching and consistent facing requested (extends BB-008). | Both directions work; facing, movement, hitbox and guard direction agree; no unintended overlap or edge traps. |
+| BB-015 | P1 | Verify existing blocking; evaluate normal guard chip damage and timed perfect guard/parry. | Normal guard reduces damage; if adopted, correctly timed perfect guard takes zero damage; invalid/late guard handled; timing and spam cases tested. |
+| BB-016 | P2 | Optional jumping and aerial crossover. | Design decision recorded; if adopted, grounded/airborne transitions, landing, crossover/facing, boundaries and beat/action rules tested. |
+
+Status: deferred; no gameplay implementation in this update. BB-013/014 are owner-reported behavior/design follow-ups, not independently reproduced in this update. BB-015/016 are proposed mechanics.

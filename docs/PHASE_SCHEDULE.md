@@ -28,3 +28,10 @@ At each checkpoint report the current phase, verified completed work, outstandin
 - Local development copy has been opened and upgraded to Unity 6000.7.1f1 (6.7 LTS); editor and package settings changed and Assembly-CSharp.dll was rebuilt. The GitHub main snapshot still declares 6000.1.13f1. Do not mix editor migration changes with gameplay changes blindly; synchronize the Phase 3 Codex branch/commit, then verify import, compilation, Play Mode and package/build compatibility on 6.7.1f1 before publishing the migration.
 - The owner indicates Phase 3 is being finalized in Codex. Main and local development checkout do not yet contain the Phase 3 handoff or its test evidence. Validate Phase 2/3 gates, record actual results and commit the approved changes. Keep restricted prototype audio/art out of the public-source pipeline.
 - Next: Phase 4 (adaptive AI and evaluation), using Codex medium reasoning for implementation and automated tests; ChatGPT medium only if benchmark design or interpretation needs help. Verify legal actions, causal player-history use, seeded policy comparisons and metrics before Phase 5.
+
+## Deferred combat additions (2026-12-26)
+
+- After Phase 3 handoff, reopen the Phase 2 contact/facing regression check: stop continuous enemy pushing, support deliberate side changes and consistent opposing facing.
+- In Phase 4's combat design checkpoint, evaluate ordinary guard chip damage, zero-damage perfect block/parry and optional jumping/crossover; decide beat timing, recovery and control semantics before implementation or AI benchmarks.
+- Integrate adopted action animations in Phase 5B and verify mechanics in Phase 6. Continue Codex medium for implementation when scheduled.
+- No new work is started now; see PROJECT_PLAN.md and BUGS.md (BB-013–016).

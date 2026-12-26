@@ -97,3 +97,13 @@ Defer online multiplayer, multiple game modes, large story/levels, mobile ports,
 
 ## Execution overlay (V3.1)
 See PHASE_SCHEDULE.md and ENGINEERING_PROTOCOL.md for the current phase, model/tool categories, estimated effort and required handoffs. The product scope and seven gates above are unchanged.
+
+## Combat mechanics follow-up (owner request, 2026-12-26)
+
+Deferred until the Phase 3 handoff; roadmap only, not implemented.
+
+- **P1 — Contact and arena pressure (Phase 2 regression follow-up, before Phase 4 benchmarks):** Reproduce the enemy walking into the player and continuously pushing them toward the arena edge. Stop normal approach at contact/fighting distance; distinguish intentional attack knockback from passive body pushing. Both fighters stay within bounds and can move away freely. Retest at both arena edges and across repeated rematches.
+- **P1 — Side switching and facing (Phase 2 regression follow-up):** Support intentional side changes/crossovers without clipping or uncontrolled pushing. Evaluate automatic opponent-facing while neutral/moving, preserving facing through committed actions where needed for clear inputs; mirror sprites, attack origins, guard direction and AI approach consistently. Test side changes in both directions, at boundaries, and during action recovery. Exact control rules to be decided.
+- **P1 — Guard and perfect guard (Phase 4 combat design before policy benchmarks):** Retain and verify existing blocking. Define normal guard damage reduction (potential chip damage) versus a well-timed parry/perfect block that takes zero damage. Determine timing windows, input/beat integration, direction, recovery, readability and anti-spam rules during design. Benchmark both policies under the same legal-action constraints.
+- **P2 — Jump and aerial crossover (Phase 4 design evaluation; Phase 5 animation integration if adopted):** Evaluate jumping, grounded/airborne states, gravity/landing, arena bounds, collision while airborne, intentional jumping over an opponent and automatic facing after landing. Decide air attacks/guards and beat integration before implementation. Do not add a mandatory feature until the core combat loop is stable.
+- **Phase 5/6 follow-through:** Match animations and effects to every adopted action, and test both-facing hits/guards, passive contact, deliberate crossovers, guard damage, zero-damage perfect blocks, timing edges and repeated rounds. Tune mechanics with playtests rather than copying another game's exact rules.

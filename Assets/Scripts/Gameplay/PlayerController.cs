@@ -17,12 +17,14 @@ public class PlayerController : Fighter
     public Vector2 hitboxSize = new Vector2(1.2f, 1.0f);
     public Vector2 hitboxOffset = new Vector2(0.8f, 0f);
     public float timingRange = 0.25f;
+    [Min(0f)] public float inputLeadSeconds = 0.20f;
 
     [Header("AI Tracking")]
     public PlayerModel playerModel;
 
     private enum BufferedAction { None, Attack, Block }
     private BufferedAction bufferedAction;
+    private int? bufferedBeatIndex;
 
     private Camera cam;
 
@@ -39,23 +41,35 @@ public class PlayerController : Fighter
     {
         if (!canAct) return;
         var action = bufferedAction;
-        bufferedAction = BufferedAction.None;
+        var target = bufferedBeatIndex;
+        ClearBufferedInput();
+        if (target.HasValue && AudioSync.Instance?.CurrentBeatIndex != target.Value) return;
         if (action == BufferedAction.Attack && !isBlocking) Attack();
         else if (action == BufferedAction.Block && !isBlocking) StartCoroutine(BlockForBeat());
     }
 
-    protected override void ClearRoundState()
+    internal void ClearBufferedInput()
     {
         bufferedAction = BufferedAction.None;
+        bufferedBeatIndex = null;
+    }
+
+    protected override void ClearRoundState()
+    {
+        ClearBufferedInput();
         if (playerModel != null) playerModel.ClearHistory();
     }
 
     void Update()
     {
-        if (!canAct) return;
+        var audio = AudioSync.Instance;
+        if (!canAct || (audio != null && audio.IsPaused)) return;
 
         MoveHorizontally(Input.GetAxisRaw("Horizontal"), Time.deltaTime);
-        BufferCombatInput(Input.GetKeyDown(KeyCode.J), Input.GetKeyDown(KeyCode.K));
+        bool attack = Input.GetKeyDown(KeyCode.J);
+        bool block = Input.GetKeyDown(KeyCode.K);
+        if ((attack || block) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
+            BufferCombatInput(attack, block, beatIndex);
     }
 
     internal void MoveHorizontally(float direction, float deltaTime)
@@ -80,14 +94,12 @@ public class PlayerController : Fighter
         AutoFaceToOpponent();
     }
 
-    internal void BufferCombatInput(bool attackPressed, bool blockPressed)
+    internal void BufferCombatInput(bool attackPressed, bool blockPressed, int? beatIndex = null)
     {
-        if (!canAct) return;
+        if (!canAct || (!attackPressed && !blockPressed)) return;
         // Latest input wins; block wins if both are pressed in the same frame.
-        if (blockPressed)
-            bufferedAction = BufferedAction.Block;
-        else if (attackPressed)
-            bufferedAction = BufferedAction.Attack;
+        bufferedAction = blockPressed ? BufferedAction.Block : BufferedAction.Attack;
+        bufferedBeatIndex = beatIndex;
     }
 
     private IEnumerator BlockForBeat()

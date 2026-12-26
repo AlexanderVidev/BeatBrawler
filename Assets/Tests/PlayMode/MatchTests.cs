@@ -48,6 +48,7 @@ public class MatchTests
     [UnityTearDown]
     public IEnumerator TearDown()
     {
+        if (match != null) match.ResumeFight();
         if (audioSync != null) audioSync.StopSongPlayback();
         GameManager.selectedSong = previousSong;
         Object.Destroy(fixture);
@@ -186,6 +187,125 @@ public class MatchTests
         Assert.That(match.victoryText.text, Is.EqualTo("Draw!"));
         Assert.That(player.CanAct || enemy.CanAct, Is.False);
     }
+
+    [UnityTest]
+    public IEnumerator PausedCountInResumesWithoutReplayingBufferedInput()
+    {
+        StartSong(CreateSilentTrack("Pause", 3, 0.25f, 0.5f));
+        player.BufferCombatInput(false, true, 0);
+        match.PauseFight();
+        Assert.That(audioSync.IsPaused, Is.True);
+        yield return new WaitForSecondsRealtime(0.45f);
+        Assert.That(audioSync.CurrentBeatIndex, Is.EqualTo(-1));
+        match.ResumeFight();
+        Assert.That(audioSync.IsPaused, Is.False);
+
+        float deadline = Time.realtimeSinceStartup + 3f;
+        while (audioSync.CurrentBeatIndex < 0 && Time.realtimeSinceStartup < deadline)
+            yield return null;
+
+        Assert.That(audioSync.CurrentBeatIndex, Is.EqualTo(0));
+        Assert.That(player.playerModel.GetLastNMoves(5), Is.Empty);
+    }
+
+    [UnityTest]
+    public IEnumerator ScheduledBeatPublishesTimingBeforePhysicsImpact()
+    {
+        StartSong(CreateSilentTrack("Impact", 3, 0.15f, 0.5f));
+        player.BufferCombatInput(true, false, 0);
+        BeatDispatch? decisionBeat = null;
+        BeatDispatch? actionBeat = null;
+        double impactDsp = -1;
+        void ObserveDecision() => decisionBeat = audioSync.CurrentBeat;
+        void ObserveBeat() => actionBeat = audioSync.CurrentBeat;
+        void ObserveDamage(int current, int maximum)
+        {
+            if (current < maximum) impactDsp = AudioSettings.dspTime;
+        }
+
+        AudioSync.OnDecisionBeat += ObserveDecision;
+        AudioSync.OnBeat += ObserveBeat;
+        enemy.health.onHealthChanged += ObserveDamage;
+        try
+        {
+            float deadline = Time.realtimeSinceStartup + 2f;
+            while (impactDsp < 0 && Time.realtimeSinceStartup < deadline)
+                yield return null;
+
+            Assert.That(decisionBeat.HasValue && actionBeat.HasValue, Is.True);
+            var decision = decisionBeat.Value;
+            var beat = actionBeat.Value;
+            Assert.That(decision.Index, Is.Zero);
+            Assert.That(decision.PlannedDspTime, Is.EqualTo(beat.PlannedDspTime));
+            Assert.That(decision.IntervalSeconds, Is.EqualTo(0.35f).Within(0.001f));
+            Assert.That(beat.DispatchedDspTime, Is.GreaterThanOrEqualTo(beat.PlannedDspTime));
+            Assert.That(impactDsp, Is.GreaterThanOrEqualTo(beat.DispatchedDspTime));
+            Debug.Log($"Beat dispatch delay: {(beat.DispatchedDspTime - beat.PlannedDspTime) * 1000:F2} ms. " +
+                      $"Physics impact delay: {(impactDsp - beat.PlannedDspTime) * 1000:F2} ms.");
+        }
+        finally
+        {
+            AudioSync.OnDecisionBeat -= ObserveDecision;
+            AudioSync.OnBeat -= ObserveBeat;
+            enemy.health.onHealthChanged -= ObserveDamage;
+        }
+    }
+
+#if UNITY_EDITOR
+    private static readonly string[] Phase3Tracks = { "slate-circuit", "copper-current", "static-relay" };
+
+    [UnityTest]
+    public IEnumerator SupportedTrackCompletesAt60Fps([ValueSource(nameof(Phase3Tracks))] string track)
+    {
+        string path = "Assets/Songs/Phase3/" + track;
+        var clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".ogg");
+        var map = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(path + ".json");
+        Assert.That(clip, Is.Not.Null);
+        Assert.That(map, Is.Not.Null);
+
+        var delays = new List<double>();
+        var ids = new HashSet<int>();
+        int skipped = 0;
+        void ObserveBeat()
+        {
+            var beat = audioSync.CurrentBeat.Value;
+            ids.Add(beat.Index);
+            delays.Add((beat.DispatchedDspTime - beat.PlannedDspTime) * 1000);
+            skipped += beat.SkippedBeats;
+        }
+
+        int frameLimit = Application.targetFrameRate;
+        int vSync = QualitySettings.vSyncCount;
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 60;
+        AudioSync.OnBeat += ObserveBeat;
+        int expectedBeats;
+        try
+        {
+            StartSong(new SongChoice { songName = track, audioClip = clip, beatMapJson = map });
+            expectedBeats = audioSync.CurrentSongData.beats.Count;
+            float deadline = Time.realtimeSinceStartup + clip.length + 5f;
+            while (audioSync.IsPlaying && Time.realtimeSinceStartup < deadline)
+                yield return null;
+        }
+        finally
+        {
+            AudioSync.OnBeat -= ObserveBeat;
+            Application.targetFrameRate = frameLimit;
+            QualitySettings.vSyncCount = vSync;
+        }
+
+        Assert.That(audioSync.IsPlaying, Is.False);
+        Assert.That(match.victoryText.text, Is.EqualTo("Draw!"));
+        Assert.That(ids.Count, Is.EqualTo(expectedBeats), "Missing beat IDs.");
+        Assert.That(delays.Count, Is.EqualTo(ids.Count), "Duplicate beat IDs.");
+        Assert.That(skipped, Is.Zero);
+        delays.Sort();
+        var p95 = delays[Mathf.CeilToInt(0.95f * delays.Count) - 1];
+        Debug.Log($"{track}: {delays.Count} beats, p95 {p95:F2} ms, max {delays[delays.Count - 1]:F2} ms.");
+        Assert.That(p95, Is.LessThanOrEqualTo(33));
+    }
+#endif
 
     private void AssertFacingAndSpacing(float facing)
     {

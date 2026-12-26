@@ -34,3 +34,10 @@ Next: automated Unity gameplay tests, clock/hitch and song-change verification, 
 - Phase 2 is in progress on `phase-2-gameplay-regressions` in the personal BeatBrawler continuation. Added Edit Mode and Play Mode tests covering both winners, twenty rematches, stale combat actions, guard arbitration, player movement and facing, track changes, and natural track end. See TEST_MATRIX for the run instructions and coverage.
 - Python static suite passed 8/8. Unity compilation and runtime results are pending. The fixture uses generated silence and programmatic scene objects, so it can run against the source snapshot in Unity 6000.1.13f1. The Main-scene playtest needs the authorized local assets.
 - Next Phase 2 batch: run both Unity suites, add reactive-opponent movement coverage, and verify the full scene in the asset-complete development copy. Phase 3 follows the Phase 2 gate.
+
+## Phase 3 rhythm checkpoint
+
+- Started Phase 3 on `phase-3-rhythm-engine` from the Phase 2 regression checkpoint. The Phase 2 Unity gate remains pending.
+- Added DSP timestamps and hitch accounting, per-beat input windows, count-in and playback pause, metadata validation, and a Librosa CLI with a versioned map format. Main now references three original Sound instrumentals with measured tempos of 95.7, 120.2, and 152.0 BPM.
+- Ten Python tests, the static scene audit, asset-reference verification and the standalone C# timing check passed. At simulated 60 FPS the three maps dispatched all 210 beat IDs with zero duplicates. The per-track p95 range was 15.403 to 15.993 ms. The intentional hitch skipped three beats and dispatched each remaining beat once.
+- Unity 6000.1.13f1 remains unavailable in this workspace. The Phase 2 suite, Phase 3 three-track playback and hit timing, and full-scene keyboard and pause checks await a matching editor and, for Main, the authorized local art and UI assets.

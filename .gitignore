@@ -101,3 +101,7 @@ InitTestScene*.unity*
 # Python developer tooling caches
 __pycache__/
 *.py[cod]
+
+# Standalone rhythm timing check
+/Tools/TimingCheck/bin/
+/Tools/TimingCheck/obj/

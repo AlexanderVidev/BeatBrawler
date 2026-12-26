@@ -1,7 +1,7 @@
 using UnityEngine;
 using System;
-using System.Collections;
 
+[DefaultExecutionOrder(-100)]
 [RequireComponent(typeof(AudioSource))]
 public class AudioSync : MonoBehaviour
 {
@@ -9,26 +9,38 @@ public class AudioSync : MonoBehaviour
 
     [Header("Playback")]
     public float startDelay = 2.0f;
+    [Tooltip("Shift gameplay beats relative to the sound. Positive values make beats later.")]
     public float globalOffset = 0.0f;
 
-    // The AI sees completed player history, never the action committed on this beat.
+    // The AI sees completed player history, before the player commits on this beat.
     public static event Action OnDecisionBeat;
     public static event Action OnBeat;
     public static event Action OnSongEnded;
 
     public float BeatInterval { get; private set; }
-    public float NextBeatTime { get; private set; }
-    public int CurrentBeatIndex { get; private set; } = -1;
+    public float NextBeatTime => schedule?.NextBeatTime ?? 0f;
+    public BeatDispatch? CurrentBeat { get; private set; }
+    public int CurrentBeatIndex => CurrentBeat?.Index ?? -1;
     public SongData CurrentSongData { get; private set; }
-    public bool IsPlaying { get; private set; }
+    public bool IsPlaying => schedule != null;
+    public bool IsPaused { get; private set; }
 
     private AudioSource audioSource;
+    private BeatSchedule schedule;
+    private double startDsp;
+    private double roundDuration;
+    // A hitbox spawned on the final beat needs time for its physics contact.
+    private const double FinalBeatGrace = 0.15;
+    private double pausedAt;
+    private bool pausedBeforeAudio;
 
     void Awake()
     {
         Instance = this;
         audioSource = GetComponent<AudioSource>();
     }
+
+    void OnDisable() => StopSongPlayback();
 
     void OnDestroy()
     {
@@ -39,79 +51,112 @@ public class AudioSync : MonoBehaviour
     {
         StopSongPlayback();
         var song = GameManager.selectedSong;
-        if (song == null || song.beatMapJson == null || song.audioClip == null)
+        if (!isActiveAndEnabled || song == null || song.beatMapJson == null || song.audioClip == null)
         {
-            Debug.LogError("Select a song with audio and beat data.");
+            Debug.LogError("Enable audio and select a song with audio and beat data.");
             return false;
         }
 
-        try { CurrentSongData = JsonUtility.FromJson<SongData>(song.beatMapJson.text); }
-        catch (Exception ex) { Debug.LogError("Invalid beat map: " + ex.Message); return false; }
-        var beats = CurrentSongData?.beats;
-        if (beats == null || beats.Count == 0)
+        SongData songData;
+        try { songData = JsonUtility.FromJson<SongData>(song.beatMapJson.text); }
+        catch (ArgumentException ex) { Debug.LogError("Invalid beat map: " + ex.Message); return false; }
+
+        var clip = song.audioClip;
+        double duration = (double)clip.samples / clip.frequency;
+        if (songData == null)
         {
-            Debug.LogError("Selected song has no beats.");
+            Debug.LogError("Selected song has no beat map.");
             return false;
         }
-        for (int i = 0; i < beats.Count; i++)
+        if (!songData.HasValidMetadata(duration) ||
+            float.IsNaN(startDelay) || float.IsInfinity(startDelay) ||
+            float.IsNaN(globalOffset) || float.IsInfinity(globalOffset))
         {
-            if (float.IsNaN(beats[i]) || float.IsInfinity(beats[i]) || beats[i] < 0 ||
-                (i > 0 && beats[i] <= beats[i - 1]))
-            {
-                Debug.LogError("Beat timestamps must be finite, nonnegative and strictly increasing.");
-                return false;
-            }
+            Debug.LogError("Unsupported beat-map metadata, mismatched clip duration, or invalid playback settings.");
+            return false;
         }
-        audioSource.clip = song.audioClip;
+        if (!BeatSchedule.Validate(songData.beats, songData.bpm, duration, out string error))
+        {
+            Debug.LogError(error);
+            return false;
+        }
+
+        audioSource.clip = clip;
         audioSource.loop = false;
-        double startDsp = AudioSettings.dspTime + Mathf.Max(0.05f, startDelay + globalOffset);
+        audioSource.pitch = 1f;
+        // Keep the final calibrated beat inside the audio and give the first one scheduling lead time.
+        double finalBeat = songData.beats[songData.beats.Count - 1];
+        double offset = Math.Min(globalOffset, Math.Max(0, duration - finalBeat - 0.001));
+        roundDuration = Math.Max(duration, finalBeat + offset + FinalBeatGrace);
+        double preroll = Math.Max(0, -(offset + songData.beats[0]));
+        startDsp = AudioSettings.dspTime + Math.Max(0.05, startDelay) + preroll;
+        schedule = new BeatSchedule(songData.beats, songData.bpm, startDsp, offset);
+        CurrentSongData = songData;
+        BeatInterval = schedule.InitialInterval;
         audioSource.PlayScheduled(startDsp);
-        IsPlaying = true;
-        NextBeatTime = beats[0];
-        BeatInterval = beats.Count > 1 ? beats[1] - beats[0] : 60f / Mathf.Max(1f, CurrentSongData.bpm);
-        StartCoroutine(BeatCoroutine(startDsp));
         return true;
     }
 
     public void StopSongPlayback()
     {
-        StopAllCoroutines();
         if (audioSource != null) audioSource.Stop();
-        IsPlaying = false;
-        CurrentBeatIndex = -1;
-        NextBeatTime = 0;
+        schedule = null;
+        IsPaused = false;
+        CurrentBeat = null;
         BeatInterval = 0;
         CurrentSongData = null;
     }
 
-    private IEnumerator BeatCoroutine(double startDsp)
+    internal bool TryGetInputBeat(float leadSeconds, out int beatIndex)
     {
-        var beats = CurrentSongData.beats;
-        int index = 0;
-        // DSP-relative clock. If a frame misses several beats, commit only the latest
-        // due beat rather than spawning multiple attacks in a burst.
-        while (IsPlaying)
-        {
-            double elapsed = AudioSettings.dspTime - startDsp;
-            if (elapsed >= audioSource.clip.length)
-            {
-                StopSongPlayback();
-                OnSongEnded?.Invoke();
-                yield break;
-            }
+        beatIndex = -1;
+        return schedule != null && !IsPaused &&
+            schedule.TryGetInputBeat(AudioSettings.dspTime, leadSeconds, out beatIndex);
+    }
 
-            if (index < beats.Count && elapsed >= beats[index])
-            {
-                while (index + 1 < beats.Count && elapsed >= beats[index + 1]) index++;
-                CurrentBeatIndex = index;
-                BeatInterval = index + 1 < beats.Count ? beats[index + 1] - beats[index] :
-                    (index > 0 ? beats[index] - beats[index - 1] : BeatInterval);
-                NextBeatTime = index + 1 < beats.Count ? beats[index + 1] : beats[index] + BeatInterval;
-                OnDecisionBeat?.Invoke();
-                if (IsPlaying) OnBeat?.Invoke();
-                index++;
-            }
-            yield return null;
+    internal bool PauseSongPlayback()
+    {
+        if (!IsPlaying || IsPaused) return false;
+        pausedAt = AudioSettings.dspTime;
+        pausedBeforeAudio = pausedAt < startDsp;
+        if (pausedBeforeAudio) audioSource.Stop();
+        else audioSource.Pause();
+        IsPaused = true;
+        return true;
+    }
+
+    internal void ResumeSongPlayback()
+    {
+        if (!IsPaused) return;
+        double now = AudioSettings.dspTime;
+        double delay = now - pausedAt;
+        if (pausedBeforeAudio)
+            delay += Math.Max(0, 0.05 - (startDsp - pausedAt));
+        startDsp += delay;
+        schedule.DelayBy(delay);
+
+        if (pausedBeforeAudio) audioSource.PlayScheduled(startDsp);
+        else audioSource.UnPause();
+        IsPaused = false;
+    }
+
+    void Update()
+    {
+        var currentSchedule = schedule;
+        if (currentSchedule == null || IsPaused) return;
+        double now = AudioSettings.dspTime;
+        if (now >= startDsp + roundDuration)
+        {
+            StopSongPlayback();
+            OnSongEnded?.Invoke();
+            return;
         }
+
+        // A hitch dispatches only the last due beat, so no burst of gameplay actions can occur.
+        if (!currentSchedule.TryDispatch(now, out var beat)) return;
+        CurrentBeat = beat;
+        BeatInterval = beat.IntervalSeconds;
+        OnDecisionBeat?.Invoke();
+        if (schedule == currentSchedule && !IsPaused) OnBeat?.Invoke();
     }
 }

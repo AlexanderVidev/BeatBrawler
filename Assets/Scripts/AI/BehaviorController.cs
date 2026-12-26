@@ -272,6 +272,7 @@ public class BehaviorController : MonoBehaviour
         get
         {
             if (songData == null) return 0f;
+            if (songData.schema_version == 1) return songData.duration_seconds;
             var sections = songData.sections;
             if (sections != null && sections.Count > 0) return sections[sections.Count - 1].end;
             var beats = songData.beats as IList<float>;
@@ -300,7 +301,8 @@ public class BehaviorController : MonoBehaviour
         float totalDuration = SongDuration;
         if (totalDuration <= 0f) return 0f;
         
-        int energyIndex = Mathf.Clamp(Mathf.RoundToInt((beatTime / totalDuration) * curve.Count), 0, curve.Count - 1);
+        int sampleSpan = songData.schema_version == 1 ? curve.Count - 1 : curve.Count;
+        int energyIndex = Mathf.Clamp(Mathf.RoundToInt((beatTime / totalDuration) * sampleSpan), 0, curve.Count - 1);
         float energyValue = curve[energyIndex];
         
         if (!_cachedEnergyStatsComputed) ComputeEnergyStats();
@@ -340,8 +342,8 @@ public class BehaviorController : MonoBehaviour
             if (time >= sec.start && time < sec.end)
             {
                 string label = (sec.label ?? "").ToLowerInvariant();
-                if (label.Contains("chorus")) return chorusAggressionBoost;
-                if (label.Contains("break"))  return -breakAggressionPenalty;
+                if (label == "high_energy" || label.Contains("chorus")) return chorusAggressionBoost;
+                if (label == "low_energy" || label.Contains("break"))  return -breakAggressionPenalty;
                 return 0f;
             }
         }

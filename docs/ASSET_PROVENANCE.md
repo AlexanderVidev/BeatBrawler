@@ -11,3 +11,7 @@ Private course baseline only: local music/audio, music maps, character sprites a
 | Existing songs/related metadata | Local course project | Rights unverified. Retain privately; replace with original/cleared music and newly generated analysis for release. |
 | Background/fonts/UI assets | Local course project | Audit provenance and bundled license before reuse. |
 | Original group code | Git history/course report/slides | Preserve contributors and confirm publication authorization. |
+
+## Phase 3 development soundtrack
+
+Slate Circuit, Copper Current, and Static Relay are original 36-second instrumental generations made with OpenAI Sound for this project. The Unity assets in `Assets/Songs/Phase3` are Vorbis encodes of those generations. Their accompanying beat maps were analyzed from the checked-in encodes. The track estimates are 95.7, 120.2, and 152.0 BPM respectively. Decoding, peak level and the asset GUIDs were checked in the development workspace. Perceptual alignment in Unity and the distribution review remain pending.

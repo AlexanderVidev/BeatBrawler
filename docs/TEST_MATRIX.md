@@ -47,3 +47,14 @@ The Unity Test Framework suite lives in `Assets/Tests`. In Unity 6000.1.13f1, op
 - Cloud checkout baseline and post-change static suite: `python -m unittest discover -s Tools -p 'test_*.py' -v` (8/8 passed).
 - The Cloud checkout has no Unity 6000.1.13f1 editor. Unity compilation and test execution need the matching editor. The Main-scene smoke test still needs the authorized local development assets documented in REPOSITORY_TRANSFER.md.
 - Remaining Phase 2 verification includes the Main scene, actual keyboard controls, and the reactive opponent's movement teardown during a slide.
+
+## Phase 3 timing checkpoint
+
+| Check | Result |
+|---|---|
+| `python -m unittest discover -s Tools -p 'test_*.py' -v` with analyzer dependencies | 10/10 passed. Synthetic analyzer fixtures detected 96, 120 and 150 BPM pulse trains within 3 BPM and under 40 ms p95 phase error. Silence was rejected. |
+| `python Tools/baseline_audit.py --root . --output <audit path>` | Passed static inventory. Three Main audio and beat-map GUID pairs resolved, and FFprobe confirmed 36 seconds of Vorbis audio per file. |
+| `dotnet run --project Tools/TimingCheck -- Assets/Songs/Phase3/*.json` | The Cloud .NET CLI could not create its first-run mutex. Compiled the same C# sources with the .NET 8.0.428 SDK's Roslyn compiler and ran the resulting executable with `dotnet exec`. Clock assertions passed. |
+| Synthetic scheduler run | Three 360-beat grids at 30, 60 and 120 FPS had zero skipped or duplicate beats. Variable-interval hitch dispatched 9 of 12 beats with 3 explicit skips and zero duplicates. |
+| Three original maps at simulated 60 FPS | Slate Circuit 51/51, p95 15.993 ms. Copper Current 72/72, p95 15.403 ms. Static Relay 87/87, p95 15.835 ms. Zero duplicates and skips across all three. |
+| Unity 60 FPS full-track timing, physics impact, pause, and Main scene | Pending Unity 6000.1.13f1 and scene assets. See [Rhythm timing](RHYTHM_TIMING.md) for the reproducible tests. |

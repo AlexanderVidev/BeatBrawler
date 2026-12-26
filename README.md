@@ -5,9 +5,9 @@ A Unity/C# rhythm-based fighting game with beat-synchronized actions and an adap
 Originally developed as a CMPM 146 team project. This is Aleksandar Videv's independent continuation, not a claim of sole authorship of the original project. Historical contributor credit and release permissions are tracked in the project records.
 
 ## Development status
-Phase 2: core gameplay stabilization. The original prototype is playable locally; the portfolio-quality release is not yet ready.
+Phase 3 is being finalized in Codex, pending synchronized verification of Phases 2 and 3. The original prototype is playable locally; the portfolio-quality release is not yet ready.
 
-- Unity: 6000.1.13f1
+- Unity: follow `ProjectSettings/ProjectVersion.txt` for the checked-out revision. The local development copy is migrated to 6000.7.1f1 (Unity 6.7 LTS); the main source snapshot remains on 6000.1.13f1 until the migration is verified and synchronized.
 - Local setup and controls: [Quick start](docs/QUICK_START.md)
 - Roadmap: [Project plan](docs/PROJECT_PLAN.md) and [V3.1 phase schedule](docs/PHASE_SCHEDULE.md)
 - Verification: [Test matrix](docs/TEST_MATRIX.md)

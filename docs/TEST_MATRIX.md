@@ -93,3 +93,10 @@ Integrated Codex checkpoint `267987e7542ed01b9b0c4c83a94e660a889b4735` into the 
 | .NET AI benchmark, see [AI benchmark](AI_BENCHMARK.md) | Behavior, fairness and geometry assertions passed. Two identical executions produced the same JSON. 5,760 simulated matches and 25,600 prediction trials recorded. |
 | Fallback C# compile | 25 gameplay sources and both test assemblies compiled with Roslyn against Unity 6000.1.13f1 and the previously extracted UI/test assemblies. This is a source compatibility check against older references. |
 | Unity 6000.7.1f1 Edit Mode and Play Mode | Pending on the Phase 4 branch. Windows baseline: 10 previously passing tests. Added two parameterized reactive contact cases and a causal observation and track-reset case. Verify full suite plus sustained Main contact at each edge. |
+
+
+## Phase 5B preparation
+
+- Source parity check passed for Assets, Packages and ProjectSettings between `41c9ebc` and `9eda4f4`. The verified 10-test Windows baseline is still the Phase 2/3 suite. No Phase 4 Windows export or adaptive-contact recording was accessible.
+- `python Tools/stage_phase5b_art.py --output <new directory outside Unity>` verified all source hashes and ZIP files. Two independent staging directories matched byte-for-byte. A tampered archive and an occupied output directory were rejected. The 11 Python tests and static Unity audit passed. The unchanged Phase 4 standalone benchmark reproduced the recorded JSON.
+- Windows Phase 4 evidence and Phase 5B editor checks are tracked in [Phase 5B status](PHASE_5B_STATUS.md).

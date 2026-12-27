@@ -84,3 +84,10 @@ Owner reported Phase 4 complete and requested Phase 5A. Phase 4 implementation b
 ## Phase 5A closure — 2026-12-27
 
 Art direction, source acquisition and provenance complete. Four verified ZIPs staged outside Unity Assets: the two CC0 fighters, CC0 Dark forest (five transparent/opaque layers, 512×360) and Rajdhani Regular/Bold with OFL 1.1 license and original metadata. All archive integrity checks and hashes match; source cost $0. Final import specification and handoff: [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md), [source archive manifest](../ThirdParty/Phase5A/manifest.json). No gameplay or Unity assets were edited; runtime visual compatibility is Phase 5B. Phase 4 Windows acceptance evidence remains outstanding in the repo despite owner-reported completion. Codex medium next, after verifying/recording that gate.
+
+
+## Phase 5B preparation checkpoint
+
+- Started from Phase 5A `9eda4f4`. The Unity project matches the Phase 4 implementation revision `41c9ebc` in Assets, Packages and ProjectSettings.
+- Verified all four source archives and prepared a reproducible offline import manifest for the selected fighter sheets, forest layers, fonts and notices. Confirmed candidate strike frames by inspecting both Attack1 sheets.
+- The owner-reported Phase 4 result still lacks a Windows test export or live edge result in the available sources. Phase 5B Unity integration remains gated. See [Phase 5B status](PHASE_5B_STATUS.md).

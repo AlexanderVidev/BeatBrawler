@@ -10,7 +10,7 @@
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
 | 4. Adaptive AI & evaluation | Implementation complete per owner; Windows verification pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
 | 5A. Asset research & visual direction | Complete — all 4 source archives and licenses verified; design finalized | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
-| 5B. Animation & arena/UI integration | Next, after Phase 4 Windows evidence | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
+| 5B. Animation & arena/UI integration | Offline art staging ready; integration awaits Phase 4 Windows evidence | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |
@@ -41,4 +41,4 @@ At each checkpoint report the current phase, verified completed work, outstandin
 
 - Two complete CC0 fighter archive candidates verified at file and pixel level and staged outside Unity Assets. Original Medieval Warrior 1.2 rejected due incomplete archive and scale mismatch; Warrior Pack 3 selected.
 - See [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) for asset hashes, guard gap, concept and acceptance. Dark forest and Rajdhani archives acquired and verified; original UI and effects specified. No game implementation in Phase 5A.
-- Next: Codex medium for Phase 5B import/visual integration, after recorded Phase 4 Windows tests. ChatGPT for visual review. Retain deferred mechanics.
+- Phase 5B offline staging is reproducible. See [Phase 5B status](PHASE_5B_STATUS.md) for the Windows evidence request and integration criteria. Codex medium for Unity integration after the gate. Retain deferred mechanics.

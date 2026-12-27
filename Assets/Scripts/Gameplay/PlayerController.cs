@@ -88,8 +88,9 @@ public class PlayerController : Fighter
             left = cam.transform.position.x - halfW + clampPadding;
             right = cam.transform.position.x + halfW - clampPadding;
         }
-        float nextX = ClampAgainstOpponent(Mathf.Clamp(transform.position.x + dx, left, right));
-        dx = nextX - transform.position.x;
+        float currentX = transform.position.x;
+        float nextX = ClampAgainstOpponent(HorizontalContact.ClampToArena(currentX, currentX + dx, left, right));
+        dx = nextX - currentX;
         if (dx != 0f) transform.Translate(Vector3.right * dx, Space.World);
 
         AutoFaceToOpponent();

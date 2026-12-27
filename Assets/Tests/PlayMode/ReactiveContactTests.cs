@@ -67,6 +67,47 @@ public class ReactiveContactTests
     }
 
     [UnityTest]
+    public IEnumerator CameraContractionDoesNotMoveAStationaryFighter(
+        [ValueSource(nameof(Sides))] float side)
+    {
+        arena = new GameObject("Camera edge fixture");
+        var camera = new GameObject("Arena camera").AddComponent<Camera>();
+        camera.transform.SetParent(arena.transform);
+        camera.tag = "MainCamera";
+        camera.orthographic = true;
+        camera.orthographicSize = 5f;
+        camera.aspect = 16f / 9f;
+
+        const float padding = 0.5f;
+        float start = side * (camera.orthographicSize * camera.aspect - padding - 0.15f);
+        var player = CreateFighter<PlayerController>("Player", start);
+        player.clampPadding = padding;
+        var body = player.GetComponent<Rigidbody2D>();
+        yield return null;
+
+        camera.aspect -= 0.05f; // the edge retreats past the fighter by 0.10 world units
+        float current = player.transform.position.x;
+        float stepTime = 1f / 60f;
+        player.MoveHorizontally(0f, stepTime);
+        Physics2D.SyncTransforms();
+        Assert.That(player.transform.position.x, Is.EqualTo(current).Within(0.001f));
+        Assert.That(body.position.x, Is.EqualTo(current).Within(0.001f));
+
+        player.MoveHorizontally(side, stepTime);
+        Assert.That(player.transform.position.x, Is.EqualTo(current).Within(0.001f));
+
+        player.MoveHorizontally(-side, stepTime);
+        Assert.That(player.transform.position.x,
+            Is.EqualTo(current - side * player.moveSpeed * stepTime).Within(0.001f));
+        player.MoveHorizontally(-side, stepTime);
+        float edge = camera.orthographicSize * camera.aspect - padding;
+        Assert.That(side * player.transform.position.x, Is.LessThan(edge));
+
+        player.MoveHorizontally(side, 1f);
+        Assert.That(side * player.transform.position.x, Is.EqualTo(edge).Within(0.001f));
+    }
+
+    [UnityTest]
     public IEnumerator DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange()
     {
         arena = new GameObject("Causal decision fixture");

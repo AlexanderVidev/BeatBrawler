@@ -104,6 +104,21 @@ static void CheckContact()
         Require(Near(retreat, HorizontalContact.Clamp(retreat, enemy + side * 0.05f, 0, 0.30f, player, 0, 0.30f)),
             "Existing overlap blocked retreat.");
     }
+    foreach (float side in new[] { -1f, 1f })
+    {
+        const float inset = 0.10f;
+        float limit = side * 3f;
+        float stationary = limit + side * inset;
+        float inward = stationary - side * 0.04f;
+        Require(Near(HorizontalContact.ClampToArena(stationary, stationary, -3f, 3f), stationary),
+            "Narrowing the viewport moved an idle fighter.");
+        Require(Near(HorizontalContact.ClampToArena(stationary, stationary + side, -3f, 3f), stationary),
+            "An out-of-bounds fighter moved farther outward.");
+        Require(Near(HorizontalContact.ClampToArena(stationary, inward, -3f, 3f), inward),
+            "An out-of-bounds fighter could not return under its own input.");
+        Require(Near(HorizontalContact.ClampToArena(0f, side * 4f, -3f, 3f), limit),
+            "A fighter walking outward crossed the arena edge.");
+    }
     Require(Near(HorizontalContact.Clamp(2, 0, 0.3f, 0.3f, 2, -0.2f, 0.3f), 0.88f),
         "Off-center colliders allowed overlap.");
 }

@@ -1,0 +1,46 @@
+{
+  "verifiedDate": "2026-12-27",
+  "archives": [
+    {
+      "file": "Martial Hero 3.zip",
+      "sha256": "45ca3c5f89e7fdbdff1e1fd0b5c67db2ecaa8ad6ca061fd7f5ac740db18a8696",
+      "bytes": 39801,
+      "author": "LuizMelo",
+      "source": "https://luizmelo.itch.io/martial-hero-3",
+      "license": "CC0-1.0",
+      "licenseEvidence": "Embedded License.txt"
+    },
+    {
+      "file": "Medieval Warrior Pack 3.zip",
+      "sha256": "cde894266c7d8cd696640e451681e06059f933073644669ac89e61033fb54fbd",
+      "bytes": 48712,
+      "author": "LuizMelo",
+      "source": "https://luizmelo.itch.io/medieval-warrior-pack-3",
+      "license": "CC0-1.0",
+      "licenseEvidence": "Embedded License.txt"
+    },
+    {
+      "file": "dark_forest.zip",
+      "sha256": "19f1ad73a56010ee04e1de09b60c5a91211f2e5e3d9d06ba8cb019c109c52ae9",
+      "bytes": 99482,
+      "author": "Val_DeMar (Vladimir Hovakimyan)",
+      "source": "https://val-demar.itch.io/dark-forest",
+      "license": "CC0-1.0",
+      "licenseEvidence": "Explicit creator listing; no embedded license file"
+    },
+    {
+      "file": "Rajdhani-source.zip",
+      "sha256": "fa0507db36765b9f43b0e41eb322b91c5c1dee095630d55bb34a6f956ddea745",
+      "bytes": 297798,
+      "author": "Indian Type Foundry",
+      "source": "https://github.com/google/fonts/tree/main/ofl/rajdhani",
+      "license": "OFL-1.1",
+      "licenseEvidence": "Original OFL.txt and METADATA.pb; ZIP assembled from unmodified official files"
+    }
+  ],
+  "rajdhaniOriginalFiles": {
+    "Rajdhani-Regular.ttf": "6e1fc228a8318251a6e569502ec57bac1e4656c582f92f59ccecc4688e039b98",
+    "Rajdhani-Bold.ttf": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd",
+    "OFL.txt": "f62ef357d3a1c3d27edd35a6e1ba350e8a8d13499797964eeadefbf0b3b15d1f"
+  }
+}

@@ -1,4 +1,4 @@
-# Phase 5A — Art direction and asset handoff (2026-12-26)
+# Phase 5A — Art direction and asset handoff (completed 2026-12-27)
 
 ## Decision
 
@@ -47,9 +47,9 @@ Palette: deep navy #101827, slate #26384E, muted forest #405C59, warm copper #F5
 
 | Element | Source / design | Status |
 |---|---|---|
-| Background | Dark forest by Val_DeMar (Vladimir Hovakimyan), https://val-demar.itch.io/dark-forest, creator listing CC0, five blue-toned layers | Listing verified only; acquire and inspect archive before import, or create original layered silhouettes |
+| Background | Dark forest by Val_DeMar (Vladimir Hovakimyan), https://val-demar.itch.io/dark-forest, creator listing CC0, five blue-toned layers | Archive acquired, hash and five layers verified; import pending |
 | Stage | Original flat stone platform and lantern/beat details; optional CC0 stony tile candidate https://alfihar2026.itch.io/free-pixel-art-tileset | Original is preferred to avoid extra asset dependencies; candidate listing only |
-| Typography | Rajdhani, https://github.com/google/fonts/tree/main/ofl/rajdhani, SIL OFL, retain copyright and OFL text if bundled | Candidate verified metadata; acquire font from official repo and inspect license before import |
+| Typography | Rajdhani, https://github.com/google/fonts/tree/main/ofl/rajdhani, SIL OFL, retain copyright and OFL text if bundled | Regular and Bold official files acquired; OFL text and metadata included; import pending |
 | UI | Original clean arcade panels, no third-party UI dependency | Build with uGUI/TMP and custom graphics |
 | Combat feedback | Original pixel sparks, guard ring, damage numbers, beat indicator. Optional CC0 sword-slash sprites https://skulitom.itch.io/sword-slash-pixel-fx | Listing verified; prefer original effects and use no bundled audio unless separately cleared |
 | Music | Already integrated original Phase 3 soundtrack: Slate Circuit, Copper Current, Static Relay | Preserve; no new music scope |
@@ -66,9 +66,28 @@ Palette: deep navy #101827, slate #26384E, muted forest #405C59, warm copper #F5
 ## Phase 5B implementation batches and gate
 
 1. Verify Phase 4 new Unity tests (13 expected incl. parameterizations if unchanged; confirm runner actual count) and live reactive contact both edges before changing scenes. Save baseline evidence and preserve source branch.
-2. Import only selected archive sprites and author per-fighter asset definitions/cell slicing metadata with license attribution; developer source archive is canonical. Track actual PNG imports through Git LFS and new metadata. In staging scene inspect idle anchor, collider fit, both facings and pixel size. Use original visuals if no background pack is obtained; do not retain uncleared historical assets in release build.
+2. Import only selected archive sprites and author per-fighter asset definitions/cell slicing metadata with license attribution; developer source archive is canonical. Track actual PNG imports through Git LFS and new metadata. In staging scene inspect idle anchor, collider fit, both facings and pixel size. Use the verified five-layer background; do not retain uncleared historical assets in release build.
 3. Implement isolated visual adapter and animation controller. Test all legal actions, hit/guard/KO, 20 rematches, both facing directions and no late events. Assert gameplay state and timing unchanged from Phase 4. Character/guard artwork adjustments must be original or CC0-derived and documented.
 4. Build Echo Grove backdrop/level/UI with beat-clock driven feedback. Replace old menus, fonts, UI and background with cleared content. No new mechanics; optional crossover/parry/jump remain deferred. Keep 3 original tracks, all four AI policy modes and difficulty options accessible only where appropriate.
 5. Re-run full Unity test suite and Main manual test, all three rhythm tracks, contact stress, both victory outcomes, rematch, track/difficulty switching and pause. Compare timing p95 <=33 ms under new visuals. Verify screen sizes, contrast and keyboard usability. No claiming final release or clean-clone build until Phase 6.
 
-Phase 5A status: visual direction selected and two fighter archives inspected; auxiliary background/font sources selected at listing level, acquisition/runtime visual compatibility pending. Phase 5B is Codex medium reasoning after Phase 4 runtime gate; ChatGPT for visual review as needed. No changes to Unity Assets or gameplay code in this research branch.
+Phase 5A status: COMPLETE — visual direction selected, all four source archives acquired and verified; all source licenses recorded. Unity visual compatibility and runtime acceptance belong to Phase 5B. Phase 5B is Codex medium reasoning after Phase 4 runtime gate; ChatGPT for visual review as needed. No changes to Unity Assets or gameplay code in this research branch.
+
+## Final source verification and integration detail (2026-12-27)
+
+All four archives pass ZIP integrity checks and match the SHA-256 values in `ThirdParty/Phase5A/manifest.json`. Total asset cost: $0. Sources remain outside Unity Assets until Phase 5B.
+
+- **Dark forest:** `ThirdParty/Phase5A/dark_forest.zip`, original creator archive. Five RGBA PNGs, each 512×360, plus the source Aseprite project. Layer 1 is fully opaque, layers 2–5 have genuine transparent regions (last also has semitransparent pixels). Stack in numeric order from far to near; use nearest filtering, keep aspect ratio, crop/extend deliberately to fit 16:9, and validate floor/readability before considering subtle ambient drift. Do not use vegetation pixels as collision geometry. Creator's listing explicitly declares CC0 1.0; the archive contains no separate license text. Record the listing and attribution in shipped credits.
+- **Rajdhani:** `ThirdParty/Phase5A/Rajdhani-source.zip`, locally packaged from unmodified Google Fonts repository source files (not an original publisher ZIP). Regular and Bold TTF, version 1.201, both parsed successfully and cover ASCII; retain original OFL.txt and metadata. Copyright 2014 Indian Type Foundry. Distribute license and copyright with source and build; do not sell fonts by themselves. Use Regular for labels and instructions, Bold for headers, health and timing. Check TMP glyphs for symbols used; substitute text or drawn marks if unsupported.
+- Stage, beat accents, guard visual, menu panels and sparks are original project-authored graphics for Phase 5B. Do not download the optional asset candidates unless a clear need and license check emerges.
+
+### Layout contract (16:9, reference 1920×1080)
+
+- Separate world and screen-space HUD; top corners show mirrored opponent/player health with names and actual HP counts; top center shows track and BPM plus difficulty only where applicable. Keep text at least 24 px nominal for primary HUD at 1080p; scale at 720p.
+- Centered beat lane directly beneath HUD, with clear target mark and approaching beat markers driven from existing song clock; count-in and pause freeze reflect scheduler state. Leave the middle clear for combat readability; preserve current world bounds and no-crossing rules. Original flat stone foreground and lanterns frame the action without masking feet.
+- Keep one consistent panel system across menus, pause and result. Do not add game modes, parry/jump mechanics, cosmetic claims, or timing grades not supported by current gameplay.
+- Acceptance evidence: paired screenshots at 1280×720 and 1920×1080, both fighters facing either way in staging, hit/guard/KO state recording and Unity regression results. Store only appropriate evidence, not private legacy media. Actual import, screenshots and runtime tests are not performed in Phase 5A.
+
+### Handoff
+
+Start Phase 5B from this art-direction branch (or an explicitly reconciled descendant of current Phase 4 integration), preserving Phase 4 gameplay semantics. Record the owner-reported Phase 4 completion and confirm its outstanding new Windows Unity test/edge results before modifying runtime assets or scenes. Use Codex medium reasoning for source and editor integration; use ChatGPT for live visual review after the implementation checkpoint. No changes to gameplay/Unity assets made in this phase.

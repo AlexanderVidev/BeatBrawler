@@ -1,6 +1,6 @@
 # Beat Brawler — Final Portfolio Development Plan V2.0
 
-**Status:** Scope approved for execution; live Unity baseline pending.
+**Status:** Phase 5A design and source assets complete; current gates and tool assignments in [PHASE_SCHEDULE.md](PHASE_SCHEDULE.md). The final [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) supersedes earlier character/background candidates in this historical plan.
 
 **Original project:** [AlexanderVidev/Beat-Brawler](https://github.com/AlexanderVidev/Beat-Brawler) (private).
 

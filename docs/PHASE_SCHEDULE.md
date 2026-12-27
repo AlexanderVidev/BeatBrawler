@@ -1,6 +1,6 @@
 # Beat Brawler - V3.1 execution schedule
 
-**Current checkpoint:** Phase 1 recovery and Phase 2/3 runtime suites passed on Windows Unity 6.7.1f1. Phase 4 implementation and standalone evidence are ready for Windows verification. **Date:** 2026-12-26.
+**Current checkpoint:** Phase 1 recovery and Phase 2/3 runtime suites passed on Windows Unity 6.7.1f1. Phase 4 implementation and standalone evidence are ready for Windows verification; owner reports completion. Phase 5A design and source asset verification are complete. **Date:** 2026-12-27.
 **Repository:** personal continuation target AlexanderVidev/BeatBrawler (verified private; source snapshot migration via GitHub connector). Historical class repository stays separate.
 
 | Phase | Status | Recommended capability / current tool | Reasoning | Exit gate |
@@ -9,8 +9,8 @@
 | 2. Core gameplay stabilization | Runtime suite passed; BB-013 contact stress open | Coding agent / Codex | Medium | Both wins, movement/edge/guard/input invariants, 20 rematches, automated Unity tests without state leakage. |
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
 | 4. Adaptive AI & evaluation | Implementation complete per owner; Windows verification pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
-| 5A. Asset research & visual direction | Fighters verified, direction selected; auxiliary acquisition/import pending | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
-| 5B. Animation & arena/UI integration | Upcoming | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
+| 5A. Asset research & visual direction | Complete — all 4 source archives and licenses verified; design finalized | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
+| 5B. Animation & arena/UI integration | Next, after Phase 4 Windows evidence | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |
@@ -20,7 +20,7 @@
 - Verified: Unity 10/10 tests, live Main menu/round/pause/replay, three actual soundtrack runs below 33 ms p95. See TEST_MATRIX.
 - Completed in the Cloud checkout: single fixed-tick enemy movement path and reactive contact coverage, bounded causal prediction, four policy variants, three difficulty settings, and seeded comparisons. See [AI benchmark](AI_BENCHMARK.md).
 - Gate outstanding: run the new Unity fixtures and the existing 10-test baseline on Windows, then exercise the adaptive enemy at both edges in Main.
-- Recommended tool: Codex, medium reasoning; ChatGPT medium for design or evaluation interpretation if needed. Do not proceed to Phase 5 until Phase 4 gate passes.
+- Recommended tool: Codex, medium reasoning; ChatGPT medium for design or evaluation interpretation if needed. Phase 5A is documentation/asset research only and is complete; verify this gate before Phase 5B changes runtime assets/scenes.
 
 ## Handoff
 At each checkpoint report the current phase, verified completed work, outstanding gate items, next phase and recommended capability/model/reasoning in chat. Keep exact tests, artifacts and commits in version control. Do not duplicate lengthy plans in each prompt.
@@ -37,8 +37,8 @@ At each checkpoint report the current phase, verified completed work, outstandin
 - Integrate adopted action animations in Phase 5B and verify mechanics in Phase 6. Continue Codex medium for implementation when scheduled.
 - No new work is started now; see PROJECT_PLAN.md and BUGS.md (BB-013–016).
 
-## Current batch: Phase 5A visual direction
+## Completed batch: Phase 5A visual direction
 
 - Two complete CC0 fighter archive candidates verified at file and pixel level and staged outside Unity Assets. Original Medieval Warrior 1.2 rejected due incomplete archive and scale mismatch; Warrior Pack 3 selected.
-- See [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) for asset hashes, guard gap, concept and acceptance. Acquire/verify auxiliary assets or author original substitutes. No game implementation in Phase 5A.
+- See [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) for asset hashes, guard gap, concept and acceptance. Dark forest and Rajdhani archives acquired and verified; original UI and effects specified. No game implementation in Phase 5A.
 - Next: Codex medium for Phase 5B import/visual integration, after recorded Phase 4 Windows tests. ChatGPT for visual review. Retain deferred mechanics.

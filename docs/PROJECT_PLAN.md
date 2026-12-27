@@ -111,3 +111,7 @@ Deferred until the Phase 3 handoff; roadmap only, not implemented.
 ## Owner playtest acceptance extension (2026-12-27)
 
 The owner reports missing attack/defense animations and feedback, apparent death at 10 displayed enemy HP, and floating fighters. Track BB-017–020 in [BUGS.md](BUGS.md). Treat the HP/KO discrepancy as a core regression to reproduce and repair before Phase 5B; the animation, readable block/guard/hit feedback and grounding issues are mandatory Phase 5B acceptance. Verify real committed actions, both facings, both winners, HUD/HP sync, 20 rematches and the full rhythm suite in Phase 6. No new mechanics approved by this update.
+
+## Portfolio presentation and polish quality bar (2026-12-27)
+
+The current prototype is intentionally not the final product. Required Phase 5B overhaul: grounded and fully animated fighters, action/impact/defense feedback, redesigned mirrored health/beat HUD (BB-021), visually coherent original stage and whole menu-to-replay experience (BB-022). Verify in Windows as individual integration batches. Phase 6 includes a deliberate whole-game playtest and polish pass before the release candidate, with evidence-based refinements (BB-023), accessible and readable feedback, performance, clean build and regressions. Preserve scope: one complete arena, two fighters, three tracks and fair adaptive AI; defer speculative features unless separately approved. See BUGS and PHASE_SCHEDULE for acceptance and gates.

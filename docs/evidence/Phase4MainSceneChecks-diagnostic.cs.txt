@@ -1,0 +1,129 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+public class Phase4MainSceneChecks
+{
+    private static readonly float[] Sides = {-1f, 1f};
+    private GameManager gm;
+
+    [UnitySetUp]
+    public IEnumerator LoadMain()
+    {
+        SceneManager.LoadScene("Main");
+        yield return null;
+        yield return null;
+        gm = GameManager.Instance;
+        Assert.That(gm, Is.Not.Null);
+        Assert.That(gm.player, Is.TypeOf<PlayerController>());
+        Assert.That(gm.enemy, Is.TypeOf<ReactiveEnemyController>());
+        Assert.That(gm.songLibrary.Count, Is.EqualTo(3));
+        Assert.That(gm.startMenuPanel.activeSelf, Is.True);
+        gm.OnClickStartGame();
+        Assert.That(gm.songMenuPanel.activeSelf, Is.True);
+        GameManager.selectedSong = gm.songLibrary[0];
+        gm.StartGameplay();
+        Assert.That(AudioSync.Instance.IsPlaying, Is.True);
+        Assert.That(gm.player.CanAct && gm.enemy.CanAct, Is.True);
+        yield return null;
+    }
+
+    [UnityTearDown]
+    public IEnumerator Cleanup()
+    {
+        if (AudioSync.Instance != null) AudioSync.Instance.StopSongPlayback();
+        if (gm != null) { gm.player.SetCanAct(false); gm.enemy.SetCanAct(false); }
+        GameManager.selectedSong = null;
+        yield return null;
+    }
+
+    private static void Place(Fighter fighter, float x)
+    {
+        var pos = fighter.transform.position;
+        pos.x = x;
+        fighter.transform.position = pos;
+        if (fighter.TryGetComponent<Rigidbody2D>(out var body))
+        {
+            body.position = pos;
+            body.linearVelocity = Vector2.zero;
+        }
+        Physics2D.SyncTransforms();
+    }
+
+    [UnityTest]
+    public IEnumerator AdaptiveContactAtMainEdge([ValueSource(nameof(Sides))] float side)
+    {
+        var p = (PlayerController)gm.player;
+        var e = gm.enemy;
+        var camera = Camera.main;
+        Assert.That(camera, Is.Not.Null);
+        float edge = p.clampToCamera ? camera.transform.position.x + side *
+            (camera.orthographicSize * camera.aspect - p.clampPadding - 0.15f) :
+            (side < 0 ? p.minX + 0.15f : p.maxX - 0.15f);
+        Place(p, edge);
+        Place(e, edge - side * 2.8f);
+        yield return new WaitForFixedUpdate();
+        float initialX = p.transform.position.x;
+        float initialGap = side * (p.transform.position.x - e.transform.position.x);
+        float minGap = initialGap, maxDrift = 0f;
+        int initialBeat = AudioSync.Instance.CurrentBeatIndex;
+        float until = Time.realtimeSinceStartup + 9f; Debug.Log($"EDGE setup side={side} player={initialX:F4} enemy={e.transform.position.x:F4} camera={camera.transform.position.x:F4} aspect={camera.aspect:F4} boundsPadding={p.clampPadding:F4} beat={initialBeat} input={Input.GetAxisRaw("Horizontal")}");
+        while (Time.realtimeSinceStartup < until)
+        {
+            yield return new WaitForFixedUpdate();
+            float gap = side * (p.transform.position.x - e.transform.position.x);
+            minGap = Mathf.Min(minGap, gap);
+            maxDrift = Mathf.Max(maxDrift, Mathf.Abs(p.transform.position.x - initialX));
+            Assert.That(gap, Is.GreaterThan(0f), "Fighters crossed during adaptive approach.");
+            if (maxDrift > 0.035f) Debug.Log($"EDGE drift side={side} initial={initialX:F4} player={p.transform.position.x:F4} playerRB={p.GetComponent<Rigidbody2D>().position.x:F4} enemy={e.transform.position.x:F4} enemyRB={e.GetComponent<Rigidbody2D>().position.x:F4} gap={gap:F4} beat={AudioSync.Instance.CurrentBeatIndex} camera={camera.transform.position.x:F4} aspect={camera.aspect:F4} rightLimit={camera.transform.position.x + camera.orthographicSize * camera.aspect - p.clampPadding:F4} input={Input.GetAxisRaw("Horizontal")}"); Assert.That(maxDrift, Is.LessThanOrEqualTo(0.035f), "Stationary player displaced.");
+            var pb = p.GetComponent<Collider2D>().bounds;
+            var eb = e.GetComponent<Collider2D>().bounds;
+            Assert.That(side < 0 ? eb.min.x-pb.max.x : pb.min.x-eb.max.x, Is.GreaterThanOrEqualTo(-0.035f), "Collider overlap during approach.");
+        }
+        Debug.Log($"MAIN edge side={side}, initialGap={initialGap:F3}, minGap={minGap:F3}, maxPlayerDrift={maxDrift:F5}, beatDelta={AudioSync.Instance.CurrentBeatIndex-initialBeat}");
+        Assert.That(minGap, Is.LessThan(initialGap-0.2f), "Adaptive enemy did not approach.");
+        Assert.That(AudioSync.Instance.CurrentBeatIndex, Is.GreaterThan(initialBeat+4));
+        gm.ResetFight();
+        Assert.That(p.health.currentHealth, Is.EqualTo(p.health.maxHealth));
+        Assert.That(e.health.currentHealth, Is.EqualTo(e.health.maxHealth));
+        Assert.That(gm.victoryPanel.activeSelf, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator ActualHealthHudAndKo()
+    {
+        var e = gm.enemy; var p = gm.player;
+        var hud = Object.FindObjectsByType<HealthBarUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var enemyHud = hud.FirstOrDefault(x => x.targetHealth == e.health);
+        var playerHud = hud.FirstOrDefault(x => x.targetHealth == p.health);
+        Assert.That(enemyHud, Is.Not.Null);
+        Assert.That(playerHud, Is.Not.Null);
+        foreach (var h in new[]{enemyHud,playerHud})
+        { Assert.That(h.healthText, Is.Not.Null); Assert.That(h.slider, Is.Not.Null); }
+        e.ReceiveHit(e.health.maxHealth-10);
+        Assert.That(e.health.currentHealth, Is.EqualTo(10));
+        Assert.That(enemyHud.healthText.text, Is.EqualTo($"10 / {e.health.maxHealth}"));
+        Assert.That(enemyHud.slider.value, Is.EqualTo(10));
+        Assert.That(e.CanAct, Is.True);
+        Assert.That(gm.victoryPanel.activeSelf, Is.False);
+        e.ReceiveHit(10);
+        Assert.That(e.health.currentHealth, Is.Zero);
+        Assert.That(enemyHud.healthText.text, Is.EqualTo($"0 / {e.health.maxHealth}"));
+        Assert.That(enemyHud.slider.value, Is.Zero);
+        Assert.That(gm.victoryPanel.activeSelf, Is.True);
+        Assert.That(gm.victoryText.text, Is.EqualTo("Player Wins!"));
+        gm.OnClickPlayAgain(); gm.OnClickKeepSong();
+        Assert.That(enemyHud.slider.value, Is.EqualTo(e.health.maxHealth));
+        Assert.That(e.CanAct && p.CanAct, Is.True);
+        p.ReceiveHit(p.health.maxHealth);
+        Assert.That(playerHud.slider.value, Is.Zero);
+        Assert.That(gm.victoryText.text, Is.EqualTo("Enemy Wins!"));
+        Debug.Log("MAIN actual HUD: enemy 10 HP alive, 0 HP KO; replay restored full HP; both winners correct.");
+        yield return null;
+    }
+}
+
+

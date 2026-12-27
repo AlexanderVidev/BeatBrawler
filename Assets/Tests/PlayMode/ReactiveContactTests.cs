@@ -83,12 +83,21 @@ public class ReactiveContactTests
         var player = CreateFighter<PlayerController>("Player", start);
         player.clampPadding = padding;
         var body = player.GetComponent<Rigidbody2D>();
+        int neutralSamples = 0;
+        player.ReadInput = () =>
+        {
+            neutralSamples++;
+            return (0f, false, false);
+        };
         yield return null;
 
         camera.aspect -= 0.05f; // the edge retreats past the fighter by 0.10 world units
         float current = player.transform.position.x;
+        int samplesBeforeContraction = neutralSamples;
+        yield return null;
+        Assert.That(neutralSamples, Is.GreaterThan(samplesBeforeContraction),
+            "PlayerController.Update did not consume the neutral input source.");
         float stepTime = 1f / 60f;
-        player.MoveHorizontally(0f, stepTime);
         Physics2D.SyncTransforms();
         Assert.That(player.transform.position.x, Is.EqualTo(current).Within(0.001f));
         Assert.That(body.position.x, Is.EqualTo(current).Within(0.001f));
@@ -147,6 +156,9 @@ public class ReactiveContactTests
         var body = obj.AddComponent<Rigidbody2D>();
         body.bodyType = RigidbodyType2D.Kinematic;
         obj.AddComponent<BoxCollider2D>().size = new Vector2(0.6f, 1f);
-        return obj.AddComponent<T>();
+        var fighter = obj.AddComponent<T>();
+        if (fighter is PlayerController player)
+            player.ReadInput = () => (0f, false, false);
+        return fighter;
     }
 }

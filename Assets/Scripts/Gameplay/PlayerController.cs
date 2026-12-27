@@ -21,6 +21,8 @@ public class PlayerController : Fighter
     [Header("AI Tracking")]
     public PlayerModel playerModel;
 
+    internal System.Func<(float Horizontal, bool Attack, bool Guard)> ReadInput { get; set; } = ReadLiveInput;
+
     private CombatAction bufferedAction;
     private int? bufferedBeatIndex;
 
@@ -66,12 +68,14 @@ public class PlayerController : Fighter
         var audio = AudioSync.Instance;
         if (!canAct || (audio != null && audio.IsPaused)) return;
 
-        MoveHorizontally(Input.GetAxisRaw("Horizontal"), Time.deltaTime);
-        bool attack = Input.GetKeyDown(KeyCode.J);
-        bool block = Input.GetKeyDown(KeyCode.K);
-        if ((attack || block) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
-            BufferCombatInput(attack, block, beatIndex);
+        var (horizontal, attack, guard) = ReadInput();
+        MoveHorizontally(horizontal, Time.deltaTime);
+        if ((attack || guard) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
+            BufferCombatInput(attack, guard, beatIndex);
     }
+
+    private static (float Horizontal, bool Attack, bool Guard) ReadLiveInput() =>
+        (Input.GetAxisRaw("Horizontal"), Input.GetKeyDown(KeyCode.J), Input.GetKeyDown(KeyCode.K));
 
     internal void MoveHorizontally(float direction, float deltaTime)
     {

@@ -63,7 +63,7 @@ public class Phase4MainSceneChecks
         return $"frame={Time.frameCount} realTime={Time.realtimeSinceStartup:F4} dt={Time.deltaTime:F5} " +
             $"player={player.transform.position.x:F5} playerRB={player.GetComponent<Rigidbody2D>().position.x:F5} " +
             $"enemy={enemy.transform.position.x:F5} enemyRB={enemy.GetComponent<Rigidbody2D>().position.x:F5} " +
-            $"beat={AudioSync.Instance.CurrentBeatIndex} input={Input.GetAxisRaw("Horizontal"):F5} " +
+            $"beat={AudioSync.Instance.CurrentBeatIndex} rawHorizontal={Input.GetAxisRaw("Horizontal"):F5} " +
             $"camera={center:F5} size={camera.orthographicSize:F5} aspect={camera.aspect:F5} " +
             $"leftLimit={left:F5} rightLimit={right:F5}";
     }
@@ -96,11 +96,19 @@ public class Phase4MainSceneChecks
         float minGap = initialGap, maxDrift = 0f;
         int initialBeat = AudioSync.Instance.CurrentBeatIndex;
         float until = Time.realtimeSinceStartup + 9f;
-        Debug.Log($"EDGE setup side={side} {EdgeSample(p, e, camera)}");
+        var previousInput = p.ReadInput;
+        int neutralSamples = 0;
+        p.ReadInput = () =>
+        {
+            neutralSamples++;
+            return (0f, false, false);
+        };
         var recentFrames = new Queue<string>();
-        var trace = p.StartCoroutine(RecordEdgeFrames(p, e, camera, recentFrames));
+        Coroutine trace = null;
         try
         {
+            Debug.Log($"EDGE setup side={side} suppliedHorizontal=0 {EdgeSample(p, e, camera)}");
+            trace = p.StartCoroutine(RecordEdgeFrames(p, e, camera, recentFrames));
             while (Time.realtimeSinceStartup < until)
             {
                 yield return new WaitForFixedUpdate();
@@ -110,7 +118,8 @@ public class Phase4MainSceneChecks
                 Assert.That(gap, Is.GreaterThan(0f), "Fighters crossed during adaptive approach.");
                 if (maxDrift > 0.035f)
                 {
-                    Debug.Log($"EDGE drift side={side} initial={initialX:F5} gap={gap:F5} {EdgeSample(p, e, camera)}");
+                    Debug.Log($"EDGE drift side={side} initial={initialX:F5} gap={gap:F5} " +
+                        $"neutralSamples={neutralSamples} {EdgeSample(p, e, camera)}");
                     foreach (string sample in recentFrames)
                         Debug.Log("EDGE preceding frame " + sample);
                 }
@@ -123,9 +132,13 @@ public class Phase4MainSceneChecks
         }
         finally
         {
-            p.StopCoroutine(trace);
+            p.ReadInput = previousInput;
+            if (trace != null) p.StopCoroutine(trace);
         }
-        Debug.Log($"MAIN edge side={side}, initialGap={initialGap:F3}, minGap={minGap:F3}, maxPlayerDrift={maxDrift:F5}, beatDelta={AudioSync.Instance.CurrentBeatIndex-initialBeat}");
+        Assert.That(neutralSamples, Is.GreaterThan(0), "The player did not consume the neutral input source.");
+        Debug.Log($"MAIN edge side={side}, initialGap={initialGap:F3}, minGap={minGap:F3}, " +
+            $"maxPlayerDrift={maxDrift:F5}, beatDelta={AudioSync.Instance.CurrentBeatIndex-initialBeat}, " +
+            $"neutralSamples={neutralSamples}");
         Assert.That(minGap, Is.LessThan(initialGap-0.2f), "Adaptive enemy did not approach.");
         Assert.That(AudioSync.Instance.CurrentBeatIndex, Is.GreaterThan(initialBeat+4));
         gm.ResetFight();

@@ -81,3 +81,7 @@ EDGE drift side=1 initial=8.2389 player=8.1358 playerRB=8.1358 enemy=5.4389 enem
 ```
 
 Crucial observation: at both sampled drift frames, Horizontal input is nonzero (left input=1, right input=-1). The right displacement occurs before the first beat (beat=-1); enemy position remains unchanged at 5.4389; camera and aspect unchanged from setup. Player Transform and Rigidbody agree. At the left, positive input corresponds to inward motion; at the right negative input corresponds to inward motion. These rerun results are **not valid neutral-input evidence of an enemy push**; input was present, but source of input and original historical failure remain unconfirmed. This does not disprove the separately reproduced camera-clamp defect or validate its repair. Retest the latest revision with verified neutral input continuously, distinguish contaminated tests from gameplay failures, and maintain the original 0.035 tolerance. Full per-case diagnostic export summary with exact lines and raw XML hash: [EDGE evidence](evidence/PHASE_4_WINDOWS_EDGE_DIAGNOSTIC_2026-12-27.json). Latest 18-case + Main suite is still unverified.
+
+## Neutral-input retest
+
+The diagnostic rerun read real horizontal input in both failure frames. The replacement fixture supplies neutral commands and counts their consumption while preserving the original drift and overlap assertions. Use the updated [Windows verification procedure](TEST_MATRIX.md#neutral-input-edge-fixture) before starting visual integration.

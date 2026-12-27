@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -53,6 +54,31 @@ public class Phase4MainSceneChecks
         Physics2D.SyncTransforms();
     }
 
+    private static string EdgeSample(PlayerController player, Fighter enemy, Camera camera)
+    {
+        float center = camera.transform.position.x;
+        float half = camera.orthographicSize * camera.aspect;
+        float left = player.clampToCamera ? center - half + player.clampPadding : player.minX;
+        float right = player.clampToCamera ? center + half - player.clampPadding : player.maxX;
+        return $"frame={Time.frameCount} realTime={Time.realtimeSinceStartup:F4} dt={Time.deltaTime:F5} " +
+            $"player={player.transform.position.x:F5} playerRB={player.GetComponent<Rigidbody2D>().position.x:F5} " +
+            $"enemy={enemy.transform.position.x:F5} enemyRB={enemy.GetComponent<Rigidbody2D>().position.x:F5} " +
+            $"beat={AudioSync.Instance.CurrentBeatIndex} input={Input.GetAxisRaw("Horizontal"):F5} " +
+            $"camera={center:F5} size={camera.orthographicSize:F5} aspect={camera.aspect:F5} " +
+            $"leftLimit={left:F5} rightLimit={right:F5}";
+    }
+
+    private static IEnumerator RecordEdgeFrames(PlayerController player, Fighter enemy, Camera camera,
+        Queue<string> samples)
+    {
+        while (true)
+        {
+            if (samples.Count == 8) samples.Dequeue();
+            samples.Enqueue(EdgeSample(player, enemy, camera));
+            yield return null;
+        }
+    }
+
     [UnityTest]
     public IEnumerator AdaptiveContactAtMainEdge([ValueSource(nameof(Sides))] float side)
     {
@@ -65,23 +91,39 @@ public class Phase4MainSceneChecks
             (side < 0 ? p.minX + 0.15f : p.maxX - 0.15f);
         Place(p, edge);
         Place(e, edge - side * 2.8f);
-        yield return new WaitForFixedUpdate();
         float initialX = p.transform.position.x;
         float initialGap = side * (p.transform.position.x - e.transform.position.x);
         float minGap = initialGap, maxDrift = 0f;
         int initialBeat = AudioSync.Instance.CurrentBeatIndex;
-        float until = Time.realtimeSinceStartup + 9f; Debug.Log($"EDGE setup side={side} player={initialX:F4} enemy={e.transform.position.x:F4} camera={camera.transform.position.x:F4} aspect={camera.aspect:F4} boundsPadding={p.clampPadding:F4} beat={initialBeat} input={Input.GetAxisRaw("Horizontal")}");
-        while (Time.realtimeSinceStartup < until)
+        float until = Time.realtimeSinceStartup + 9f;
+        Debug.Log($"EDGE setup side={side} {EdgeSample(p, e, camera)}");
+        var recentFrames = new Queue<string>();
+        var trace = p.StartCoroutine(RecordEdgeFrames(p, e, camera, recentFrames));
+        try
         {
-            yield return new WaitForFixedUpdate();
-            float gap = side * (p.transform.position.x - e.transform.position.x);
-            minGap = Mathf.Min(minGap, gap);
-            maxDrift = Mathf.Max(maxDrift, Mathf.Abs(p.transform.position.x - initialX));
-            Assert.That(gap, Is.GreaterThan(0f), "Fighters crossed during adaptive approach.");
-            if (maxDrift > 0.035f) Debug.Log($"EDGE drift side={side} initial={initialX:F4} player={p.transform.position.x:F4} playerRB={p.GetComponent<Rigidbody2D>().position.x:F4} enemy={e.transform.position.x:F4} enemyRB={e.GetComponent<Rigidbody2D>().position.x:F4} gap={gap:F4} beat={AudioSync.Instance.CurrentBeatIndex} camera={camera.transform.position.x:F4} aspect={camera.aspect:F4} rightLimit={camera.transform.position.x + camera.orthographicSize * camera.aspect - p.clampPadding:F4} input={Input.GetAxisRaw("Horizontal")}"); Assert.That(maxDrift, Is.LessThanOrEqualTo(0.035f), "Stationary player displaced.");
-            var pb = p.GetComponent<Collider2D>().bounds;
-            var eb = e.GetComponent<Collider2D>().bounds;
-            Assert.That(side < 0 ? eb.min.x-pb.max.x : pb.min.x-eb.max.x, Is.GreaterThanOrEqualTo(-0.035f), "Collider overlap during approach.");
+            while (Time.realtimeSinceStartup < until)
+            {
+                yield return new WaitForFixedUpdate();
+                float gap = side * (p.transform.position.x - e.transform.position.x);
+                minGap = Mathf.Min(minGap, gap);
+                maxDrift = Mathf.Max(maxDrift, Mathf.Abs(p.transform.position.x - initialX));
+                Assert.That(gap, Is.GreaterThan(0f), "Fighters crossed during adaptive approach.");
+                if (maxDrift > 0.035f)
+                {
+                    Debug.Log($"EDGE drift side={side} initial={initialX:F5} gap={gap:F5} {EdgeSample(p, e, camera)}");
+                    foreach (string sample in recentFrames)
+                        Debug.Log("EDGE preceding frame " + sample);
+                }
+                Assert.That(maxDrift, Is.LessThanOrEqualTo(0.035f), "Stationary player displaced.");
+                var pb = p.GetComponent<Collider2D>().bounds;
+                var eb = e.GetComponent<Collider2D>().bounds;
+                Assert.That(side < 0 ? eb.min.x-pb.max.x : pb.min.x-eb.max.x,
+                    Is.GreaterThanOrEqualTo(-0.035f), "Collider overlap during approach.");
+            }
+        }
+        finally
+        {
+            p.StopCoroutine(trace);
         }
         Debug.Log($"MAIN edge side={side}, initialGap={initialGap:F3}, minGap={minGap:F3}, maxPlayerDrift={maxDrift:F5}, beatDelta={AudioSync.Instance.CurrentBeatIndex-initialBeat}");
         Assert.That(minGap, Is.LessThan(initialGap-0.2f), "Adaptive enemy did not approach.");

@@ -152,3 +152,21 @@ Supplemental temporary Main-scene assembly, using actual scene assets, programma
 - **T007d — HUD:** both bars are mirrored/anchored, display authoritative current/max values, immediate fill/KO and reset agree, low-health and damage cues legible independent of color, no obscuring delayed trail. Verify exact hit/guard/zero and 720p/1080p.
 - **T007e — Whole-game presentation:** before/after screenshots and full match including menu/track selection, count-in, actual beat/attack/guard/hit/KO, both facings, grounded feet, pause, results and replay. Check consistent asset scale, readability, contrast and no clipping; report actual user-facing defects and resolve release-blocking items. Phase 5B.
 - **T008a — Phase 6 polish gate:** retest full Unity suite and actual soundtrack p95, both edge cases, all actions and both winners/20 rematches, keyboard usability, accessibility/volume/reduced-flash options where implemented, performance and clean Windows executable; validate only adopted optional refinements. No gameplay claims without recorded evidence.
+
+## Phase 4 right-edge repair and Windows handoff
+
+| Evidence | Result |
+|---|---|
+| Recorded Windows run on `eb3a1cc` | 16/16 checked-in tests passed. The supplemental Main health and left-edge cases passed. The right-edge case displaced the idle player by 0.089758873 units against a 0.035 limit. |
+| Confirmed movement defect | `MoveHorizontally(0, dt)` used an absolute clamp against the current camera range, then wrote any correction directly to the player's Transform. A viewport contraction could therefore move the player with no input. |
+| Controlled before-and-after execution | Ran the tracked player movement method with Unity stand-ins and a camera aspect change from 16:9 by −0.05 at orthographic size 5. Starting 0.15 units inside either edge, the old code displaced the player by 0.100000 units on each side. The repair produced 0.000000 drift, blocked outward motion, and allowed normal inward movement. This was a headless reproduction of the defect. |
+| Attribution of the original Windows displacement | The failure occurred early in the test while Main normally uses a two-second count-in before Slate Circuit's first beat at 1.253878 s into the clip. Both fighter bodies are kinematic and full kinematic contacts are disabled. A beat-driven push is unlikely. The Windows export does not contain the camera bounds, input or body positions needed to confirm the specific trigger. |
+| Cloud post-change checks | 11 Python tests, static Unity audit and Git LFS check passed. AI benchmark and rhythm timing JSON exactly matched their earlier runs. Roslyn compiled gameplay, both test assemblies and the supplemental diagnostic against the available Unity 6000.1.13f1 references. |
+
+### Windows rerun
+
+1. Run the **18 checked-in Edit Mode and Play Mode cases** in Windows Unity 6000.7.1f1. Keep the original 16 and both new `CameraContractionDoesNotMoveAStationaryFighter` cases. All 210 track beat IDs and the 33 ms p95 target still apply.
+2. Run the [supplemental Main diagnostics](evidence/Phase4MainSceneChecks-diagnostic.cs.txt) in the asset-complete local project. Verify actual HUD/KO and both sides of `AdaptiveContactAtMainEdge`. The existing **0.035** stationary drift and overlap limits remain. Export results and include `EDGE setup`, `MAIN edge`, and any `EDGE drift` or `EDGE preceding frame` lines. The diagnostic now retains the last eight rendered-frame samples to capture transient input and viewport changes.
+3. In Main, hold neutral near each edge during adaptive approach, then move away and rematch. Record observed input, drift, separation, and replay behavior in the test report.
+
+Unity assets and scene configuration stay at the Phase 5A baseline until this gate passes. Phase 5B includes the full BB-018–022 overhaul after acceptance.

@@ -1,6 +1,6 @@
 # Beat Brawler - V3.1 execution schedule
 
-**Current checkpoint:** Phase 1 recovery and Phase 2/3 runtime suites passed on Windows Unity 6.7.1f1. Phase 4 Windows suite ran: 10/13 passed, 3 failed; repair and retest required. Phase 5A design and source asset verification are complete. **Date:** 2026-12-27.
+**Current checkpoint:** Windows passed all 16 checked-in tests on the Phase 4 repair. Main passed two of three supplemental checks. The idle viewport-clamp repair awaits a Windows rerun of both edges and the health check.
 **Repository:** personal continuation target AlexanderVidev/BeatBrawler (verified private; source snapshot migration via GitHub connector). Historical class repository stays separate.
 
 | Phase | Status | Recommended capability / current tool | Reasoning | Exit gate |
@@ -8,19 +8,18 @@
 | 1. Recovery / playable baseline | Complete (manual smoke test) | Coding agent / Codex | Medium | Main scene opens, fight starts and baseline recorded. |
 | 2. Core gameplay stabilization | Runtime suite passed; BB-013 contact stress open | Coding agent / Codex | Medium | Both wins, movement/edge/guard/input invariants, 20 rematches, automated Unity tests without state leakage. |
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
-| 4. Adaptive AI & evaluation | Windows gate failed (10/13); repair and retest | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
+| 4. Adaptive AI & evaluation | Windows baseline 16/16; final Main-scene check pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
 | 5A. Asset research & visual direction | Complete — all 4 source archives and licenses verified; design finalized | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
-| 5B. Animation & arena/UI integration | Offline art staging ready; integration blocked by failed Phase 4 gate | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
+| 5B. Animation & arena/UI integration | Offline art staging ready; integration awaits final Phase 4 acceptance | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |
 
-## Phase 4 verification (outstanding evidence)
+## Phase 4 final verification
 
-- Verified: Unity 10/10 tests, live Main menu/round/pause/replay, three actual soundtrack runs below 33 ms p95. See TEST_MATRIX.
-- Completed in the Cloud checkout: single fixed-tick enemy movement path and reactive contact coverage, bounded causal prediction, four policy variants, three difficulty settings, and seeded comparisons. See [AI benchmark](AI_BENCHMARK.md).
-- Gate outstanding: run the new Unity fixtures and the existing 10-test baseline on Windows, then exercise the adaptive enemy at both edges in Main.
-- Recommended tool: Codex, medium reasoning; ChatGPT medium for design or evaluation interpretation if needed. Phase 5A is documentation/asset research only and is complete; verify this gate before Phase 5B changes runtime assets/scenes.
+- The Windows repair rerun passed all 16 checked-in cases, actual HUD/KO, and the left-edge Main case. The right-edge case exceeded its displacement tolerance.
+- The viewport clamp repair has headless reproduction evidence and two new mirrored Play Mode cases. Run all 18 checked-in cases and the three supplemental Main checks in Windows Unity 6000.7.1f1. See [test matrix](TEST_MATRIX.md#phase-4-right-edge-repair-and-windows-handoff).
+- Use Codex medium for Phase 5B integration once Phase 4 passes. Review live visuals on the licensed Windows setup before the Phase 5B gate.
 
 ## Handoff
 At each checkpoint report the current phase, verified completed work, outstanding gate items, next phase and recommended capability/model/reasoning in chat. Keep exact tests, artifacts and commits in version control. Do not duplicate lengthy plans in each prompt.

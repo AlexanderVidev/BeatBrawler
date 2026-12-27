@@ -33,3 +33,38 @@ Next: automated Unity gameplay tests, clock/hitch and song-change verification, 
 - Verified Unity 6000.7.1f1 is installed and the local Beat-Brawler-Dev ProjectVersion.txt was migrated to that version; Unity editor log identifies 6000.7.1f1 and the local Assembly-CSharp.dll has a post-upgrade timestamp. Package manifest, lockfile and editor settings changed. Full post-upgrade gameplay/build verification has not been performed.
 - The private personal repository main still declares 6000.1.13f1 at this checkpoint. The owner indicates Phase 3 is being finalized separately in Codex, but no associated branch, PR, commit or results were found in the checked repository or local development checkout. Avoid marking Phases 2/3 accepted until the Codex work and evidence are synchronized. Preserve the existing local changes; do not force-push or merge unreviewed migrations.
 - Next gate: inspect the Phase 3 handoff, rerun relevant Phase 2/3 tests in Unity 6.7.1f1, publish approved package/editor migration as a coherent change, then begin Phase 4 adaptive AI and evaluation. See PHASE_SCHEDULE.md.
+
+## Render pipeline migration (2026-12-26)
+- Unity Hub warned that the Built-In Render Pipeline is deprecated. Local development copy now references bundled Universal Render Pipeline 17.7.0 with the official 2D Renderer template assets, matching Unity 6000.7.1f1. All 13 Main scene built-in sprite-material references were converted to the package's unlit sprite material to preserve the existing appearance without requiring lights; GraphicsSettings and the URP global settings map were assigned. The package manager resolved URP in packages-lock.json, and Unity Hub no longer displays the project warning.
+- Before the change, affected project settings, package files and scenes were backed up in the workspace work/urp-backup-20261226-010104 directory. Batch editor stalled at licensing initialization; normal Hub launch was initiated, but full Play Mode appearance and gameplay testing are still pending. Include these changes in the Phase 3 handoff after successful import and visual verification; no changes were pushed to GitHub for this migration.
+
+## Phase 2 regression checkpoint
+
+- Phase 2 is in progress on `phase-2-gameplay-regressions` in the personal BeatBrawler continuation. Added Edit Mode and Play Mode tests covering both winners, twenty rematches, stale combat actions, guard arbitration, player movement and facing, track changes, and natural track end. See TEST_MATRIX for the run instructions and coverage.
+- Python static suite passed 8/8. Unity compilation and runtime results are pending. The fixture uses generated silence and programmatic scene objects, so it can run against the source snapshot in Unity 6000.1.13f1. The Main-scene playtest needs the authorized local assets.
+- Next Phase 2 batch: run both Unity suites, add reactive-opponent movement coverage, and verify the full scene in the asset-complete development copy. Phase 3 follows the Phase 2 gate.
+
+## Phase 3 rhythm checkpoint
+
+- Started Phase 3 on `phase-3-rhythm-engine` from the Phase 2 regression checkpoint. The Phase 2 Unity gate remains pending.
+- Added DSP timestamps and hitch accounting, per-beat input windows, count-in and playback pause, metadata validation, and a Librosa CLI with a versioned map format. Main now references three original Sound instrumentals with measured tempos of 95.7, 120.2, and 152.0 BPM.
+- Ten Python tests, the static scene audit, asset-reference verification and the standalone C# timing check passed. At simulated 60 FPS the three maps dispatched all 210 beat IDs with zero duplicates. The per-track p95 range was 15.403 to 15.993 ms. The intentional hitch skipped three beats and dispatched each remaining beat once.
+- Unity 6000.1.13f1 remains unavailable in this workspace. The Phase 2 suite, Phase 3 three-track playback and hit timing, and full-scene keyboard and pause checks await a matching editor and, for Main, the authorized local art and UI assets.
+
+## Pre-Phase 4 review
+
+- Compared this checkout with the GitHub main documentation handoff at `c1f21e8`. The Unity 6.7 LTS migration is recorded for the owner's separate local Windows copy. This Cloud branch still declares Unity 6000.1.13f1 and carries the Phase 2/3 changes awaiting synchronization and verification on the upgraded copy.
+- Corrected six outdated Main menu callback assembly names after reproducing the metadata mismatch with a scene contract test. Automated source, scheduler and audio checks passed. The remaining Unity gate and owner-reported contact check are recorded in TEST_MATRIX. Phase 4 remains pending.
+
+## Windows runtime acceptance - 2026-12-26
+
+Integrated Codex checkpoint `267987e7542ed01b9b0c4c83a94e660a889b4735` into the asset-complete local development copy while preserving Unity 6000.7.1f1 (6.7 LTS) and URP 17.7.0. Reapplied all 13 sprite material references to the updated Main scene. All three original Phase 3 OGG files were materialized and verified against their LFS SHA-256 pointers.
+
+- Unity editor compilation succeeded; 0 errors, 5 warnings (including legacy input and unused fields).
+- Edit Mode: 1/1 pass (KO notification and health reset).
+- Play Mode: 9/9 pass in 111.334 seconds. Coverage: held movement and bounds, attacks facing either way, one action per input, guard arbitration, paused count-in, scheduled beat/physics timing, all three actual soundtrack runs, switching tracks and natural draw, twenty rematches and both winners. No skipped/duplicate beats in normal track tests.
+- Actual playback at 60 FPS: Slate Circuit (51 beats, p95 20.39 ms, max 20.68 ms); Copper Current (72 beats, p95 20.53 ms, max 21.26 ms); Static Relay (87 beats, p95 20.24 ms, max 21.26 ms). All below the 33 ms p95 gate. Single scheduled beat and physics impact delay test both measured 13.33 ms.
+- Python: 9 passed, 2 skipped (audio-analysis dependencies unavailable locally); Codex reported 11/11 on its environment. Standalone scheduling harness reproduced on installed .NET 11 using identical checked-in C# sources; .NET 8 reference packs unavailable locally. 210/210 scheduled beats, no normal skips or duplicates; p95 15.403/15.993/15.835 ms; intentional hitch skipped 3 beats with no duplicates.
+- Live Main: rendering, Start, three-track menu, Slate Circuit, Escape pause/resume, guard input logged, enemy approach/damage/KO, Play Again > Change Song > Copper Current, full health and spawn reset. Zero console errors in this session. Enemy remained near the player without visibly pushing them to the edge in this limited run. BB-013 remains open for reactive-opponent contact/edge stress; BB-014–016 remain design backlog. Actual keyboard taps do not substitute for the passing automated action assertions.
+- Standalone executable and clean-clone asset-complete imports are not verified. Existing uncleared local prototype art remains excluded from GitHub. Raw Unity logs/results retained locally, not published.
+- Phase 1 recovery and Phase 2/3 automated runtime gates verified. Phase 4 adaptive opponent implementation/evaluation is not present in Codex checkpoint; begin with contact regression and combat semantics, then seeded policy comparisons. No Phase 4 completion claim.

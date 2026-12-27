@@ -293,7 +293,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickPlayAgain
         m_Mode: 1
         m_Arguments:
@@ -414,7 +414,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -595,7 +595,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -821,7 +821,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickStartGame
         m_Mode: 1
         m_Arguments:
@@ -1373,7 +1373,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickKeepSong
         m_Mode: 1
         m_Arguments:
@@ -2036,24 +2036,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   songLibrary:
-  - songName: Charli XCX Club Classics
-    audioClip: {fileID: 8300000, guid: 58fc50da35df844f19f0744d24db20d9, type: 3}
-    beatMapJson: {fileID: 4900000, guid: 867036063cea849019f9904bcb3b0811, type: 3}
-  - songName: 8 Bit Music
-    audioClip: {fileID: 8300000, guid: dcf5def54a0ed464c8e92b2ae00de386, type: 3}
-    beatMapJson: {fileID: 4900000, guid: 6236aca782cd14923b82ca7497f9542d, type: 3}
-  - songName: Aphex Twin
-    audioClip: {fileID: 8300000, guid: 9602d686299b14f16945d9ef6ab5a18d, type: 3}
-    beatMapJson: {fileID: 4900000, guid: d8a11f5354b514abe9d7b214395edec8, type: 3}
-  - songName: DBBD Miss Bashful
-    audioClip: {fileID: 8300000, guid: 74e435c4c26434787afa0b22ba408395, type: 3}
-    beatMapJson: {fileID: 4900000, guid: 6245f9068d15f402aa11de3fc49fafcb, type: 3}
-  - songName: Return of the Terror
-    audioClip: {fileID: 8300000, guid: 5ce32b3128f47b942b5bfaa9b7d6b5ec, type: 3}
-    beatMapJson: {fileID: 4900000, guid: 49f5520a666587f4d93d2466f72c4f8a, type: 3}
-  - songName: Stinny Stone Hi Bitch
-    audioClip: {fileID: 8300000, guid: aec3a855da79749c0aa94fd3fbc95409, type: 3}
-    beatMapJson: {fileID: 4900000, guid: 129ff47686b9349eaa188e4ccaa3edc0, type: 3}
+  - songName: Slate Circuit
+    audioClip: {fileID: 8300000, guid: 27929366bacc4ecaba3ad28bcd1a81b4, type: 3}
+    beatMapJson: {fileID: 4900000, guid: 482a600e541e4bf6ae98024bf2dd51db, type: 3}
+  - songName: Copper Current
+    audioClip: {fileID: 8300000, guid: e3437b60b5834276ab7e92b357b49ded, type: 3}
+    beatMapJson: {fileID: 4900000, guid: 8cb66c4c28594daca980e233bebefe5f, type: 3}
+  - songName: Static Relay
+    audioClip: {fileID: 8300000, guid: 017f6c4f23284065a447630d29a98e4f, type: 3}
+    beatMapJson: {fileID: 4900000, guid: 0dbab343714f421495af646dd3c904d3, type: 3}
   player: {fileID: 639977514}
   enemy: {fileID: 138673761}
   startMenuPanel: {fileID: 529620519}
@@ -2089,7 +2080,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   startDelay: 2
-  globalOffset: -0.03
+  globalOffset: 0
 --- !u!82 &531123335
 AudioSource:
   m_ObjectHideFlags: 0
@@ -2244,7 +2235,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2370,7 +2361,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2520,7 +2511,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2841,7 +2832,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3275,7 +3266,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3391,7 +3382,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickChangeSong
         m_Mode: 1
         m_Arguments:
@@ -4264,7 +4255,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4540,7 +4531,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4644,7 +4635,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4835,7 +4826,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: QuitToDesktop
         m_Mode: 1
         m_Arguments:
@@ -4992,7 +4983,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5809,7 +5800,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5913,7 +5904,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6029,7 +6020,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: QuitToDesktop
         m_Mode: 1
         m_Arguments:

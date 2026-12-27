@@ -44,3 +44,6 @@ Blocker: direct git network DNS and MSYS process error. Private GitHub connector
 | BB-016 | P2 | Optional jumping and aerial crossover. | Design decision recorded; if adopted, grounded/airborne transitions, landing, crossover/facing, boundaries and beat/action rules tested. |
 
 Status: deferred; no gameplay implementation in this update. BB-013/014 are owner-reported behavior/design follow-ups, not independently reproduced in this update. BB-015/016 are proposed mechanics.
+
+## Windows runtime follow-up (2026-12-26)
+Unity 10/10 tests passed, including both-facing attacks, held movement/bounds, arbitration, twenty rematches, track changes, end-of-track and playback timing. BB-001–005 runtime coverage passed; BB-006/008 fixture coverage passed but contact/crossover and animation coverage remain. BB-007 policy impact remains Phase 4. BB-013 not reproduced in a limited live reactive match, but no dedicated contact/edge stress case yet; keep open. BB-014–016 remain planned. Do not claim full AI or final build acceptance.

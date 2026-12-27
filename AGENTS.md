@@ -22,7 +22,7 @@ Finish the original Unity/C# rhythm fighter as a reproducible, independently exp
 6. Review diffs, update state/backlog/test matrix, and commit small verified checkpoints. Keep generated logs/results out of source unless intentionally selected reproducible evidence. Use progressively higher reasoning only for difficult design/debugging; automate repeatable checks.
 
 ## Constraints
-- Unity 6000.1.13f1; C# gameplay and Python music analysis. Do not migrate engine or add major features without a measured need.
+- Unity 6000.7.1f1 with URP 17.7.0; C# gameplay and Python music analysis. Do not migrate engine or add major features without a measured need.
 - Preserve original contributions. No public exposure, visibility change, purchases, or redistribution of uncleared assets/music; no unapproved external source downloads of protected music. Keep source licenses and third-party attribution with approved assets.
 - Core rules: shared beat clock and match lifecycle, one legal committed combat action per beat, robust reset, fair AI (no future/hidden player inputs), measure timing rather than claim sample accuracy.
 - Stop and report any failing gate or access/licensing blocker, with the smallest practical next step. Escalate design decisions only when consequential or not recoverable.

@@ -31,3 +31,56 @@ Record command/date/environment, expected result and observed result for each ex
 6. Post-fix baseline audit PASS. Fallback compilation PASS, 20 scripts, 289 references, 4 warnings. Diff reviewed; no full build or comprehensive Play Mode automated test.
 
 These are smoke tests, not proof of exact timing, AI fairness, all songs, all movement cases or release quality.
+
+## Phase 2 automated checkpoint
+
+The Unity Test Framework suite lives in `Assets/Tests`. In Unity 6000.1.13f1, open **Window → General → Test Runner**. Run **Edit Mode → Run All**, then **Play Mode → Run All**. The Play Mode fixture creates its own fighters, UI panels and silent audio clips in memory. Running these tests does not require restoring the prototype tracks or opening Main.
+
+| Mode | Checks | Status |
+|---|---|---|
+| Edit Mode | Lethal damage sends one KO notification per life. Full heal permits a new KO. | Pending Unity execution |
+| Play Mode | Both KO outcomes over twenty rematches, clean health, positions and action history, no stale hitboxes or buffered guard | Pending Unity execution |
+| Play Mode | Guard takes priority for same-frame input, latest input wins across frames, consumed input stays consumed, guard clears on reset | Pending Unity execution |
+| Play Mode | Repeated player movement into both arena edges and into the opponent from both sides, mirrored attack origin and physics-trigger damage | Pending Unity execution |
+| Play Mode | Song change loads a new clip and beat map, a real scheduled beat consumes input, and natural track end reports a draw | Pending Unity execution |
+
+- Cloud checkout baseline and post-change static suite: `python -m unittest discover -s Tools -p 'test_*.py' -v` (8/8 passed).
+- The Cloud checkout has no Unity 6000.1.13f1 editor. Unity compilation and test execution need the matching editor. The Main-scene smoke test still needs the authorized local development assets documented in REPOSITORY_TRANSFER.md.
+- Remaining Phase 2 verification includes the Main scene, actual keyboard controls, and the reactive opponent's movement teardown during a slide.
+
+## Phase 3 timing checkpoint
+
+| Check | Result |
+|---|---|
+| `python -m unittest discover -s Tools -p 'test_*.py' -v` with analyzer dependencies | 10/10 passed. Synthetic analyzer fixtures detected 96, 120 and 150 BPM pulse trains within 3 BPM and under 40 ms p95 phase error. Silence was rejected. |
+| `python Tools/baseline_audit.py --root . --output <audit path>` | Passed static inventory. Three Main audio and beat-map GUID pairs resolved, and FFprobe confirmed 36 seconds of Vorbis audio per file. |
+| `dotnet run --project Tools/TimingCheck -- Assets/Songs/Phase3/*.json` | The Cloud .NET CLI could not create its first-run mutex. Compiled the same C# sources with the .NET 8.0.428 SDK's Roslyn compiler and ran the resulting executable with `dotnet exec`. Clock assertions passed. |
+| Synthetic scheduler run | Three 360-beat grids at 30, 60 and 120 FPS had zero skipped or duplicate beats. Variable-interval hitch dispatched 9 of 12 beats with 3 explicit skips and zero duplicates. |
+| Three original maps at simulated 60 FPS | Slate Circuit 51/51, p95 15.993 ms. Copper Current 72/72, p95 15.403 ms. Static Relay 87/87, p95 15.835 ms. Zero duplicates and skips across all three. |
+| Unity 60 FPS full-track timing, physics impact, pause, and Main scene | Pending Unity 6000.1.13f1 and scene assets. See [Rhythm timing](RHYTHM_TIMING.md) for the reproducible tests. |
+
+## Pre-Phase 4 review
+
+- Reviewed the Phase 2 and 3 Cloud changes against source snapshot `8d2fbc6` and checked the project path recorded by the owner. The Cloud branch declares Unity 6000.1.13f1 and the player bundle version remains 1.0. The separate Windows development copy was documented on GitHub at `c1f21e8` as migrated to Unity 6000.7.1f1. That handoff records a rebuilt gameplay assembly and leaves the post-upgrade playtest open. GitHub main contains the handoff notes. The Cloud Phase 2/3 gameplay commits remain on the local phase branches.
+- The scene contract regression initially found six button bindings whose serialized type still named `Assembly-CSharp`. Updated them to `BeatBrawler.Gameplay` and checked the five target methods across the six buttons. This verifies the serialized data. Button behavior still needs an editor run.
+- Eleven Python tests passed. The C# timing simulation compiled the checked-in scheduler and map classes and dispatched all 210 soundtrack beats at simulated 60 FPS with zero skips or duplicates and per-track p95 delay of 15.4–16.0 ms. The intentional hitch reported three skips and no duplicates. Git LFS integrity and full FFmpeg decode passed for all three 36-second tracks.
+- **Gate remains open.** The Cloud environment lacks Unity and the asset-complete Main scene. The available checks cover source, serialized references, audio files and simulated timing. They do not cover editor import, the button flow, actual DSP and physics impact timing, the contact/pushing report in BB-013, movement and facing, or twenty live rematches. Verify the combined revision in the licensed Windows editor before beginning Phase 4.
+
+## Cloud editor setup follow-up
+
+- Sky connected to the Linux Cloud desktop. The owner's Windows Unity session was outside that desktop.
+- Extracted the official Unity 6000.1.13f1 managed assemblies, Unity UI and TextMesh Pro sources, and Unity Test Framework 1.5.1 from the Linux installer. Roslyn compiled all 22 gameplay sources and both the Edit Mode and Play Mode test assemblies against those components. The gameplay compilation reported four existing field warnings, including two inspector-assigned fields. This check did not open the project or execute Unity tests.
+- The installer transfer stopped before the native Unity executable was extracted. The Cloud workspace still lacked a local Unity license and the asset-complete scene. The Unity runtime gate remains open. The Windows handoff ZIP contains the changed code, scene, tests, and three materialized original tracks for application to a copy of the existing licensed project.
+
+## Windows runtime acceptance - 2026-12-26
+
+Integrated Codex checkpoint `267987e7542ed01b9b0c4c83a94e660a889b4735` into the asset-complete local development copy while preserving Unity 6000.7.1f1 (6.7 LTS) and URP 17.7.0. Reapplied all 13 sprite material references to the updated Main scene. All three original Phase 3 OGG files were materialized and verified against their LFS SHA-256 pointers.
+
+- Unity editor compilation succeeded; 0 errors, 5 warnings (including legacy input and unused fields).
+- Edit Mode: 1/1 pass (KO notification and health reset).
+- Play Mode: 9/9 pass in 111.334 seconds. Coverage: held movement and bounds, attacks facing either way, one action per input, guard arbitration, paused count-in, scheduled beat/physics timing, all three actual soundtrack runs, switching tracks and natural draw, twenty rematches and both winners. No skipped/duplicate beats in normal track tests.
+- Actual playback at 60 FPS: Slate Circuit (51 beats, p95 20.39 ms, max 20.68 ms); Copper Current (72 beats, p95 20.53 ms, max 21.26 ms); Static Relay (87 beats, p95 20.24 ms, max 21.26 ms). All below the 33 ms p95 gate. Single scheduled beat and physics impact delay test both measured 13.33 ms.
+- Python: 9 passed, 2 skipped (audio-analysis dependencies unavailable locally); Codex reported 11/11 on its environment. Standalone scheduling harness reproduced on installed .NET 11 using identical checked-in C# sources; .NET 8 reference packs unavailable locally. 210/210 scheduled beats, no normal skips or duplicates; p95 15.403/15.993/15.835 ms; intentional hitch skipped 3 beats with no duplicates.
+- Live Main: rendering, Start, three-track menu, Slate Circuit, Escape pause/resume, guard input logged, enemy approach/damage/KO, Play Again > Change Song > Copper Current, full health and spawn reset. Zero console errors in this session. Enemy remained near the player without visibly pushing them to the edge in this limited run. BB-013 remains open for reactive-opponent contact/edge stress; BB-014–016 remain design backlog. Actual keyboard taps do not substitute for the passing automated action assertions.
+- Standalone executable and clean-clone asset-complete imports are not verified. Existing uncleared local prototype art remains excluded from GitHub. Raw Unity logs/results retained locally, not published.
+- Phase 1 recovery and Phase 2/3 automated runtime gates verified. Phase 4 adaptive opponent implementation/evaluation is not present in Codex checkpoint; begin with contact regression and combat semantics, then seeded policy comparisons. No Phase 4 completion claim.

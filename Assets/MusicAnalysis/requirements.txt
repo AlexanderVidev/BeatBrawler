@@ -1,6 +1,9 @@
-librosa>=0.10.1
-numpy>=1.23
-scipy>=1.9
-soundfile>=0.12
-scikit-learn>=1.2
-matplotlib>=3.7  # only if you use --plot
+librosa==0.11.0
+numpy==2.2.6
+scipy==1.15.3
+soundfile==0.13.1
+numba==0.68.1
+scikit-learn==1.10.0
+soxr==1.1.0
+# Optional for --plot
+matplotlib==3.10.8

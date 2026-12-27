@@ -17,12 +17,14 @@ public class PlayerController : Fighter
     public Vector2 hitboxSize = new Vector2(1.2f, 1.0f);
     public Vector2 hitboxOffset = new Vector2(0.8f, 0f);
     public float timingRange = 0.25f;
+    [Min(0f)] public float inputLeadSeconds = 0.20f;
 
     [Header("AI Tracking")]
     public PlayerModel playerModel;
 
     private enum BufferedAction { None, Attack, Block }
     private BufferedAction bufferedAction;
+    private int? bufferedBeatIndex;
 
     private Camera cam;
 
@@ -35,30 +37,48 @@ public class PlayerController : Fighter
     void OnEnable() { AudioSync.OnBeat += OnBeat; }
     void OnDisable() { AudioSync.OnBeat -= OnBeat; }
 
-    void OnBeat()
+    internal void OnBeat()
     {
         if (!canAct) return;
         var action = bufferedAction;
-        bufferedAction = BufferedAction.None;
+        var target = bufferedBeatIndex;
+        ClearBufferedInput();
+        if (target.HasValue && AudioSync.Instance?.CurrentBeatIndex != target.Value) return;
         if (action == BufferedAction.Attack && !isBlocking) Attack();
         else if (action == BufferedAction.Block && !isBlocking) StartCoroutine(BlockForBeat());
     }
 
-    protected override void ClearRoundState()
+    internal void ClearBufferedInput()
     {
         bufferedAction = BufferedAction.None;
+        bufferedBeatIndex = null;
+    }
+
+    protected override void ClearRoundState()
+    {
+        ClearBufferedInput();
         if (playerModel != null) playerModel.ClearHistory();
     }
 
     void Update()
     {
+        var audio = AudioSync.Instance;
+        if (!canAct || (audio != null && audio.IsPaused)) return;
+
+        MoveHorizontally(Input.GetAxisRaw("Horizontal"), Time.deltaTime);
+        bool attack = Input.GetKeyDown(KeyCode.J);
+        bool block = Input.GetKeyDown(KeyCode.K);
+        if ((attack || block) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
+            BufferCombatInput(attack, block, beatIndex);
+    }
+
+    internal void MoveHorizontally(float direction, float deltaTime)
+    {
         if (!canAct) return;
-
-        float h = Input.GetAxisRaw("Horizontal");
         if (animator != null)
-            animator.SetBool("isWalking", h != 0f); 
+            animator.SetBool("isWalking", direction != 0f);
 
-        float dx = h * moveSpeed * Time.deltaTime;
+        float dx = direction * moveSpeed * deltaTime;
         float left = minX;
         float right = maxX;
         if (clampToCamera && cam != null)
@@ -72,13 +92,14 @@ public class PlayerController : Fighter
         if (dx != 0f) transform.Translate(Vector3.right * dx, Space.World);
 
         AutoFaceToOpponent();
+    }
 
-        // --- Combat Inputs ---
+    internal void BufferCombatInput(bool attackPressed, bool blockPressed, int? beatIndex = null)
+    {
+        if (!canAct || (!attackPressed && !blockPressed)) return;
         // Latest input wins; block wins if both are pressed in the same frame.
-        if (Input.GetKeyDown(KeyCode.J))
-            bufferedAction = BufferedAction.Attack;
-        if (Input.GetKeyDown(KeyCode.K))
-            bufferedAction = BufferedAction.Block;
+        bufferedAction = blockPressed ? BufferedAction.Block : BufferedAction.Attack;
+        bufferedBeatIndex = beatIndex;
     }
 
     private IEnumerator BlockForBeat()

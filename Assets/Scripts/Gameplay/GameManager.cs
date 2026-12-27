@@ -27,9 +27,43 @@ public class GameManager : MonoBehaviour
     private InfiniteParallaxLayer[] parallaxLayers;
 
     private bool hasEnded;
+    private float? timeScaleBeforePause;
 
     private void OnEnable() { AudioSync.OnSongEnded += ReportSongEnd; }
-    private void OnDisable() { AudioSync.OnSongEnded -= ReportSongEnd; }
+    private void OnDisable()
+    {
+        AudioSync.OnSongEnded -= ReportSongEnd;
+        ResumeFight();
+    }
+
+    private void Update()
+    {
+        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        if (timeScaleBeforePause.HasValue) ResumeFight();
+        else PauseFight();
+    }
+
+    public void PauseFight()
+    {
+        if (AudioSync.Instance == null || !AudioSync.Instance.PauseSongPlayback()) return;
+        if (player is PlayerController controller) controller.ClearBufferedInput();
+        timeScaleBeforePause = Time.timeScale;
+        Time.timeScale = 0f;
+    }
+
+    public void ResumeFight()
+    {
+        if (!timeScaleBeforePause.HasValue) return;
+        if (AudioSync.Instance != null) AudioSync.Instance.ResumeSongPlayback();
+        RestoreTimeScale();
+    }
+
+    private void RestoreTimeScale()
+    {
+        if (!timeScaleBeforePause.HasValue) return;
+        Time.timeScale = timeScaleBeforePause.Value;
+        timeScaleBeforePause = null;
+    }
 
     private void Awake()
     {
@@ -83,6 +117,7 @@ public class GameManager : MonoBehaviour
 
     public void ResetFight()
     {
+        RestoreTimeScale();
         if (AudioSync.Instance == null || !AudioSync.Instance.StartSongPlayback())
         {
             EnterMainMenuState();
@@ -117,6 +152,7 @@ public class GameManager : MonoBehaviour
     {
         if (hasEnded) return;
         hasEnded = true;
+        RestoreTimeScale();
         if (AudioSync.Instance != null) AudioSync.Instance.StopSongPlayback();
 
         if (player) player.SetCanAct(false);

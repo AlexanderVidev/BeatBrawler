@@ -1,0 +1,6 @@
+{
+    "name": "BeatBrawler.EditModeTests",
+    "references": ["BeatBrawler.Gameplay"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

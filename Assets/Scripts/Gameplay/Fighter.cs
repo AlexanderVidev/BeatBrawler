@@ -151,19 +151,30 @@ public abstract class Fighter : MonoBehaviour
         if (opponent == null || bodyCollider == null) return proposedX;
         var other = opponent.GetComponent<Collider2D>();
         if (other == null) return proposedX;
-        var selfBounds = bodyCollider.bounds;
-        var otherBounds = other.bounds;
+        // A Transform can move many times before Physics2D publishes new world bounds.
+        // Body offsets are local geometry for the symmetric collider shapes used by the fighters.
+        if (!HasSymmetricBody(bodyCollider) || !HasSymmetricBody(other))
+            Physics2D.SyncTransforms();
+
         var otherFighter = opponent.GetComponent<Fighter>();
         float otherX = otherFighter != null ? otherFighter.MovementX : opponent.position.x;
         return HorizontalContact.Clamp(proposedX, MovementX,
-            selfBounds.center.x - transform.position.x, selfBounds.extents.x,
-            otherX, otherBounds.center.x - opponent.position.x, otherBounds.extents.x);
+            BodyCenterOffset(bodyCollider), bodyCollider.bounds.extents.x,
+            otherX, BodyCenterOffset(other), other.bounds.extents.x);
     }
+
+    private static bool HasSymmetricBody(Collider2D body) =>
+        body is BoxCollider2D || body is CircleCollider2D || body is CapsuleCollider2D;
+
+    private static float BodyCenterOffset(Collider2D body) => HasSymmetricBody(body)
+        ? body.transform.TransformVector(body.offset).x
+        : body.bounds.center.x - body.transform.position.x;
 
     protected void AutoFaceToOpponent()
     {
         if (!autoFaceOpponent || opponent == null) return;
-        float dx = opponent.position.x - transform.position.x;
+        var other = opponent.GetComponent<Fighter>();
+        float dx = (other != null ? other.MovementX : opponent.position.x) - MovementX;
         if (Mathf.Abs(dx) > 0.0001f) Face(dx);
     }
 

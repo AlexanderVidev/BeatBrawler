@@ -26,6 +26,8 @@ public class DamagePopupManager : MonoBehaviour
 
     public void ShowDamage(Transform target, int amount)
     {
+        if (damagePopupPrefab == null || worldCanvas == null || amount <= 0) return;
+
         // Random horizontal offset
         float randomX = Random.Range(horizontalSpread.x, horizontalSpread.y);
         Vector3 spawnPos = target.position + floatOffset + new Vector3(randomX, 0, 0);
@@ -35,7 +37,12 @@ public class DamagePopupManager : MonoBehaviour
         popup.transform.position = spawnPos;
 
         TMP_Text text = popup.GetComponent<TMP_Text>();
-        text.text = amount.ToString();
+        if (text == null)
+        {
+            Destroy(popup);
+            return;
+        }
+        text.text = $"-{amount}";
 
         // If critical hit, make it bigger and red
         if (amount >= criticalThreshold)

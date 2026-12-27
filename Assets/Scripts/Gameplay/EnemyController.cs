@@ -12,6 +12,7 @@ public class EnemyController : Fighter
 
     protected void Attack()
     {
+        AutoFaceToOpponent();
         PerformFlash(Color.red, 0.1f);
         SpawnHitbox(attackDamage, 0.12f, hitboxSize, AttackOffset);
     }

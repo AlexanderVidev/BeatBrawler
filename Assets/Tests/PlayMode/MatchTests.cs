@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using TMPro;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -150,6 +152,96 @@ public class MatchTests
         yield return AttackAndExpectDamage();
     }
 
+    private static readonly bool[] DefeatedFighters = { false, true };
+
+    [UnityTest]
+    public IEnumerator HealthDisplayReachesZeroBeforeKoAndResets(
+        [ValueSource(nameof(DefeatedFighters))] bool playerLoses)
+    {
+        Fighter loser = playerLoses ? player : enemy;
+        Fighter winner = playerLoses ? enemy : player;
+        var hud = new GameObject("Health HUD", typeof(RectTransform));
+        hud.transform.SetParent(fixture.transform, false);
+        hud.SetActive(false);
+        var display = hud.AddComponent<HealthBarUI>();
+        display.targetHealth = loser.health;
+        display.slider = hud.AddComponent<Slider>();
+        var label = new GameObject("HP text", typeof(RectTransform));
+        label.transform.SetParent(hud.transform, false);
+        display.healthText = label.AddComponent<TextMeshProUGUI>();
+        hud.SetActive(true);
+        yield return null;
+
+        int deaths = 0;
+        loser.health.onDeath += () =>
+        {
+            deaths++;
+            AssertHealth(0);
+            Assert.That(match.victoryPanel.activeSelf, Is.True);
+            Assert.That(loser.CanAct || winner.CanAct, Is.False);
+        };
+
+        void AssertHealth(int hp)
+        {
+            Assert.That(loser.health.currentHealth, Is.EqualTo(hp));
+            Assert.That(display.slider.value, Is.EqualTo(hp));
+            Assert.That(display.healthText.text, Is.EqualTo($"{hp} / 100"));
+        }
+
+        StartSong(CreateSilentTrack("Lethal and overkill", 8, 3f));
+        AssertHealth(100);
+        if (playerLoses)
+        {
+            player.BufferCombatInput(false, true);
+            player.OnBeat();
+            player.ReceiveHit(10);
+            AssertHealth(98);
+            yield return new WaitForSeconds(player.timingRange + 0.02f);
+        }
+
+        loser.ReceiveHit(loser.health.currentHealth - 20);
+        AssertHealth(20);
+        loser.ReceiveHit(10);
+        AssertHealth(10);
+        match.ReportKO(loser);
+        Assert.That(loser.CanCommitAction, Is.True);
+        Assert.That(match.victoryPanel.activeSelf, Is.False);
+        Assert.That(deaths, Is.Zero);
+
+        loser.ReceiveHit(10);
+        Assert.That(deaths, Is.EqualTo(1));
+        Assert.That(match.victoryText.text, Is.EqualTo(playerLoses ? "Enemy Wins!" : "Player Wins!"));
+        loser.health.TAKE(99);
+        Assert.That(deaths, Is.EqualTo(1));
+
+        match.OnClickPlayAgain();
+        match.OnClickKeepSong();
+        AssertHealth(100);
+        Assert.That(loser.CanCommitAction, Is.True);
+        loser.ReceiveHit(90);
+        AssertHealth(10);
+        loser.ReceiveHit(99);
+        AssertHealth(0);
+        Assert.That(deaths, Is.EqualTo(2));
+    }
+
+    [UnityTest]
+    public IEnumerator PositiveHpAtTrackEndIsReportedAsTimeUp()
+    {
+        StartSong(CreateSilentTrack("Time up", 1, 0.15f));
+        enemy.ReceiveHit(90);
+        int deaths = 0;
+        enemy.health.onDeath += () => deaths++;
+        float deadline = Time.realtimeSinceStartup + 5f;
+        while (audioSync.IsPlaying && Time.realtimeSinceStartup < deadline)
+            yield return null;
+
+        Assert.That(audioSync.IsPlaying, Is.False);
+        Assert.That(match.victoryText.text, Is.EqualTo("Time Up\nPlayer Wins!"));
+        Assert.That(enemy.health.currentHealth, Is.EqualTo(10));
+        Assert.That(deaths, Is.Zero);
+    }
+
     [UnityTest]
     public IEnumerator TrackSwitchUsesNewBeatMapAndNaturalEndReportsDraw()
     {
@@ -263,47 +355,88 @@ public class MatchTests
         Assert.That(clip, Is.Not.Null);
         Assert.That(map, Is.Not.Null);
 
-        var delays = new List<double>();
-        var ids = new HashSet<int>();
-        int skipped = 0;
-        void ObserveBeat()
-        {
-            var beat = audioSync.CurrentBeat.Value;
-            ids.Add(beat.Index);
-            delays.Add((beat.DispatchedDspTime - beat.PlannedDspTime) * 1000);
-            skipped += beat.SkippedBeats;
-        }
-
         int frameLimit = Application.targetFrameRate;
         int vSync = QualitySettings.vSyncCount;
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 60;
-        AudioSync.OnBeat += ObserveBeat;
-        int expectedBeats;
+
         try
         {
-            StartSong(new SongChoice { songName = track, audioClip = clip, beatMapJson = map });
-            expectedBeats = audioSync.CurrentSongData.beats.Count;
-            float deadline = Time.realtimeSinceStartup + clip.length + 5f;
-            while (audioSync.IsPlaying && Time.realtimeSinceStartup < deadline)
-                yield return null;
+            // Let the frame-rate cap take effect before timing the first song.
+            yield return null;
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                var delays = new List<double>();
+                var ids = new HashSet<int>();
+                var skippedByHitch = new HashSet<int>();
+                int reportedSkips = 0;
+                var beatTimes = JsonUtility.FromJson<SongData>(map.text).beats;
+                double previousDsp = AudioSettings.dspTime;
+                double largestGap = 0;
+
+                void ObserveBeat()
+                {
+                    var beat = audioSync.CurrentBeat.Value;
+                    ids.Add(beat.Index);
+                    delays.Add((beat.DispatchedDspTime - beat.PlannedDspTime) * 1000);
+                    reportedSkips += beat.SkippedBeats;
+                    if (beat.SkippedBeats == 0) return;
+
+                    int first = beat.Index - beat.SkippedBeats;
+                    double missedDeadline = beat.PlannedDspTime - ((double)beatTimes[beat.Index] - beatTimes[first]);
+                    // A retry is justified only when sampling confirms a frame crossed
+                    // both a missed deadline and the deadline that replaced it.
+                    if (previousDsp >= missedDeadline) return;
+                    for (int index = first; index < beat.Index; index++)
+                        skippedByHitch.Add(index);
+                }
+
+                AudioSync.OnBeat += ObserveBeat;
+                try
+                {
+                    StartSong(new SongChoice { songName = track, audioClip = clip, beatMapJson = map });
+                    float deadline = Time.realtimeSinceStartup + clip.length + 5f;
+                    while (audioSync.IsPlaying && Time.realtimeSinceStartup < deadline)
+                    {
+                        yield return null;
+                        double now = AudioSettings.dspTime;
+                        largestGap = System.Math.Max(largestGap, now - previousDsp);
+                        previousDsp = now;
+                    }
+                }
+                finally
+                {
+                    AudioSync.OnBeat -= ObserveBeat;
+                }
+
+                Assert.That(audioSync.IsPlaying, Is.False);
+                Assert.That(match.victoryText.text, Is.EqualTo("Draw!"));
+                Assert.That(delays.Count, Is.EqualTo(ids.Count), "Duplicate beat IDs.");
+                var missing = Enumerable.Range(0, beatTimes.Count).Where(id => !ids.Contains(id)).ToArray();
+                string details = $"{track} trial {attempt + 1}: missing [{string.Join(", ", missing)}], " +
+                    $"reported skips {reportedSkips}, confirmed hitch skips [{string.Join(", ", skippedByHitch.OrderBy(id => id))}], " +
+                    $"largest DSP frame gap {largestGap * 1000:F2} ms.";
+                if (attempt == 0 && missing.Length > 0 && reportedSkips == missing.Length && skippedByHitch.SetEquals(missing))
+                {
+                    Debug.LogWarning(details + " Repeating the real-time trial after a confirmed hitch.");
+                    yield return null;
+                    continue;
+                }
+
+                Assert.That(ids.Count, Is.EqualTo(beatTimes.Count), "Missing beat IDs. " + details);
+                Assert.That(reportedSkips, Is.Zero, details);
+                delays.Sort();
+                var p95 = delays[Mathf.CeilToInt(0.95f * delays.Count) - 1];
+                Debug.Log($"{track}: {delays.Count} beats, p95 {p95:F2} ms, max {delays[delays.Count - 1]:F2} ms. {details}");
+                Assert.That(p95, Is.LessThanOrEqualTo(33));
+                break;
+            }
         }
         finally
         {
-            AudioSync.OnBeat -= ObserveBeat;
             Application.targetFrameRate = frameLimit;
             QualitySettings.vSyncCount = vSync;
         }
-
-        Assert.That(audioSync.IsPlaying, Is.False);
-        Assert.That(match.victoryText.text, Is.EqualTo("Draw!"));
-        Assert.That(ids.Count, Is.EqualTo(expectedBeats), "Missing beat IDs.");
-        Assert.That(delays.Count, Is.EqualTo(ids.Count), "Duplicate beat IDs.");
-        Assert.That(skipped, Is.Zero);
-        delays.Sort();
-        var p95 = delays[Mathf.CeilToInt(0.95f * delays.Count) - 1];
-        Debug.Log($"{track}: {delays.Count} beats, p95 {p95:F2} ms, max {delays[delays.Count - 1]:F2} ms.");
-        Assert.That(p95, Is.LessThanOrEqualTo(33));
     }
 #endif
 

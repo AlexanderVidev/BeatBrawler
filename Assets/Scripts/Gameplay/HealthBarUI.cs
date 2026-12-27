@@ -1,53 +1,46 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro; // for TextMeshPro (optional)
+using TMPro;
 
 public class HealthBarUI : MonoBehaviour
 {
     public Health targetHealth;
     public Slider slider;
-    public Gradient gradient; // optional
-    public Image fill;        // optional
-    public TMP_Text healthText; // assign a TextMeshProUGUI or Text component
+    public Gradient gradient;
+    public Image fill;
+    public TMP_Text healthText;
 
-    void Start()
+    void OnEnable()
     {
-        if (targetHealth != null)
-        {
-            slider.maxValue = targetHealth.maxHealth;
-            slider.value = targetHealth.currentHealth;
-            targetHealth.onHealthChanged += OnHealthChanged;
-            UpdateFill();
-            UpdateText();
-        }
+        if (targetHealth == null) return;
+        targetHealth.onHealthChanged += OnHealthChanged;
+        Refresh();
     }
 
-    void OnDestroy()
+    void Start() => Refresh();
+
+    void OnDisable()
     {
         if (targetHealth != null)
             targetHealth.onHealthChanged -= OnHealthChanged;
     }
 
-    void OnHealthChanged(int cur, int max)
+    private void Refresh()
     {
-        slider.maxValue = max;
-        slider.value = cur;
-        UpdateFill();
-        UpdateText();
+        if (targetHealth != null)
+            OnHealthChanged(targetHealth.currentHealth, targetHealth.maxHealth);
     }
 
-    void UpdateFill()
+    private void OnHealthChanged(int current, int maximum)
     {
-        if (fill != null && gradient != null && slider.maxValue > 0)
+        if (slider != null)
         {
-            float t = slider.value / slider.maxValue;
-            fill.color = gradient.Evaluate(t);
+            slider.maxValue = maximum;
+            slider.value = current;
         }
-    }
-
-    void UpdateText()
-    {
+        if (fill != null && gradient != null && maximum > 0)
+            fill.color = gradient.Evaluate((float)current / maximum);
         if (healthText != null)
-            healthText.text = $"{targetHealth.currentHealth} / {targetHealth.maxHealth}";
+            healthText.text = $"{current} / {maximum}";
     }
 }

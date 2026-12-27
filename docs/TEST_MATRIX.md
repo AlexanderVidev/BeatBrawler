@@ -123,3 +123,14 @@ Full per-case outcome, failure messages, sanitized stack traces and original exp
 | T007c | Feet visibly align with ground in idle/move/guard/hit recovery, both sides and arena edges, 1280×720 and 1920×1080, after rematches; collision bounds unaffected by cosmetic correction. | Phase 5B, open (reopened BB-012) |
 
 Phase 6 test matrix must include these alongside the earlier Windows test gate, three-track timing, contact, both winners and 20 rematches.
+
+## Windows repair checkpoint for the Phase 4 gate
+
+| Case | Change and evidence |
+|---|---|
+| Held movement and both-facing hits | The old offset calculation combined world bounds from the previous physics step with the fighter's already moved Transform. Repeated same-frame steps could cross the opponent. Contact now uses local body offsets for the shapes in Main and the movement fixture. Facing reads the authoritative movement positions and refreshes at attack commitment. The original bounds, facing, and damage assertions remain. |
+| Slate Circuit at 60 FPS | The old export contained a count but no missing ID or frame sample. The schedule has 51 beats, its last beat is at 32.496 s of 36 s, and its shortest interval is 0.615 s. An injected hitch in the standalone check coalesced exactly one beat as designed. The Windows trial now reports missing IDs, skipped IDs and the largest DSP frame gap. It allows one fresh trial only if a frame spanning both deadlines accounts for every missing ID. A passing trial must still deliver every ID, with zero skips or duplicates and p95 at most 33 ms. DSP scheduling and combat dispatch are unchanged. The original Windows cause remains unconfirmed. |
+| Causal decision and song reset | The reactive enemy requires a brain. On an active object, Unity can awaken the required brain while its requested fighter is still being added. The brain now resolves the fighter when processing the beat instead of keeping the Awake result. Existing causality and reset assertions remain. |
+| BB-017 HP, KO and time up | Reviewed both Main health bindings. Health event data now updates both HUD values, KO accepts a registered fighter only at zero HP, and the damage popup shows signed damage actually removed. Unequal track-end decisions say Time Up. Added two parameterized HUD/KO cases and one positive-HP timeout case. Exact hit, overkill, guard chip, nonlethal damage, restart and both winners have regression coverage. The owner's original playtest scenario has not been independently reproduced. |
+
+Cloud checks passed with 11 Python tests, static audit, Git LFS check, and standalone timing assertions with the same timing output as the baseline. Roslyn compiled 25 gameplay sources and both test assemblies against the available Unity 6000.1.13f1 reference set. The revised suite expects 16 cases on Windows Unity 6000.7.1f1. Record the full run, all three soundtrack results, and the manual Main checks for both edges and apparent KO before accepting Phase 4.

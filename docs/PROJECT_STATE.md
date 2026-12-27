@@ -103,3 +103,10 @@ Tested commit `41c9ebc4233baa8786cdfc03848d3b2c3ec68c00` on Windows Unity 6000.7
 | DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange | Expected 0.3333333333 ±0.0001, was 0 | ReactiveContactTests.cs:86 |
 
 Full per-case outcome, failure messages, sanitized stack traces and original export SHA-256 hashes: [Windows test evidence](evidence/PHASE_4_WINDOWS_2026-12-27.json). Raw NUnit XML exports remain local; report is extracted from authentic XML, not fabricated XML. Main scene sustained edge playtest remains unperformed; no visual integration acceptance claim. **Gate remains closed**: diagnose failures, preserve preexisting assertions and fair/timing semantics, rerun full 13-case suite on Windows and verify Main at both arena edges before starting runtime art integration. Investigate whether Slate Circuit is a timing hitch/environment flake or reproducible regression; do not simply relax the expected count. Codex medium reasoning for fixes, ChatGPT for Windows verification.
+
+## Phase 4 Windows repair checkpoint
+
+- Based on branch revision `a750173` and the recorded Windows test evidence. Repaired the stale geometry sampling behind the same-frame facing regression and the required-component initialization edge behind the missing AI decision.
+- Kept exact beat counts and the 33 ms timing criterion. Added Slate Circuit diagnostics and a single retry only for confirmed frame-hitch coalescing. The captured Windows export cannot establish which beat was missing.
+- Investigated BB-017 and distinguished zero-HP KOs, positive-HP timeouts, and floating damage. Added HUD, exact lethal hit, chip, overkill, both-winner and replay checks. Windows verification of the reported symptom is still pending.
+- Cloud compilation, timing assertions and 11 Python checks passed. The next action is the full Windows 16-case rerun plus sustained reactive contact at each edge in Main. BB-018–020 and Phase 5B visual integration remain gated.

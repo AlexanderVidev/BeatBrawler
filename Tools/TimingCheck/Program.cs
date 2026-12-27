@@ -41,6 +41,21 @@ static void CheckClockContract()
     Require(!schedule.TryDispatch(20, out _), "Dispatched after the map ended.");
 }
 
+static void CheckSingleHitch(IReadOnlyList<float> beats, float bpm)
+{
+    const double start = 10;
+    var schedule = new BeatSchedule(beats, bpm, start, 0);
+    Require(schedule.TryDispatch(start + beats[0] + 0.001, out var first) && first.Index == 0,
+        "First track beat missing before the hitch.");
+    Require(!schedule.TryDispatch(start + beats[1] - 0.001, out _), "Track dispatched a beat early.");
+    Require(schedule.TryDispatch(start + beats[2] + 0.001, out var afterHitch) &&
+        afterHitch.Index == 2 && afterHitch.SkippedBeats == 1,
+        "The scheduled hitch must coalesce exactly the first missed beat into the newest due beat.");
+    for (int index = 3; index < beats.Count; index++)
+        Require(schedule.TryDispatch(start + beats[index] + 0.001, out var next) &&
+            next.Index == index && next.SkippedBeats == 0, "The track did not recover after the hitch.");
+}
+
 static object RunTiming(string name, float[] beats, float bpm, int fps, bool hitch)
 {
     const double start = 51.007;
@@ -101,6 +116,8 @@ foreach (string path in args)
     Require(!song.HasValidMetadata(duration + 1), $"Accepted mismatched duration in {path}.");
     var beats = song.beats.ToArray();
     Require(BeatSchedule.Validate(beats, song.bpm, duration, out var error), error);
+    if (beats.Length >= 3 && beats.Zip(beats.Skip(1), (first, second) => second - first).All(gap => gap > 0.002f))
+        CheckSingleHitch(beats, song.bpm);
     results.Add(RunTiming(Path.GetFileNameWithoutExtension(path), beats, song.bpm, 60, false));
 }
 Console.WriteLine(JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true }));

@@ -16,11 +16,7 @@ public class BehaviorController : MonoBehaviour
 
     internal event Action<int, OpponentDecision, double> OnDecision;
 
-    private void Awake()
-    {
-        fighter = GetComponent<EnemyController>();
-        ResetRound();
-    }
+    private void Awake() => ResetRound();
 
     private void OnEnable() => AudioSync.OnDecisionBeat += HandleBeat;
     private void OnDisable() => AudioSync.OnDecisionBeat -= HandleBeat;
@@ -34,7 +30,9 @@ public class BehaviorController : MonoBehaviour
 
     internal void ProcessBeat(SongData songData, int beat)
     {
-        if (fighter == null || !fighter.CanAct) return;
+        // RequireComponent can awaken this brain before adding the actual fighter.
+        if (fighter == null && !TryGetComponent(out fighter)) return;
+        if (!fighter.CanAct) return;
         if (context == null || song != songData)
         {
             ResetRound();

@@ -44,3 +44,7 @@ Full per-case outcome, failure messages, sanitized stack traces and original exp
 ## Required owner-playtest visual follow-ups
 
 After the Phase 4 gate, close BB-018–020 from [BUGS.md](BUGS.md): attack/slice animations for both fighters aligned with committed beats and actual hits; distinguish defensive stance, successful block with chip if applicable, unguarded hit and miss in visuals/text; correct floating feet via stable sprite pivots/ground alignment and validate idle/run/guard and reset at both facings and resolutions. Feedback must reflect authoritative events rather than raw key presses, must clear on reset and cannot create damage. BB-017 (KO at displayed 10 HP) is a Phase 4 correctness prerequisite, not a visual-only fix. No implementation in this roadmap update.
+
+## Repair readiness
+
+The three recorded failures and BB-017 have a gameplay repair checkpoint. The exact beat-count and p95 assertions remain mandatory. The revised Windows suite has 16 expected cases. Record the rerun on Unity 6000.7.1f1, then check sustained contact at both Main edges and compare a true lethal hit to a positive-HP timeout. [Repair evidence and checks](TEST_MATRIX.md)

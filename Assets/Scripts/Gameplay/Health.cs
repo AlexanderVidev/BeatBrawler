@@ -14,14 +14,14 @@ public class Health : MonoBehaviour
     public void TAKE(int amount)
     {
         if (currentHealth <= 0 || amount <= 0) return;
+        int previous = currentHealth;
         currentHealth = Mathf.Clamp(currentHealth - amount, 0, maxHealth);
+        int damage = previous - currentHealth;
         onHealthChanged?.Invoke(currentHealth, maxHealth);
+        if (currentHealth == 0) onDeath?.Invoke();
 
-        // Show floating damage numbers above this character
         if (DamagePopupManager.instance != null)
-            DamagePopupManager.instance.ShowDamage(transform, amount);
-
-        if (currentHealth <= 0) onDeath?.Invoke();
+            DamagePopupManager.instance.ShowDamage(transform, damage);
     }
 
     public void HealFull()

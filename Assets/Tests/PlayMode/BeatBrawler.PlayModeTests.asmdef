@@ -1,5 +1,5 @@
 {
     "name": "BeatBrawler.PlayModeTests",
-    "references": ["BeatBrawler.Gameplay", "UnityEngine.UI"],
+    "references": ["BeatBrawler.Gameplay", "UnityEngine.UI", "Unity.TextMeshPro"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

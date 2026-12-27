@@ -105,7 +105,7 @@ public class PlayerController : Fighter
 
     void Attack()
     {
-
+        AutoFaceToOpponent();
         PerformFlash(Color.yellow, 0.1f); 
 
         Vector2 off = hitboxOffset;

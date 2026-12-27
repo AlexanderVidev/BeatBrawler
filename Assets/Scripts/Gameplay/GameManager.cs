@@ -138,6 +138,9 @@ public class GameManager : MonoBehaviour
 
     public void ReportKO(Fighter loser)
     {
+        if (loser == null || (loser != player && loser != enemy) ||
+            loser.health == null || loser.health.currentHealth != 0) return;
+
         FinishRound(loser.team == Team.Player ? "Enemy Wins!" : "Player Wins!");
     }
 
@@ -145,7 +148,8 @@ public class GameManager : MonoBehaviour
     {
         int playerHP = player.health.currentHealth;
         int enemyHP = enemy.health.currentHealth;
-        FinishRound(playerHP == enemyHP ? "Draw!" : playerHP > enemyHP ? "Player Wins!" : "Enemy Wins!");
+        FinishRound(playerHP == enemyHP ? "Draw!" :
+            playerHP > enemyHP ? "Time Up\nPlayer Wins!" : "Time Up\nEnemy Wins!");
     }
 
     private void FinishRound(string result)

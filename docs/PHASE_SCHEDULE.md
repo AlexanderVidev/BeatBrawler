@@ -1,6 +1,6 @@
 # Beat Brawler - V3.1 execution schedule
 
-**Current checkpoint:** Phase 1 recovery and Phase 2/3 runtime suites passed on Windows Unity 6.7.1f1. Phase 4 implementation and standalone evidence are ready for Windows verification; owner reports completion. Phase 5A design and source asset verification are complete. **Date:** 2026-12-27.
+**Current checkpoint:** Phase 1 recovery and Phase 2/3 runtime suites passed on Windows Unity 6.7.1f1. Phase 4 Windows suite ran: 10/13 passed, 3 failed; repair and retest required. Phase 5A design and source asset verification are complete. **Date:** 2026-12-27.
 **Repository:** personal continuation target AlexanderVidev/BeatBrawler (verified private; source snapshot migration via GitHub connector). Historical class repository stays separate.
 
 | Phase | Status | Recommended capability / current tool | Reasoning | Exit gate |
@@ -8,9 +8,9 @@
 | 1. Recovery / playable baseline | Complete (manual smoke test) | Coding agent / Codex | Medium | Main scene opens, fight starts and baseline recorded. |
 | 2. Core gameplay stabilization | Runtime suite passed; BB-013 contact stress open | Coding agent / Codex | Medium | Both wins, movement/edge/guard/input invariants, 20 rematches, automated Unity tests without state leakage. |
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
-| 4. Adaptive AI & evaluation | Implementation complete per owner; Windows verification pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
+| 4. Adaptive AI & evaluation | Windows gate failed (10/13); repair and retest | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
 | 5A. Asset research & visual direction | Complete — all 4 source archives and licenses verified; design finalized | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
-| 5B. Animation & arena/UI integration | Offline art staging ready; integration awaits Phase 4 Windows evidence | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
+| 5B. Animation & arena/UI integration | Offline art staging ready; integration blocked by failed Phase 4 gate | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |
@@ -42,3 +42,15 @@ At each checkpoint report the current phase, verified completed work, outstandin
 - Two complete CC0 fighter archive candidates verified at file and pixel level and staged outside Unity Assets. Original Medieval Warrior 1.2 rejected due incomplete archive and scale mismatch; Warrior Pack 3 selected.
 - See [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) for asset hashes, guard gap, concept and acceptance. Dark forest and Rajdhani archives acquired and verified; original UI and effects specified. No game implementation in Phase 5A.
 - Phase 5B offline staging is reproducible. See [Phase 5B status](PHASE_5B_STATUS.md) for the Windows evidence request and integration criteria. Codex medium for Unity integration after the gate. Retain deferred mechanics.
+
+## Windows Phase 4 verification — 2026-12-27 (failed gate)
+
+Tested commit `41c9ebc4233baa8786cdfc03848d3b2c3ec68c00` on Windows Unity 6000.7.1f1 in the asset-complete development copy. Before running, verified 104 tracked gameplay/test/scene/settings/package files against GitHub; unchanged checked-in tests. Executed both test assemblies through Unity's TestRunnerApi in the signed-in editor, with a temporary editor-only launcher. **Edit Mode: 1/1 passed; Play Mode: 9/12 passed, 3 failed; total 10/13.** Both reactive approach contact cases (-1, +1) passed; causal observation/track reset failed. Play Mode run duration 115.545 s.
+
+| Failed test | Actual assertion | Location |
+|---|---|---|
+| HeldMovementRespectsBoundsAndAttackHitsWhenFacingEitherWay | Expected facing +1, was -1 | MatchTests.cs:316 (called at 139) |
+| SupportedTrackCompletesAt60Fps (slate-circuit) | Expected 51 beat IDs, got 50 | MatchTests.cs:300 |
+| DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange | Expected 0.3333333333 ±0.0001, was 0 | ReactiveContactTests.cs:86 |
+
+Full per-case outcome, failure messages, sanitized stack traces and original export SHA-256 hashes: [Windows test evidence](evidence/PHASE_4_WINDOWS_2026-12-27.json). Raw NUnit XML exports remain local; report is extracted from authentic XML, not fabricated XML. Main scene sustained edge playtest remains unperformed; no visual integration acceptance claim. **Gate remains closed**: diagnose failures, preserve preexisting assertions and fair/timing semantics, rerun full 13-case suite on Windows and verify Main at both arena edges before starting runtime art integration. Investigate whether Slate Circuit is a timing hitch/environment flake or reproducible regression; do not simply relax the expected count. Codex medium reasoning for fixes, ChatGPT for Windows verification.

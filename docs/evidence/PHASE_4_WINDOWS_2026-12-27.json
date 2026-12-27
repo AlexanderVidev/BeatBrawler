@@ -1,0 +1,150 @@
+{
+  "tested_commit": "41c9ebc4233baa8786cdfc03848d3b2c3ec68c00",
+  "editor": "6000.7.1f1",
+  "platform": "Windows",
+  "method": "Unity TestRunnerApi in signed-in local editor; exact tracked gameplay/test/scene/package/settings parity verified before run. Temporary editor-only launcher, no changes to checked-in tests.",
+  "live_main_edge_check": "not performed",
+  "suites": [
+    {
+      "mode": "editmode",
+      "raw_sha256": "630aa678da5d024f9f9ee4b81087a329a74f362b43a107010f5af9d797e5f15d",
+      "attributes": {
+        "id": "2",
+        "testcasecount": "1",
+        "result": "Passed",
+        "total": "1",
+        "passed": "1",
+        "failed": "0",
+        "inconclusive": "0",
+        "skipped": "0",
+        "asserts": "0",
+        "engine-version": "3.5.0.0",
+        "clr-version": "4.0.30319.42000",
+        "start-time": "2026-12-27 08:31:03Z",
+        "end-time": "2026-12-27 08:31:03Z",
+        "duration": "0.0526523"
+      },
+      "cases": [
+        {
+          "name": "LethalDamageNotifiesOnceAndFullHealMakesAnotherKoPossible",
+          "fullname": "HealthTests.LethalDamageNotifiesOnceAndFullHealMakesAnotherKoPossible",
+          "result": "Passed",
+          "duration": "0.014553",
+          "asserts": "0"
+        }
+      ]
+    },
+    {
+      "mode": "playmode",
+      "raw_sha256": "fb8be9546101666f7b529e3d6660fb41f8b5792b9477e2fcdc805e435756bb5b",
+      "attributes": {
+        "id": "2",
+        "testcasecount": "12",
+        "result": "Failed(Child)",
+        "total": "12",
+        "passed": "9",
+        "failed": "3",
+        "inconclusive": "0",
+        "skipped": "0",
+        "asserts": "0",
+        "engine-version": "3.5.0.0",
+        "clr-version": "4.0.30319.42000",
+        "start-time": "2026-12-27 08:31:15Z",
+        "end-time": "2026-12-27 08:33:10Z",
+        "duration": "115.544702"
+      },
+      "cases": [
+        {
+          "name": "HeldMovementRespectsBoundsAndAttackHitsWhenFacingEitherWay",
+          "fullname": "MatchTests.HeldMovementRespectsBoundsAndAttackHitsWhenFacingEitherWay",
+          "result": "Failed",
+          "duration": "0.091282",
+          "asserts": "0",
+          "message": "  Expected: 1.0f\n  But was:  -1.0f\n",
+          "stack_trace": "at MatchTests.AssertFacingAndSpacing (System.Single facing) [0x00039] in Assets/Tests/PlayMode/MatchTests.cs:316\nat MatchTests+<HeldMovementRespectsBoundsAndAttackHitsWhenFacingEitherWay>d__11.MoveNext () [0x000c0] in Assets/Tests/PlayMode/MatchTests.cs:139\nat UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@952f6b43970a/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:52\n"
+        },
+        {
+          "name": "PausedCountInResumesWithoutReplayingBufferedInput",
+          "fullname": "MatchTests.PausedCountInResumesWithoutReplayingBufferedInput",
+          "result": "Passed",
+          "duration": "0.802587",
+          "asserts": "0"
+        },
+        {
+          "name": "SameFrameGuardWinsAndEachInputIsConsumedOnce",
+          "fullname": "MatchTests.SameFrameGuardWinsAndEachInputIsConsumedOnce",
+          "result": "Passed",
+          "duration": "0.040370",
+          "asserts": "0"
+        },
+        {
+          "name": "ScheduledBeatPublishesTimingBeforePhysicsImpact",
+          "fullname": "MatchTests.ScheduledBeatPublishesTimingBeforePhysicsImpact",
+          "result": "Passed",
+          "duration": "0.255760",
+          "asserts": "0"
+        },
+        {
+          "name": "SupportedTrackCompletesAt60Fps(\"slate-circuit\")",
+          "fullname": "MatchTests.SupportedTrackCompletesAt60Fps(\"slate-circuit\")",
+          "result": "Failed",
+          "duration": "36.107895",
+          "asserts": "0",
+          "message": "  Missing beat IDs.\n  Expected: 51\n  But was:  50\n",
+          "stack_trace": "at MatchTests+<SupportedTrackCompletesAt60Fps>d__16.MoveNext () [0x001ce] in Assets/Tests/PlayMode/MatchTests.cs:300\nat UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@952f6b43970a/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:52\n"
+        },
+        {
+          "name": "SupportedTrackCompletesAt60Fps(\"copper-current\")",
+          "fullname": "MatchTests.SupportedTrackCompletesAt60Fps(\"copper-current\")",
+          "result": "Passed",
+          "duration": "36.263800",
+          "asserts": "0"
+        },
+        {
+          "name": "SupportedTrackCompletesAt60Fps(\"static-relay\")",
+          "fullname": "MatchTests.SupportedTrackCompletesAt60Fps(\"static-relay\")",
+          "result": "Passed",
+          "duration": "36.135574",
+          "asserts": "0"
+        },
+        {
+          "name": "TrackSwitchUsesNewBeatMapAndNaturalEndReportsDraw",
+          "fullname": "MatchTests.TrackSwitchUsesNewBeatMapAndNaturalEndReportsDraw",
+          "result": "Passed",
+          "duration": "1.092225",
+          "asserts": "0"
+        },
+        {
+          "name": "TwentyRematchesClearActionsAndReportBothWinners",
+          "fullname": "MatchTests.TwentyRematchesClearActionsAndReportBothWinners",
+          "result": "Passed",
+          "duration": "0.419299",
+          "asserts": "0"
+        },
+        {
+          "name": "DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange",
+          "fullname": "ReactiveContactTests.DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange",
+          "result": "Failed",
+          "duration": "0.011802",
+          "asserts": "0",
+          "message": "  Expected: 0.33333333333333331d +/- 0.0001d\n  But was:  0.0d\n",
+          "stack_trace": "at ReactiveContactTests+<DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange>d__4.MoveNext () [0x0013d] in Assets/Tests/PlayMode/ReactiveContactTests.cs:86\nat UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@952f6b43970a/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:52\n"
+        },
+        {
+          "name": "RepeatedApproachLeavesPlayerInPlaceAndStopsAtContact(-1.0f)",
+          "fullname": "ReactiveContactTests.RepeatedApproachLeavesPlayerInPlaceAndStopsAtContact(-1.0f)",
+          "result": "Passed",
+          "duration": "2.130231",
+          "asserts": "0"
+        },
+        {
+          "name": "RepeatedApproachLeavesPlayerInPlaceAndStopsAtContact(1.0f)",
+          "fullname": "ReactiveContactTests.RepeatedApproachLeavesPlayerInPlaceAndStopsAtContact(1.0f)",
+          "result": "Passed",
+          "duration": "2.131753",
+          "asserts": "0"
+        }
+      ]
+    }
+  ]
+}

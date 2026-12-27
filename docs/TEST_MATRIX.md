@@ -100,3 +100,15 @@ Integrated Codex checkpoint `267987e7542ed01b9b0c4c83a94e660a889b4735` into the 
 - Source parity check passed for Assets, Packages and ProjectSettings between `41c9ebc` and `9eda4f4`. The verified 10-test Windows baseline is still the Phase 2/3 suite. No Phase 4 Windows export or adaptive-contact recording was accessible.
 - `python Tools/stage_phase5b_art.py --output <new directory outside Unity>` verified all source hashes and ZIP files. Two independent staging directories matched byte-for-byte. A tampered archive and an occupied output directory were rejected. The 11 Python tests and static Unity audit passed. The unchanged Phase 4 standalone benchmark reproduced the recorded JSON.
 - Windows Phase 4 evidence and Phase 5B editor checks are tracked in [Phase 5B status](PHASE_5B_STATUS.md).
+
+## Windows Phase 4 verification — 2026-12-27 (failed gate)
+
+Tested commit `41c9ebc4233baa8786cdfc03848d3b2c3ec68c00` on Windows Unity 6000.7.1f1 in the asset-complete development copy. Before running, verified 104 tracked gameplay/test/scene/settings/package files against GitHub; unchanged checked-in tests. Executed both test assemblies through Unity's TestRunnerApi in the signed-in editor, with a temporary editor-only launcher. **Edit Mode: 1/1 passed; Play Mode: 9/12 passed, 3 failed; total 10/13.** Both reactive approach contact cases (-1, +1) passed; causal observation/track reset failed. Play Mode run duration 115.545 s.
+
+| Failed test | Actual assertion | Location |
+|---|---|---|
+| HeldMovementRespectsBoundsAndAttackHitsWhenFacingEitherWay | Expected facing +1, was -1 | MatchTests.cs:316 (called at 139) |
+| SupportedTrackCompletesAt60Fps (slate-circuit) | Expected 51 beat IDs, got 50 | MatchTests.cs:300 |
+| DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange | Expected 0.3333333333 ±0.0001, was 0 | ReactiveContactTests.cs:86 |
+
+Full per-case outcome, failure messages, sanitized stack traces and original export SHA-256 hashes: [Windows test evidence](evidence/PHASE_4_WINDOWS_2026-12-27.json). Raw NUnit XML exports remain local; report is extracted from authentic XML, not fabricated XML. Main scene sustained edge playtest remains unperformed; no visual integration acceptance claim. **Gate remains closed**: diagnose failures, preserve preexisting assertions and fair/timing semantics, rerun full 13-case suite on Windows and verify Main at both arena edges before starting runtime art integration. Investigate whether Slate Circuit is a timing hitch/environment flake or reproducible regression; do not simply relax the expected count. Codex medium reasoning for fixes, ChatGPT for Windows verification.

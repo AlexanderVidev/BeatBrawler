@@ -8,14 +8,14 @@
 | 1. Recovery / playable baseline | Complete (manual smoke test) | Coding agent / Codex | Medium | Main scene opens, fight starts and baseline recorded. |
 | 2. Core gameplay stabilization | Runtime suite passed; BB-013 contact stress open | Coding agent / Codex | Medium | Both wins, movement/edge/guard/input invariants, 20 rematches, automated Unity tests without state leakage. |
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
-| 4. Adaptive AI & evaluation | In progress; Windows verification pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
-| 5A. Asset research & visual direction | Upcoming | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
+| 4. Adaptive AI & evaluation | Implementation complete per owner; Windows verification pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
+| 5A. Asset research & visual direction | Fighters verified, direction selected; auxiliary acquisition/import pending | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
 | 5B. Animation & arena/UI integration | Upcoming | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |
 
-## Current batch: Phase 4 verification
+## Phase 4 verification (outstanding evidence)
 
 - Verified: Unity 10/10 tests, live Main menu/round/pause/replay, three actual soundtrack runs below 33 ms p95. See TEST_MATRIX.
 - Completed in the Cloud checkout: single fixed-tick enemy movement path and reactive contact coverage, bounded causal prediction, four policy variants, three difficulty settings, and seeded comparisons. See [AI benchmark](AI_BENCHMARK.md).
@@ -36,3 +36,9 @@ At each checkpoint report the current phase, verified completed work, outstandin
 - In Phase 4's combat design checkpoint, evaluate ordinary guard chip damage, zero-damage perfect block/parry and optional jumping/crossover; decide beat timing, recovery and control semantics before implementation or AI benchmarks.
 - Integrate adopted action animations in Phase 5B and verify mechanics in Phase 6. Continue Codex medium for implementation when scheduled.
 - No new work is started now; see PROJECT_PLAN.md and BUGS.md (BB-013–016).
+
+## Current batch: Phase 5A visual direction
+
+- Two complete CC0 fighter archive candidates verified at file and pixel level and staged outside Unity Assets. Original Medieval Warrior 1.2 rejected due incomplete archive and scale mismatch; Warrior Pack 3 selected.
+- See [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) for asset hashes, guard gap, concept and acceptance. Acquire/verify auxiliary assets or author original substitutes. No game implementation in Phase 5A.
+- Next: Codex medium for Phase 5B import/visual integration, after recorded Phase 4 Windows tests. ChatGPT for visual review. Retain deferred mechanics.

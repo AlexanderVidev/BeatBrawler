@@ -75,3 +75,8 @@ Integrated Codex checkpoint `267987e7542ed01b9b0c4c83a94e660a889b4735` into the 
 - Added reactive contact coverage, a single fixed-tick enemy movement path, causal action prediction, four policy modes, three difficulty presets, and decision diagnostics. Main uses Adaptive / Standard. BB-014–016 were reviewed before implementation. Ordinary guard chip damage and the no-crossing rule remain the combat baseline.
 - The standalone benchmark completed 5,760 matches, 25,600 prediction observations, and paired probes for music and player influence. See [AI benchmark](AI_BENCHMARK.md) for the numbers and assumptions.
 - Phase 4 remains open pending the new contact/causality fixtures and adaptive Main verification in Windows Unity 6.7 LTS. The Cloud results do not close that gate.
+
+
+## Phase 5A visual research checkpoint
+
+Owner reported Phase 4 complete and requested Phase 5A. Phase 4 implementation branch has benchmark evidence but Windows runtime gate remains unrecorded; do not treat that as independently passed. Selected Martial Hero 3 + Medieval Warrior Pack 3 after actual sprite archive and native-scale analysis; their original CC0 archives are checked in outside Assets. See [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) for file hashes, animation mapping, Echo Grove arena/UI, and Phase 5B tasks. Auxiliary background/font source listings verified only; obtain or author original assets before integration. No Unity assets/scenes/gameplay code updated in this research branch. Phase 5B requires Phase 4 runtime gate and visual import acceptance.

@@ -27,13 +27,15 @@ public class ReactiveEnemyController : EnemyController
     [Header("Beat Slide")]
     [SerializeField, Range(0f, 1f)] private float slideBeatFraction = 0.90f;
     [SerializeField] private float slideMinDuration = 0.06f;
-    [SerializeField] private bool slideInFixedUpdate = true;
     [SerializeField] private bool cancelSlideOnBlock = false;
     [SerializeField] private bool cancelSlideOnAttack = false;
 
-    private Coroutine slideRoutine;
-
     private Rigidbody2D rb2d;
+    private float slideStart;
+    private float slideTarget;
+    private float slideDuration;
+    private float slideElapsed;
+    internal override float MovementX => rb2d != null ? rb2d.position.x : base.MovementX;
 
     void OnEnable()
     {
@@ -45,6 +47,7 @@ public class ReactiveEnemyController : EnemyController
     {
         if (behavior != null) behavior.OnDecision -= OnAIDecision;
         else AudioSync.OnDecisionBeat -= OnBeatAttack;
+        StopSlide();
     }
 
     private void Start()
@@ -59,42 +62,34 @@ public class ReactiveEnemyController : EnemyController
 
     protected override void ClearRoundState()
     {
-        slideRoutine = null;
+        StopSlide();
         if (behavior != null) behavior.ResetRound();
     }
 
-    private void OnAIDecision(int beatIndex, BehaviorController.EnemyAction action, BehaviorController.MoveIntent moveIntent, float desiredDistance, float speedModifier, bool forceApproachThisBeat)
+    internal void OnAIDecision(int beatIndex, BehaviorController.EnemyAction action, BehaviorController.MoveIntent moveIntent, float desiredDistance, float speedModifier, bool forceApproachThisBeat)
     {
         if (!canAct) return;
-        ApplyMovement(moveIntent, desiredDistance, speedModifier, forceApproachThisBeat);
+        bool cancel = action == BehaviorController.EnemyAction.Attack ? cancelSlideOnAttack : cancelSlideOnBlock;
+        if (cancel) StopSlide();
+        else ApplyMovement(moveIntent, desiredDistance, speedModifier, forceApproachThisBeat);
 
-        if (cancelSlideOnAttack && action == BehaviorController.EnemyAction.Attack && slideRoutine != null)
-        {
-            StopCoroutine(slideRoutine);
-            slideRoutine = null;
-        }
-        if (cancelSlideOnBlock && action == BehaviorController.EnemyAction.Block && slideRoutine != null)
-        {
-            StopCoroutine(slideRoutine);
-            slideRoutine = null;
-        }
-
-        switch (action)
-        {
-            case BehaviorController.EnemyAction.Attack: AttackWithNudge(forceApproachThisBeat); break;
-            default: StartCoroutine(PerformBlock()); break;
-        }
+        if (action == BehaviorController.EnemyAction.Attack) Attack();
+        else StartCoroutine(PerformBlock());
     }
 
     private void ApplyMovement(BehaviorController.MoveIntent intent, float desiredDistance, float speedMod, bool forceApproach)
     {
-        if (desiredDistance <= 0f || baseMoveSpeed <= 0f) return;
+        if (desiredDistance <= 0f || baseMoveSpeed <= 0f)
+        {
+            StopSlide();
+            return;
+        }
 
-        Vector2 selfPos = transform.position;
+        float selfX = MovementX;
 
         float toPlayerX = 0f;
         if (playerModel != null)
-            toPlayerX = playerModel.transform.position.x - selfPos.x;
+            toPlayerX = playerModel.transform.position.x - selfX;
 
         float dist = Mathf.Abs(toPlayerX);
         float idealGap = Mathf.Lerp(farGap, closeGap, Mathf.InverseLerp(0.85f, 2.2f, speedMod));
@@ -133,12 +128,11 @@ public class ReactiveEnemyController : EnemyController
         }
 
         ComputeHorizontalBounds(out float minX, out float maxX);
-        float destX = selfPos.x + dirX * step;
+        float destX = selfX + dirX * step;
 
         destX = ClampAgainstOpponent(Mathf.Clamp(destX, minX, maxX));
 
-        Vector2 dest = new Vector2(destX, selfPos.y);
-        BeginBeatSlide(dest);
+        BeginBeatSlide(destX);
     }
 
     private void ComputeHorizontalBounds(out float minX, out float maxX)
@@ -173,88 +167,43 @@ public class ReactiveEnemyController : EnemyController
         return 0.5f;
     }
 
-    private void BeginBeatSlide(Vector2 dest)
+    private void BeginBeatSlide(float destination)
     {
-        if (slideRoutine != null) StopCoroutine(slideRoutine);
+        slideStart = MovementX;
+        slideTarget = destination;
+        slideElapsed = 0f;
+        if (Mathf.Abs(slideTarget - slideStart) <= 0.0001f)
+        {
+            StopSlide();
+            return;
+        }
 
-        float beat = (AudioSync.Instance != null) ? Mathf.Max(0.01f, AudioSync.Instance.BeatInterval) : 0.5f;
-        float duration = Mathf.Clamp(beat * slideBeatFraction, slideMinDuration, 2f);
-
-        if (animator != null) animator.SetBool("isWalking", true); 
-
-        slideRoutine = StartCoroutine(SlideTo(dest, duration));
+        float beat = AudioSync.Instance != null ? Mathf.Max(0.01f, AudioSync.Instance.BeatInterval) : 0.5f;
+        slideDuration = Mathf.Clamp(beat * slideBeatFraction, slideMinDuration, 2f);
+        if (animator != null) animator.SetBool("isWalking", true);
     }
 
-    private static float Smoothstep01(float t)
+    private void FixedUpdate()
     {
-        return t * t * (3f - 2f * t);
+        if (!canAct || slideDuration <= 0f) return;
+
+        slideElapsed += Time.fixedDeltaTime;
+        float fraction = Mathf.Clamp01(slideElapsed / slideDuration);
+        float eased = fraction * fraction * (3f - 2f * fraction);
+        ComputeHorizontalBounds(out float min, out float max);
+        float proposed = Mathf.Lerp(slideStart, slideTarget, eased);
+        float x = ClampAgainstOpponent(Mathf.Clamp(proposed, min, max));
+
+        if (rb2d != null) rb2d.MovePosition(new Vector2(x, rb2d.position.y));
+        else transform.position = new Vector3(x, transform.position.y, transform.position.z);
+
+        if (fraction >= 1f) StopSlide();
     }
 
-    private IEnumerator SlideTo(Vector2 target, float duration)
+    private void StopSlide()
     {
-        Vector2 start = (rb2d != null) ? rb2d.position : (Vector2)transform.position;
-
-        if ((target - start).sqrMagnitude < 0.0001f)
-        {
-            if (rb2d != null) rb2d.MovePosition(target);
-            else transform.position = target;
-            if (animator != null) animator.SetBool("isWalking", false);
-            slideRoutine = null;
-            yield break;
-        }
-
-        float t = 0f;
-        if (slideInFixedUpdate)
-        {
-            while (t < duration)
-            {
-                t += Time.fixedDeltaTime;
-                float k = Mathf.Clamp01(t / duration);
-                k = Smoothstep01(k);
-                Vector2 pos = Vector2.Lerp(start, target, k);
-                pos.x = ClampAgainstOpponent(pos.x);
-                if (rb2d != null) rb2d.MovePosition(pos);
-                else transform.position = pos;
-                yield return new WaitForFixedUpdate();
-            }
-        }
-        else
-        {
-            while (t < duration)
-            {
-                t += Time.deltaTime;
-                float k = Mathf.Clamp01(t / duration);
-                k = Smoothstep01(k);
-                Vector2 pos = Vector2.Lerp(start, target, k);
-                pos.x = ClampAgainstOpponent(pos.x);
-                if (rb2d != null) rb2d.MovePosition(pos);
-                else transform.position = pos;
-                yield return null;
-            }
-        }
-
-        target.x = ClampAgainstOpponent(target.x);
-        if (rb2d != null) rb2d.MovePosition(target);
-        else transform.position = target;
-
-        if (animator != null) animator.SetBool("isWalking", false); 
-
-        slideRoutine = null;
-    }
-
-    private void AttackWithNudge(bool committed)
-    {
-        if (committed && playerModel != null)
-        {
-            var self = transform.position;
-            var player = playerModel.transform.position;
-            float dirX = Mathf.Sign(player.x - self.x);
-            float nudge = Mathf.Min(0.10f, Mathf.Max(0f, Mathf.Abs(player.x - self.x) - closeGap));
-            ComputeHorizontalBounds(out float minX, out float maxX);
-            Vector2 dest = new Vector2(ClampAgainstOpponent(Mathf.Clamp(self.x + dirX * nudge, minX, maxX)), self.y);
-            if (rb2d != null) rb2d.MovePosition(dest); else transform.position = dest;
-        }
-        Attack();
+        slideDuration = 0f;
+        if (animator != null) animator.SetBool("isWalking", false);
     }
 
     private void OnBeatAttack()

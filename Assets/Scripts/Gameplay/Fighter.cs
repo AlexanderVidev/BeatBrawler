@@ -20,6 +20,7 @@ public abstract class Fighter : MonoBehaviour
     protected bool isBlocking;
     protected bool canAct = true;
     public bool CanAct => canAct;
+    internal virtual float MovementX => transform.position.x;
     protected bool facingRight = true;
     protected Animator animator; // <-- ADDED
     private Collider2D bodyCollider;
@@ -138,13 +139,13 @@ public abstract class Fighter : MonoBehaviour
         if (opponent == null || bodyCollider == null) return proposedX;
         var other = opponent.GetComponent<Collider2D>();
         if (other == null) return proposedX;
-        float selfX = transform.position.x;
-        float otherX = opponent.position.x;
-        float separation = bodyCollider.bounds.extents.x + other.bounds.extents.x + 0.02f;
-        // Allow retreat from existing overlap, but prevent moving further into or through a fighter.
-        if (selfX <= otherX)
-            return Mathf.Min(proposedX, Mathf.Max(selfX, otherX - separation));
-        return Mathf.Max(proposedX, Mathf.Min(selfX, otherX + separation));
+        var selfBounds = bodyCollider.bounds;
+        var otherBounds = other.bounds;
+        var otherFighter = opponent.GetComponent<Fighter>();
+        float otherX = otherFighter != null ? otherFighter.MovementX : opponent.position.x;
+        return HorizontalContact.Clamp(proposedX, MovementX,
+            selfBounds.center.x - transform.position.x, selfBounds.extents.x,
+            otherX, otherBounds.center.x - opponent.position.x, otherBounds.extents.x);
     }
 
     protected void AutoFaceToOpponent()

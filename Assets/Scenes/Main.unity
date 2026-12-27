@@ -662,7 +662,6 @@ MonoBehaviour:
   engageOvershoot: 0.5
   slideBeatFraction: 0.9
   slideMinDuration: 0.06
-  slideInFixedUpdate: 1
   cancelSlideOnBlock: 0
   cancelSlideOnAttack: 0
 --- !u!114 &138673762

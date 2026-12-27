@@ -61,3 +61,15 @@ Full per-case outcome, failure messages, sanitized stack traces and original exp
 - **Phase 5B — Codex medium, ChatGPT live visual review:** BB-018 (both attack animations with beat-aligned slash), BB-019 (guard pose plus real block/defense/hit feedback), BB-020 (floating fighter / ground alignment). Reference the selected art; no duplicate hit or false parry. These are mandatory visual acceptance criteria after the Phase 4 gate, not new combat mechanics.
 - **Phase 6:** rerun health, movement/facing, contact, timing, visual state and 20 rematch tests, assess live responsiveness and screen sizes. BB-014–016 stay deferred unless separately approved.
 - See [BUGS.md](BUGS.md) for the detailed issue contracts. This update is roadmap-only.
+
+## Windows repair rerun — 2026-12-27
+
+Tested gameplay repair `eb3a1cc6d4e8bd71b6abd077ea32da26b3e51acf` on Unity 6000.7.1f1. Verified 104 tracked gameplay, test, scene, package and settings files before import. Existing checked-in suite **16/16 passed** (Edit Mode 1/1; Play Mode 15/15, 117.144 s). All three previously failing regressions and the three new health/timeout cases passed. The timing threshold remains p95 <=33 ms; all three tracks passed on the first trial.
+
+| Track | Beats | p95 | Missing / skipped / duplicate |
+|---|---:|---:|---|
+| Slate Circuit | 51 | 20.39 ms | 0 / 0 / 0 |
+| Copper Current | 72 | 20.53 ms | 0 / 0 / 0 |
+| Static Relay | 87 | 20.24 ms | 0 / 0 / 0 |
+
+Supplemental temporary Main-scene assembly, using actual scene assets, programmatic placement and production methods (not a manual keyboard playtest): 2/3 passed. Actual health HUD showed enemy alive at 10 HP, KO at zero, correct full-health restart and both winners. Left-edge adaptive approach passed over nine seconds, min gap 1.4 units, max player drift 0. Right-edge case failed stationary-player displacement: 0.089758873 units vs tolerance 0.035, at 0.678 s test duration. This does not establish the cause or prove repeated enemy pushing. The original fixture is retained; a focused rerun adds logs of player/rigidbody, enemy, beat, camera bounds and input before failure without loosening assertions. Phase 4 checked-in regressions pass; **Main-scene acceptance gate still open** pending diagnostic follow-up. No art integration or code changes in this evidence commit. Report: [Windows repair test evidence](evidence/PHASE_4_WINDOWS_REPAIR_2026-12-27.json) (extracted case summary, sanitized stacks and original XML SHA-256). Raw XML retained locally.

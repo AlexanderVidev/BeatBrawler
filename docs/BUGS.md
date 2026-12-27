@@ -71,3 +71,15 @@ Phase order: first reproduce/investigate BB-017 alongside the three existing fai
 
 - **BB-017:** The damage popup had a bare damage number, and a track-end decision shared the same result text as a KO even when both fighters had HP. These are distinct plausible explanations. The code now labels damage with a minus sign, shows Time Up for unequal track-end decisions and requires zero HP for KO. The numeric HUD and slider update from the same health notification. Regression cases cover exact lethal damage and overkill for both fighters, with guard chip and positive-HP timeout coverage. Windows reproduction and verification remain open.
 - **BB-018–020:** Reviewed the required beat-aligned attack clips, actual defended-hit cue, and stable shared visual footing. Implementation remains gated on the Phase 4 Windows rerun. No animation, arena, or scene changes in this checkpoint.
+
+## Windows repair rerun — 2026-12-27
+
+Tested gameplay repair `eb3a1cc6d4e8bd71b6abd077ea32da26b3e51acf` on Unity 6000.7.1f1. Verified 104 tracked gameplay, test, scene, package and settings files before import. Existing checked-in suite **16/16 passed** (Edit Mode 1/1; Play Mode 15/15, 117.144 s). All three previously failing regressions and the three new health/timeout cases passed. The timing threshold remains p95 <=33 ms; all three tracks passed on the first trial.
+
+| Track | Beats | p95 | Missing / skipped / duplicate |
+|---|---:|---:|---|
+| Slate Circuit | 51 | 20.39 ms | 0 / 0 / 0 |
+| Copper Current | 72 | 20.53 ms | 0 / 0 / 0 |
+| Static Relay | 87 | 20.24 ms | 0 / 0 / 0 |
+
+Supplemental temporary Main-scene assembly, using actual scene assets, programmatic placement and production methods (not a manual keyboard playtest): 2/3 passed. Actual health HUD showed enemy alive at 10 HP, KO at zero, correct full-health restart and both winners. Left-edge adaptive approach passed over nine seconds, min gap 1.4 units, max player drift 0. Right-edge case failed stationary-player displacement: 0.089758873 units vs tolerance 0.035, at 0.678 s test duration. This does not establish the cause or prove repeated enemy pushing. The original fixture is retained; a focused rerun adds logs of player/rigidbody, enemy, beat, camera bounds and input before failure without loosening assertions. Phase 4 checked-in regressions pass; **Main-scene acceptance gate still open** pending diagnostic follow-up. No art integration or code changes in this evidence commit. Report: [Windows repair test evidence](evidence/PHASE_4_WINDOWS_REPAIR_2026-12-27.json) (extracted case summary, sanitized stacks and original XML SHA-256). Raw XML retained locally.

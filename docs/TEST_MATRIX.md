@@ -170,3 +170,16 @@ Supplemental temporary Main-scene assembly, using actual scene assets, programma
 3. In Main, hold neutral near each edge during adaptive approach, then move away and rematch. Record observed input, drift, separation, and replay behavior in the test report.
 
 Unity assets and scene configuration stay at the Phase 5A baseline until this gate passes. Phase 5B includes the full BB-018–022 overhaul after acceptance.
+
+## Windows EDGE diagnostic rerun — 2026-12-27 (pre-final repair)
+
+The delayed local diagnostic rerun executed against the previously synchronized gameplay commit `eb3a1cc6d4e8bd71b6abd077ea32da26b3e51acf`, **not** the newer camera-contraction repair `cb2b82e`. Actual HUD/KO passed; both edge checks failed their stationary-drift threshold. Exact exported Console lines:
+
+```text
+EDGE setup side=-1 player=-8.2389 enemy=-5.4389 camera=0.0000 aspect=1.7778 boundsPadding=0.5000 beat=-1 input=0
+EDGE drift side=-1 initial=-8.2389 player=-8.1149 playerRB=-8.1149 enemy=-6.8389 enemyRB=-6.8389 gap=1.2760 beat=5 camera=0.0000 aspect=1.7778 rightLimit=8.3889 input=1
+EDGE setup side=1 player=8.2389 enemy=5.4389 camera=0.0000 aspect=1.7778 boundsPadding=0.5000 beat=-1 input=0
+EDGE drift side=1 initial=8.2389 player=8.1358 playerRB=8.1358 enemy=5.4389 enemyRB=5.4389 gap=2.6969 beat=-1 camera=0.0000 aspect=1.7778 rightLimit=8.3889 input=-1
+```
+
+Crucial observation: at both sampled drift frames, Horizontal input is nonzero (left input=1, right input=-1). The right displacement occurs before the first beat (beat=-1); enemy position remains unchanged at 5.4389; camera and aspect unchanged from setup. Player Transform and Rigidbody agree. At the left, positive input corresponds to inward motion; at the right negative input corresponds to inward motion. These rerun results are **not valid neutral-input evidence of an enemy push**; input was present, but source of input and original historical failure remain unconfirmed. This does not disprove the separately reproduced camera-clamp defect or validate its repair. Retest the latest revision with verified neutral input continuously, distinguish contaminated tests from gameplay failures, and maintain the original 0.035 tolerance. Full per-case diagnostic export summary with exact lines and raw XML hash: [EDGE evidence](evidence/PHASE_4_WINDOWS_EDGE_DIAGNOSTIC_2026-12-27.json). Latest 18-case + Main suite is still unverified.

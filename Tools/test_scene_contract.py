@@ -28,6 +28,25 @@ class SceneContractTests(unittest.TestCase):
         component_id = next(i for i, o in self.objects.items() if o == song_ui)
         self.assertIn(f"component: {{fileID: {component_id}}}", self.objects[menu_id])
 
+    def test_main_buttons_use_the_game_manager_assembly(self):
+        manager_id = next(object_id for object_id, obj in self.objects.items()
+                          if "  songMenuPanel:" in obj)
+        assembly = json.loads((ROOT / "Assets/Scripts/BeatBrawler.Gameplay.asmdef").read_text())["name"]
+        bindings = []
+        for obj in self.objects.values():
+            for target_type, method in re.findall(
+                rf"m_Target: \{{fileID: {manager_id}\}}\n\s+m_TargetAssemblyTypeName: ([^\n]+)\n\s+m_MethodName: (\w+)",
+                obj,
+            ):
+                bindings.append((method, target_type))
+        self.assertEqual({method for method, _ in bindings}, {
+            "OnClickStartGame", "OnClickPlayAgain", "OnClickKeepSong",
+            "OnClickChangeSong", "QuitToDesktop",
+        })
+        for method, target_type in bindings:
+            with self.subTest(method=method):
+                self.assertEqual(target_type, f"GameManager, {assembly}")
+
     def test_only_start_panel_is_active_initially(self):
         manager = next(o for o in self.objects.values() if "  songMenuPanel:" in o)
         for name, active in (("startMenuPanel", 1), ("songMenuPanel", 0), ("victoryPanel", 0), ("songPromptPanel", 0)):

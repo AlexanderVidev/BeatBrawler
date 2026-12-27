@@ -293,7 +293,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickPlayAgain
         m_Mode: 1
         m_Arguments:
@@ -821,7 +821,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickStartGame
         m_Mode: 1
         m_Arguments:
@@ -1373,7 +1373,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickKeepSong
         m_Mode: 1
         m_Arguments:
@@ -3382,7 +3382,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: OnClickChangeSong
         m_Mode: 1
         m_Arguments:
@@ -4826,7 +4826,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: QuitToDesktop
         m_Mode: 1
         m_Arguments:
@@ -6020,7 +6020,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 531123332}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: GameManager, BeatBrawler.Gameplay
         m_MethodName: QuitToDesktop
         m_Mode: 1
         m_Arguments:

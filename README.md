@@ -7,7 +7,7 @@ Originally developed as a CMPM 146 team project. This is Aleksandar Videv's inde
 ## Development status
 Phase 3 is in progress. The development branch includes three original tracks and a reproducible beat-timing check. Unity playtest verification is pending.
 
-- Unity: 6000.1.13f1
+- Unity: use the version declared in `ProjectSettings/ProjectVersion.txt` for this checkout (6000.1.13f1). The separate Windows development copy is documented as migrated to Unity 6000.7.1f1 (6.7 LTS).
 - Local setup and controls: [Quick start](docs/QUICK_START.md)
 - Roadmap: [Project plan](docs/PROJECT_PLAN.md) and [V3.1 phase schedule](docs/PHASE_SCHEDULE.md)
 - Verification: [Test matrix](docs/TEST_MATRIX.md) and [Rhythm timing](docs/RHYTHM_TIMING.md)

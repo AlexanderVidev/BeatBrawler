@@ -41,3 +41,8 @@ Next: automated Unity gameplay tests, clock/hitch and song-change verification, 
 - Added DSP timestamps and hitch accounting, per-beat input windows, count-in and playback pause, metadata validation, and a Librosa CLI with a versioned map format. Main now references three original Sound instrumentals with measured tempos of 95.7, 120.2, and 152.0 BPM.
 - Ten Python tests, the static scene audit, asset-reference verification and the standalone C# timing check passed. At simulated 60 FPS the three maps dispatched all 210 beat IDs with zero duplicates. The per-track p95 range was 15.403 to 15.993 ms. The intentional hitch skipped three beats and dispatched each remaining beat once.
 - Unity 6000.1.13f1 remains unavailable in this workspace. The Phase 2 suite, Phase 3 three-track playback and hit timing, and full-scene keyboard and pause checks await a matching editor and, for Main, the authorized local art and UI assets.
+
+## Pre-Phase 4 review
+
+- Compared this checkout with the GitHub main documentation handoff at `c1f21e8`. The Unity 6.7 LTS migration is recorded for the owner's separate local Windows copy. This Cloud branch still declares Unity 6000.1.13f1 and carries the Phase 2/3 changes awaiting synchronization and verification on the upgraded copy.
+- Corrected six outdated Main menu callback assembly names after reproducing the metadata mismatch with a scene contract test. Automated source, scheduler and audio checks passed. The remaining Unity gate and owner-reported contact check are recorded in TEST_MATRIX. Phase 4 remains pending.

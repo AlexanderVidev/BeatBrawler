@@ -54,3 +54,10 @@ Tested commit `41c9ebc4233baa8786cdfc03848d3b2c3ec68c00` on Windows Unity 6000.7
 | DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange | Expected 0.3333333333 ±0.0001, was 0 | ReactiveContactTests.cs:86 |
 
 Full per-case outcome, failure messages, sanitized stack traces and original export SHA-256 hashes: [Windows test evidence](evidence/PHASE_4_WINDOWS_2026-12-27.json). Raw NUnit XML exports remain local; report is extracted from authentic XML, not fabricated XML. Main scene sustained edge playtest remains unperformed; no visual integration acceptance claim. **Gate remains closed**: diagnose failures, preserve preexisting assertions and fair/timing semantics, rerun full 13-case suite on Windows and verify Main at both arena edges before starting runtime art integration. Investigate whether Slate Circuit is a timing hitch/environment flake or reproducible regression; do not simply relax the expected count. Codex medium reasoning for fixes, ChatGPT for Windows verification.
+
+## Owner playtest follow-up (2026-12-27)
+
+- **Immediate Phase 4 repair — Codex medium:** add BB-017 (suspected enemy KO at 10 HP / HUD mismatch) to the three failed Windows regressions. Reproduce and establish authoritative HP versus displayed values; test nonlethal/lethal, chip damage, both outcomes and restart. Gate: all prior tests and new focused regressions pass in Windows plus Main edge verification.
+- **Phase 5B — Codex medium, ChatGPT live visual review:** BB-018 (both attack animations with beat-aligned slash), BB-019 (guard pose plus real block/defense/hit feedback), BB-020 (floating fighter / ground alignment). Reference the selected art; no duplicate hit or false parry. These are mandatory visual acceptance criteria after the Phase 4 gate, not new combat mechanics.
+- **Phase 6:** rerun health, movement/facing, contact, timing, visual state and 20 rematch tests, assess live responsiveness and screen sizes. BB-014–016 stay deferred unless separately approved.
+- See [BUGS.md](BUGS.md) for the detailed issue contracts. This update is roadmap-only.

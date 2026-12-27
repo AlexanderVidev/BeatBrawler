@@ -112,3 +112,14 @@ Tested commit `41c9ebc4233baa8786cdfc03848d3b2c3ec68c00` on Windows Unity 6000.7
 | DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange | Expected 0.3333333333 ±0.0001, was 0 | ReactiveContactTests.cs:86 |
 
 Full per-case outcome, failure messages, sanitized stack traces and original export SHA-256 hashes: [Windows test evidence](evidence/PHASE_4_WINDOWS_2026-12-27.json). Raw NUnit XML exports remain local; report is extracted from authentic XML, not fabricated XML. Main scene sustained edge playtest remains unperformed; no visual integration acceptance claim. **Gate remains closed**: diagnose failures, preserve preexisting assertions and fair/timing semantics, rerun full 13-case suite on Windows and verify Main at both arena edges before starting runtime art integration. Investigate whether Slate Circuit is a timing hitch/environment flake or reproducible regression; do not simply relax the expected count. Codex medium reasoning for fixes, ChatGPT for Windows verification.
+
+## Owner playtest verification extensions — BB-017–020
+
+| ID | Required regression or manual check | Phase / status |
+|---|---|---|
+| T003a | Both fighters: authoritative HP and visible numeric/bar HP agree at spawn, repeated nonlethal hits (20→10), guard chip, exact lethal hit (10→0), overkill, one KO, disabled actions, restart; verify both winners. Diagnose apparent enemy KO at 10 rather than assuming root cause. | Phase 4 repair, open |
+| T007a | Both fighters: idle/run/attack/guard/hit/KO clips, slash contact visual aligned with actual committed strike, both facing directions, hit vs miss, no damage from animation events. Record live clips or safe staging screenshots. | Phase 5B, open |
+| T007b | Committed guard stance and actual defended hit show appropriate text/shape and chip damage; unguarded hit and miss distinguished; no false perfect parry or buffered/rejected action cue, feedback clears after reset. | Phase 5B, open |
+| T007c | Feet visibly align with ground in idle/move/guard/hit recovery, both sides and arena edges, 1280×720 and 1920×1080, after rematches; collision bounds unaffected by cosmetic correction. | Phase 5B, open (reopened BB-012) |
+
+Phase 6 test matrix must include these alongside the earlier Windows test gate, three-track timing, contact, both winners and 20 rematches.

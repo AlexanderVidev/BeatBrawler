@@ -7,13 +7,32 @@ public class EnemyController : Fighter
     public Vector2 hitboxSize = new Vector2(1.2f, 1.0f);
     public Vector2 hitboxOffset = new Vector2(0.8f, 0f);
 
+    private Vector2 AttackOffset => new Vector2(
+        Mathf.Abs(hitboxOffset.x) * (facingRight ? 1 : -1), hitboxOffset.y);
+
     protected void Attack()
     {
-        PerformFlash(Color.red, 0.1f); // Enemy flashes red on attack
+        PerformFlash(Color.red, 0.1f);
+        SpawnHitbox(attackDamage, 0.12f, hitboxSize, AttackOffset);
+    }
 
-        Vector2 off = hitboxOffset;
-        off.x = Mathf.Abs(off.x) * (facingRight ? 1 : -1);
-        SpawnHitbox(attackDamage, 0.12f, hitboxSize, off);
+    protected float PreferredAttackDistance => attackOrigin != null
+        ? Mathf.Abs(attackOrigin.TransformPoint(AttackOffset).x - transform.position.x) : 0f;
+
+    internal bool IsInsideAttackCenter() =>
+        opponent != null && Mathf.Abs(opponent.position.x - MovementX) < PreferredAttackDistance;
+
+    internal bool CanReachOpponent()
+    {
+        if (attackOrigin == null || opponent == null || !opponent.TryGetComponent<Collider2D>(out var collider))
+            return false;
+
+        AutoFaceToOpponent();
+        Vector2 center = attackOrigin.TransformPoint(AttackOffset);
+        Vector2 halfSize = Vector2.Scale(hitboxSize * 0.5f, attackOrigin.lossyScale);
+        var bounds = collider.bounds;
+        return Mathf.Abs(center.x - bounds.center.x) < Mathf.Abs(halfSize.x) + bounds.extents.x &&
+               Mathf.Abs(center.y - bounds.center.y) < Mathf.Abs(halfSize.y) + bounds.extents.y;
     }
 
     void Update()

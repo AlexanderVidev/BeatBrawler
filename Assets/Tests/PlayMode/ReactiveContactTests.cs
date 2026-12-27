@@ -33,17 +33,17 @@ public class ReactiveContactTests
         player.maxX = 3f;
         player.playerModel = player.gameObject.AddComponent<PlayerModel>();
         var enemy = CreateFighter<ReactiveEnemyController>("Enemy", side * 0.25f);
-        enemy.playerModel = player.playerModel;
         enemy.opponent = player.transform;
         player.opponent = enemy.transform;
         yield return null;
 
         float initialPlayerX = player.transform.position.x;
         float initialEnemyX = enemy.MovementX;
+        var approach = new OpponentDecision(CombatAction.Idle, OpponentState.Aggressive,
+            MoveIntent.Approach, 0, default, "contact fixture");
         for (int beat = 0; beat < 12; beat++)
         {
-            enemy.OnAIDecision(beat, BehaviorController.EnemyAction.Block,
-                BehaviorController.MoveIntent.Approach, 3f, 2.2f, true);
+            enemy.OnAIDecision(beat, approach, 1);
             for (int step = 0; step < 8; step++)
             {
                 yield return new WaitForFixedUpdate();
@@ -57,12 +57,45 @@ public class ReactiveContactTests
         player.MoveHorizontally(side, 0.3f);
         Assert.That(player.transform.position.x, Is.EqualTo(side * 3f).Within(0.001f));
 
-        enemy.OnAIDecision(12, BehaviorController.EnemyAction.Block,
-            BehaviorController.MoveIntent.Approach, 3f, 2.2f, true);
+        enemy.OnAIDecision(12, approach, 1);
+        yield return new WaitForFixedUpdate();
+        yield return new WaitForFixedUpdate();
         enemy.SetCanAct(false);
         float stoppedAt = enemy.MovementX;
         for (int step = 0; step < 8; step++) yield return new WaitForFixedUpdate();
         Assert.That(enemy.MovementX, Is.EqualTo(stoppedAt).Within(0.001f));
+    }
+
+    [UnityTest]
+    public IEnumerator DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange()
+    {
+        arena = new GameObject("Causal decision fixture");
+        var player = CreateFighter<PlayerController>("Player", -1f);
+        var model = player.gameObject.AddComponent<PlayerModel>();
+        player.playerModel = model;
+        var enemy = CreateFighter<ReactiveEnemyController>("Enemy", 1f);
+        enemy.opponent = player.transform;
+        var brain = enemy.GetComponent<BehaviorController>();
+        OpponentDecision observed = default;
+        brain.OnDecision += (_, decision, _) => observed = decision;
+        yield return null;
+
+        var first = new SongData { beats = new System.Collections.Generic.List<float> { 0f, 0.5f, 1f } };
+        player.BufferCombatInput(true, false, 0);
+        brain.ProcessBeat(first, 0);
+        Assert.That(observed.Prediction.Attack, Is.EqualTo(1d / 3d).Within(0.0001));
+        Assert.That(model.LastObservation, Is.Null);
+
+        model.ObserveBeat(0, CombatAction.Attack);
+        brain.ProcessBeat(first, 1);
+        double priorAttack = observed.Prediction.Attack;
+        Assert.That(priorAttack, Is.GreaterThan(1d / 3d));
+
+        model.ObserveBeat(2, CombatAction.Guard);
+        brain.ProcessBeat(first, 2);
+        Assert.That(observed.Prediction.Attack, Is.EqualTo(priorAttack).Within(0.0001));
+        brain.ProcessBeat(new SongData(), 0);
+        Assert.That(observed.Prediction.Attack, Is.EqualTo(1d / 3d).Within(0.0001));
     }
 
     private T CreateFighter<T>(string name, float x) where T : Fighter

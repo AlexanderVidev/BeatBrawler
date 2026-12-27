@@ -20,6 +20,7 @@ public abstract class Fighter : MonoBehaviour
     protected bool isBlocking;
     protected bool canAct = true;
     public bool CanAct => canAct;
+    internal bool CanCommitAction => canAct && !isBlocking;
     internal virtual float MovementX => transform.position.x;
     protected bool facingRight = true;
     protected Animator animator; // <-- ADDED
@@ -94,6 +95,17 @@ public abstract class Fighter : MonoBehaviour
         if (health == null || !canAct) return;
         int final = isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
         health.TAKE(final);
+    }
+
+    protected IEnumerator GuardForBeat(float maximumDuration)
+    {
+        isBlocking = true;
+        if (spriteRenderer != null) spriteRenderer.color = Color.gray;
+        float interval = AudioSync.Instance != null ? AudioSync.Instance.BeatInterval : 0f;
+        float duration = interval > 0f ? Mathf.Min(maximumDuration, interval * 0.9f) : maximumDuration;
+        yield return new WaitForSeconds(duration);
+        isBlocking = false;
+        if (spriteRenderer != null) spriteRenderer.color = originalColor;
     }
 
     public void PerformFlash(Color color, float duration)

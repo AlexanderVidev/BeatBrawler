@@ -47,3 +47,9 @@ Status: deferred; no gameplay implementation in this update. BB-013/014 are owne
 
 ## Windows runtime follow-up (2026-12-26)
 Unity 10/10 tests passed, including both-facing attacks, held movement/bounds, arbitration, twenty rematches, track changes, end-of-track and playback timing. BB-001–005 runtime coverage passed; BB-006/008 fixture coverage passed but contact/crossover and animation coverage remain. BB-007 policy impact remains Phase 4. BB-013 not reproduced in a limited live reactive match, but no dedicated contact/edge stress case yet; keep open. BB-014–016 remain planned. Do not claim full AI or final build acceptance.
+
+## Phase 4 contact and policy checkpoint
+
+- **BB-013**: Code review found two enemy movement paths on attack beats, with the nudge and slide both able to write a physics target. The change removes the nudge and clamps fixed-tick movement against current body geometry. Deterministic bounds checks passed. The two-sided stress fixture uses real kinematic bodies; execution awaits Windows Unity 6.7. The original sustained-pushing report has not been reproduced in a live session here.
+- **BB-007**: Causal bigram prediction and frequency fallback are covered by the seeded benchmark. The prediction sample buffer is separate from the display history and records idle. Runtime integration verification is pending.
+- **BB-014–016**: Reviewed and deferred deliberate crossover, perfect guard/parry, and aerial movement. The benchmark keeps normal guard and contact rules.

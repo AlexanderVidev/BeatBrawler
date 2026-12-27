@@ -1,6 +1,6 @@
 # Beat Brawler - V3.1 execution schedule
 
-**Current checkpoint:** Phase 1 recovery and Phase 2/3 runtime suites passed on Windows Unity 6.7.1f1. Phase 4 is next; contact stress remains open. **Date:** 2026-12-26.
+**Current checkpoint:** Phase 1 recovery and Phase 2/3 runtime suites passed on Windows Unity 6.7.1f1. Phase 4 implementation and standalone evidence are ready for Windows verification. **Date:** 2026-12-26.
 **Repository:** personal continuation target AlexanderVidev/BeatBrawler (verified private; source snapshot migration via GitHub connector). Historical class repository stays separate.
 
 | Phase | Status | Recommended capability / current tool | Reasoning | Exit gate |
@@ -8,17 +8,18 @@
 | 1. Recovery / playable baseline | Complete (manual smoke test) | Coding agent / Codex | Medium | Main scene opens, fight starts and baseline recorded. |
 | 2. Core gameplay stabilization | Runtime suite passed; BB-013 contact stress open | Coding agent / Codex | Medium | Both wins, movement/edge/guard/input invariants, 20 rematches, automated Unity tests without state leakage. |
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
-| 4. Adaptive AI & evaluation | Next; begin with contact stress and combat semantics | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
+| 4. Adaptive AI & evaluation | In progress; Windows verification pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
 | 5A. Asset research & visual direction | Upcoming | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
 | 5B. Animation & arena/UI integration | Upcoming | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |
 
-## Current batch: Phase 4 start
+## Current batch: Phase 4 verification
 
 - Verified: Unity 10/10 tests, live Main menu/round/pause/replay, three actual soundtrack runs below 33 ms p95. See TEST_MATRIX.
-- First: add BB-013 reactive contact regression and resolve any reproduced pushing. Decide BB-014-016 design scope before altering combat rules. Then implement and compare adaptive policies using seeded, causal, fair tests.
+- Completed in the Cloud checkout: single fixed-tick enemy movement path and reactive contact coverage, bounded causal prediction, four policy variants, three difficulty settings, and seeded comparisons. See [AI benchmark](AI_BENCHMARK.md).
+- Gate outstanding: run the new Unity fixtures and the existing 10-test baseline on Windows, then exercise the adaptive enemy at both edges in Main.
 - Recommended tool: Codex, medium reasoning; ChatGPT medium for design or evaluation interpretation if needed. Do not proceed to Phase 5 until Phase 4 gate passes.
 
 ## Handoff

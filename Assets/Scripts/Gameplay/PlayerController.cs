@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections;
 
 public class PlayerController : Fighter
 {
@@ -22,8 +21,7 @@ public class PlayerController : Fighter
     [Header("AI Tracking")]
     public PlayerModel playerModel;
 
-    private enum BufferedAction { None, Attack, Block }
-    private BufferedAction bufferedAction;
+    private CombatAction bufferedAction;
     private int? bufferedBeatIndex;
 
     private Camera cam;
@@ -40,17 +38,20 @@ public class PlayerController : Fighter
     internal void OnBeat()
     {
         if (!canAct) return;
+        int beat = AudioSync.Instance != null ? AudioSync.Instance.CurrentBeatIndex : -1;
         var action = bufferedAction;
         var target = bufferedBeatIndex;
         ClearBufferedInput();
-        if (target.HasValue && AudioSync.Instance?.CurrentBeatIndex != target.Value) return;
-        if (action == BufferedAction.Attack && !isBlocking) Attack();
-        else if (action == BufferedAction.Block && !isBlocking) StartCoroutine(BlockForBeat());
+        if (!CanCommitAction || (target.HasValue && beat != target.Value)) action = CombatAction.Idle;
+
+        if (action == CombatAction.Attack) Attack();
+        else if (action == CombatAction.Guard) StartCoroutine(GuardForBeat(timingRange));
+        if (playerModel != null) playerModel.ObserveBeat(beat, action);
     }
 
     internal void ClearBufferedInput()
     {
-        bufferedAction = BufferedAction.None;
+        bufferedAction = CombatAction.Idle;
         bufferedBeatIndex = null;
     }
 
@@ -98,27 +99,8 @@ public class PlayerController : Fighter
     {
         if (!canAct || (!attackPressed && !blockPressed)) return;
         // Latest input wins; block wins if both are pressed in the same frame.
-        bufferedAction = blockPressed ? BufferedAction.Block : BufferedAction.Attack;
+        bufferedAction = blockPressed ? CombatAction.Guard : CombatAction.Attack;
         bufferedBeatIndex = beatIndex;
-    }
-
-    private IEnumerator BlockForBeat()
-    {
-        isBlocking = true;
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.gray;
-
-        if (playerModel != null)
-            playerModel.RecordMove("block");
-
-        yield return new WaitForSeconds(Mathf.Min(timingRange, AudioSync.Instance != null ? AudioSync.Instance.BeatInterval * 0.9f : timingRange));
-
-        isBlocking = false;
-
-        // **MODIFIED:** Restore original color
-        if (spriteRenderer != null)
-            spriteRenderer.color = originalColor;
     }
 
     void Attack()
@@ -130,6 +112,5 @@ public class PlayerController : Fighter
         off.x = Mathf.Abs(off.x) * (facingRight ? 1 : -1);
         SpawnHitbox(attackDamage, 0.12f, hitboxSize, off);
 
-        if (playerModel != null) playerModel.RecordMove("attack");
     }
 }

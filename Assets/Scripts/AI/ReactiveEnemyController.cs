@@ -1,35 +1,25 @@
 using UnityEngine;
-using System.Collections;
-using System.Collections.Generic;
 
+[RequireComponent(typeof(BehaviorController))]
 public class ReactiveEnemyController : EnemyController
 {
-    [Header("AI")]
-    public PlayerModel playerModel;
-
-    [Header("AI Brain")]
     [SerializeField] private BehaviorController behavior;
-
-    [SerializeField] private int moveHistoryCount = 3;
 
     [Header("Movement")]
     [SerializeField] private float baseMoveSpeed = 1.3f;
     [SerializeField] private float maxMoveDistance = 3.0f;
     [SerializeField] private float boundsPaddingX = 0.15f;
-    [SerializeField] private float farGap = 1.8f;
     [SerializeField] private float closeGap = 0.6f;
-    [SerializeField] private float spacingDeadzone = 0.15f;
-
-    [Header("Combat Distance")]
-    [SerializeField] private float attackRange = 0.65f;
-    [SerializeField] private float engageOvershoot = 0.5f;
+    [SerializeField] private float approachDistancePerBeat = 1.3f;
+    [SerializeField] private float retreatDistancePerBeat = 1f;
 
     [Header("Beat Slide")]
     [SerializeField, Range(0f, 1f)] private float slideBeatFraction = 0.90f;
     [SerializeField] private float slideMinDuration = 0.06f;
-    [SerializeField] private bool cancelSlideOnBlock = false;
-    [SerializeField] private bool cancelSlideOnAttack = false;
+    [SerializeField] private bool cancelSlideOnBlock;
+    [SerializeField] private bool cancelSlideOnAttack;
 
+    private int lastDecisionBeat = -1;
     private Rigidbody2D rb2d;
     private float slideStart;
     private float slideTarget;
@@ -39,14 +29,13 @@ public class ReactiveEnemyController : EnemyController
 
     void OnEnable()
     {
+        if (behavior == null) behavior = GetComponent<BehaviorController>();
         if (behavior != null) behavior.OnDecision += OnAIDecision;
-        else AudioSync.OnDecisionBeat += OnBeatAttack; // legacy fallback
     }
 
     void OnDisable()
     {
         if (behavior != null) behavior.OnDecision -= OnAIDecision;
-        else AudioSync.OnDecisionBeat -= OnBeatAttack;
         StopSlide();
     }
 
@@ -63,76 +52,46 @@ public class ReactiveEnemyController : EnemyController
     protected override void ClearRoundState()
     {
         StopSlide();
+        lastDecisionBeat = -1;
         if (behavior != null) behavior.ResetRound();
     }
 
-    internal void OnAIDecision(int beatIndex, BehaviorController.EnemyAction action, BehaviorController.MoveIntent moveIntent, float desiredDistance, float speedModifier, bool forceApproachThisBeat)
+    internal void OnAIDecision(int beatIndex, OpponentDecision decision, double energy)
     {
-        if (!canAct) return;
-        bool cancel = action == BehaviorController.EnemyAction.Attack ? cancelSlideOnAttack : cancelSlideOnBlock;
+        if (!CanCommitAction || beatIndex <= lastDecisionBeat) return;
+        lastDecisionBeat = beatIndex;
+        bool cancel = decision.Action == CombatAction.Attack ? cancelSlideOnAttack : cancelSlideOnBlock;
         if (cancel) StopSlide();
-        else ApplyMovement(moveIntent, desiredDistance, speedModifier, forceApproachThisBeat);
+        else ApplyMovement(decision.Movement, (float)energy);
 
-        if (action == BehaviorController.EnemyAction.Attack) Attack();
-        else StartCoroutine(PerformBlock());
+        if (decision.Action == CombatAction.Attack) Attack();
+        else if (decision.Action == CombatAction.Guard) StartCoroutine(GuardForBeat(0.20f));
     }
 
-    private void ApplyMovement(BehaviorController.MoveIntent intent, float desiredDistance, float speedMod, bool forceApproach)
+    private void ApplyMovement(MoveIntent intent, float energy)
     {
-        if (desiredDistance <= 0f || baseMoveSpeed <= 0f)
+        if (intent == MoveIntent.Hold || opponent == null || baseMoveSpeed <= 0f)
         {
             StopSlide();
             return;
         }
 
         float selfX = MovementX;
-
-        float toPlayerX = 0f;
-        if (playerModel != null)
-            toPlayerX = playerModel.transform.position.x - selfX;
-
-        float dist = Mathf.Abs(toPlayerX);
-        float idealGap = Mathf.Lerp(farGap, closeGap, Mathf.InverseLerp(0.85f, 2.2f, speedMod));
-        float gapError = dist - idealGap;
-
-        if (forceApproach)
-            intent = BehaviorController.MoveIntent.Approach;
+        float dx = opponent.position.x - selfX;
+        float step = intent == MoveIntent.Approach ? approachDistancePerBeat : retreatDistancePerBeat;
+        float direction = Mathf.Sign(dx);
+        step = Mathf.Min(maxMoveDistance, step * baseMoveSpeed * Mathf.Lerp(0.85f, 2.2f, energy));
+        if (intent == MoveIntent.Approach)
+        {
+            float targetGap = Mathf.Max(closeGap, PreferredAttackDistance);
+            step = Mathf.Min(step, Mathf.Max(0f, Mathf.Abs(dx) - targetGap));
+        }
         else
-        {
-            if (Mathf.Abs(gapError) > spacingDeadzone)
-                intent = (gapError > 0f) ? BehaviorController.MoveIntent.Approach
-                                                                    : BehaviorController.MoveIntent.Retreat;
-            else if (intent == BehaviorController.MoveIntent.Approach || intent == BehaviorController.MoveIntent.Retreat)
-                intent = (Random.value < 0.5f) ? BehaviorController.MoveIntent.StrafeLeft
-                                                                                : BehaviorController.MoveIntent.StrafeRight;
-        }
-
-        float dirX = 0f;
-        switch (intent)
-        {
-            case BehaviorController.MoveIntent.Approach: dirX = Mathf.Sign(toPlayerX); break;
-            case BehaviorController.MoveIntent.Retreat: dirX = -Mathf.Sign(toPlayerX); break;
-            case BehaviorController.MoveIntent.StrafeLeft: dirX = -1f; break;
-            case BehaviorController.MoveIntent.StrafeRight: dirX = 1f; break;
-            default: dirX = 0f; break;
-        }
-
-        float step = Mathf.Min(maxMoveDistance, desiredDistance
-                                * Mathf.Max(0f, baseMoveSpeed)
-                                * Mathf.Max(0f, speedMod));
-
-        if (intent == BehaviorController.MoveIntent.Approach && dirX != 0f)
-        {
-            float targetGap = Mathf.Max(closeGap, attackRange - engageOvershoot);
-            step = Mathf.Min(step, Mathf.Max(0f, dist - targetGap));
-        }
+            direction = -direction;
 
         ComputeHorizontalBounds(out float minX, out float maxX);
-        float destX = selfX + dirX * step;
-
-        destX = ClampAgainstOpponent(Mathf.Clamp(destX, minX, maxX));
-
-        BeginBeatSlide(destX);
+        float destination = ClampAgainstOpponent(Mathf.Clamp(selfX + direction * step, minX, maxX));
+        BeginBeatSlide(destination);
     }
 
     private void ComputeHorizontalBounds(out float minX, out float maxX)
@@ -204,34 +163,5 @@ public class ReactiveEnemyController : EnemyController
     {
         slideDuration = 0f;
         if (animator != null) animator.SetBool("isWalking", false);
-    }
-
-    private void OnBeatAttack()
-    {
-        if (!canAct || playerModel == null) return;
-        List<string> recentMoves = playerModel.GetLastNMoves(moveHistoryCount);
-        int attacks = recentMoves.FindAll(m => m == "attack").Count;
-        int blocks = recentMoves.FindAll(m => m == "block").Count;
-        if (attacks > blocks)
-        {
-            StartCoroutine(PerformBlock());
-        }
-        else
-        {
-            Attack();
-        }
-    }
-
-    private IEnumerator PerformBlock()
-    {
-        isBlocking = true;
-
-        if (spriteRenderer != null) spriteRenderer.color = Color.gray;
-
-        yield return new WaitForSeconds(0.2f);
-
-        isBlocking = false;
-
-        if (spriteRenderer != null) spriteRenderer.color = originalColor;
     }
 }

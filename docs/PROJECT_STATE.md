@@ -68,3 +68,10 @@ Integrated Codex checkpoint `267987e7542ed01b9b0c4c83a94e660a889b4735` into the 
 - Live Main: rendering, Start, three-track menu, Slate Circuit, Escape pause/resume, guard input logged, enemy approach/damage/KO, Play Again > Change Song > Copper Current, full health and spawn reset. Zero console errors in this session. Enemy remained near the player without visibly pushing them to the edge in this limited run. BB-013 remains open for reactive-opponent contact/edge stress; BB-014–016 remain design backlog. Actual keyboard taps do not substitute for the passing automated action assertions.
 - Standalone executable and clean-clone asset-complete imports are not verified. Existing uncleared local prototype art remains excluded from GitHub. Raw Unity logs/results retained locally, not published.
 - Phase 1 recovery and Phase 2/3 automated runtime gates verified. Phase 4 adaptive opponent implementation/evaluation is not present in Codex checkpoint; begin with contact regression and combat semantics, then seeded policy comparisons. No Phase 4 completion claim.
+
+## Phase 4 implementation checkpoint
+
+- Based on verified Windows baseline `6a2f75f`. Unity 6000.7.1f1, the URP assets and settings, and the package configuration compare byte-for-byte with that baseline.
+- Added reactive contact coverage, a single fixed-tick enemy movement path, causal action prediction, four policy modes, three difficulty presets, and decision diagnostics. Main uses Adaptive / Standard. BB-014–016 were reviewed before implementation. Ordinary guard chip damage and the no-crossing rule remain the combat baseline.
+- The standalone benchmark completed 5,760 matches, 25,600 prediction observations, and paired probes for music and player influence. See [AI benchmark](AI_BENCHMARK.md) for the numbers and assumptions.
+- Phase 4 remains open pending the new contact/causality fixtures and adaptive Main verification in Windows Unity 6.7 LTS. The Cloud results do not close that gate.

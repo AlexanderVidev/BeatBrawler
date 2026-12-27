@@ -105,3 +105,7 @@ __pycache__/
 # Standalone rhythm timing check
 /Tools/TimingCheck/bin/
 /Tools/TimingCheck/obj/
+
+# Standalone AI benchmark
+/Tools/AICheck/bin/
+/Tools/AICheck/obj/

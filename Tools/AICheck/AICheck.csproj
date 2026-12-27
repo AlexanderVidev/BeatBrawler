@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/AI/OpponentPolicy.cs" Link="OpponentPolicy.cs" />
+    <Compile Include="../../Assets/Scripts/AI/SongBeatContext.cs" Link="SongBeatContext.cs" />
+    <Compile Include="../../Assets/Scripts/Audio/SongData.cs" Link="SongData.cs" />
+    <Compile Include="../../Assets/Scripts/Gameplay/HorizontalContact.cs" Link="HorizontalContact.cs" />
+  </ItemGroup>
+</Project>

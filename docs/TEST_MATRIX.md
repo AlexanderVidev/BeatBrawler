@@ -84,3 +84,12 @@ Integrated Codex checkpoint `267987e7542ed01b9b0c4c83a94e660a889b4735` into the 
 - Live Main: rendering, Start, three-track menu, Slate Circuit, Escape pause/resume, guard input logged, enemy approach/damage/KO, Play Again > Change Song > Copper Current, full health and spawn reset. Zero console errors in this session. Enemy remained near the player without visibly pushing them to the edge in this limited run. BB-013 remains open for reactive-opponent contact/edge stress; BB-014–016 remain design backlog. Actual keyboard taps do not substitute for the passing automated action assertions.
 - Standalone executable and clean-clone asset-complete imports are not verified. Existing uncleared local prototype art remains excluded from GitHub. Raw Unity logs/results retained locally, not published.
 - Phase 1 recovery and Phase 2/3 automated runtime gates verified. Phase 4 adaptive opponent implementation/evaluation is not present in Codex checkpoint; begin with contact regression and combat semantics, then seeded policy comparisons. No Phase 4 completion claim.
+
+## Phase 4 checks
+
+| Check | Observed result |
+|---|---|
+| Python suite and static audit | 11/11 passed. Audit found no missing script metadata or unmaterialized LFS assets. |
+| .NET AI benchmark, see [AI benchmark](AI_BENCHMARK.md) | Behavior, fairness and geometry assertions passed. Two identical executions produced the same JSON. 5,760 simulated matches and 25,600 prediction trials recorded. |
+| Fallback C# compile | 25 gameplay sources and both test assemblies compiled with Roslyn against Unity 6000.1.13f1 and the previously extracted UI/test assemblies. This is a source compatibility check against older references. |
+| Unity 6000.7.1f1 Edit Mode and Play Mode | Pending on the Phase 4 branch. Windows baseline: 10 previously passing tests. Added two parameterized reactive contact cases and a causal observation and track-reset case. Verify full suite plus sustained Main contact at each edge. |

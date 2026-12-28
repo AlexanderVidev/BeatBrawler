@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Combat feedback checkpoint — 2026-12-27
+
+BB-015/018/019/021 remain open for visual acceptance. Observed red fill at 0/100 in the old Main victory screen. The HUD now disables the fill at zero and restores it on heal. Players can hold K across beat windows. Strike, guard, recoil, KO, miss and chip cues use combat events. The sprite offset leaves colliders untouched. Check feet in motion, cue overlap and the damage popup on both sides. No perfect guard or damage change.
+
 ## Owner playtest follow-up — 2026-12-27
 
 The owner reports controls generally seem to work, but combat feels like continuous attacks without understandable defense; guard animations do not distinguish success/failure, a hit can deal 2 damage even when blocking, both fighters lack readable attack/action animations, and a small red health-fill segment remains at 0/100 HP. Treat the latter and unclear feedback as owner-reported visual issues, not independently reproduced causes. The owner has not explicitly confirmed sustained physical held input/neutral positioning at both edges; do not upgrade that manual gate on this report alone.

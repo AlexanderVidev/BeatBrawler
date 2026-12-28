@@ -1,5 +1,9 @@
 # Project state — 2026-12-25
 
+## Combat feedback checkpoint — 2026-12-27
+
+Phase 5B is in progress. Tap J in the displayed beat window to attack. Hold K to queue guard each beat, then release K before tapping J. Guard takes priority when both are down. A guarded 10-point hit costs 2 HP. Damage, AI decisions and one action per beat are unchanged. The first presentation pass uses the existing local clips and does not clear them for redistribution. Remaining work includes full-round readability and cadence review, grounding and HUD review at 720p/1080p, and replacement art.
+
 ## Owner playtest follow-up — 2026-12-27
 
 The owner reports controls generally seem to work, but combat feels like continuous attacks without understandable defense; guard animations do not distinguish success/failure, a hit can deal 2 damage even when blocking, both fighters lack readable attack/action animations, and a small red health-fill segment remains at 0/100 HP. Treat the latter and unclear feedback as owner-reported visual issues, not independently reproduced causes. The owner has not explicitly confirmed sustained physical held input/neutral positioning at both edges; do not upgrade that manual gate on this report alone.

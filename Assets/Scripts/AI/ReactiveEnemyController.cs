@@ -162,6 +162,6 @@ public class ReactiveEnemyController : EnemyController
     private void StopSlide()
     {
         slideDuration = 0f;
-        if (animator != null) animator.SetBool("isWalking", false);
+        if (animator && animator.isActiveAndEnabled && animator.runtimeAnimatorController) animator.SetBool("isWalking", false);
     }
 }

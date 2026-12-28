@@ -30,6 +30,9 @@ public abstract class Fighter : MonoBehaviour
     protected SpriteRenderer spriteRenderer;
     protected Color originalColor;
     private Vector3 startPosition;
+    protected CombatView view;
+    internal bool GuardActive => isBlocking;
+    internal void ShowMiss() { if (canAct && view) view.Miss(); }
 
     protected virtual void Awake()
     {
@@ -44,6 +47,11 @@ public abstract class Fighter : MonoBehaviour
         }
         bodyCollider = GetComponent<Collider2D>();
         startPosition = transform.position;
+        if (spriteRenderer && spriteRoot != transform)
+        {
+            view = gameObject.AddComponent<CombatView>();
+            view.Bind(this, spriteRenderer, animator);
+        }
     }
 
     protected virtual void OnDestroy()
@@ -54,6 +62,7 @@ public abstract class Fighter : MonoBehaviour
     public void ResetFighter()
     {
         SetCanAct(false);
+        if (view) view.ResetView();
         if (health != null) health.HealFull();
         transform.position = startPosition;
         if (TryGetComponent<Rigidbody2D>(out var body))
@@ -94,13 +103,15 @@ public abstract class Fighter : MonoBehaviour
     {
         if (health == null || !canAct) return;
         int final = isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
+        int removed = Mathf.Min(final, health.currentHealth);
+        if (view) view.Impact(isBlocking, removed);
         health.TAKE(final);
     }
 
     protected IEnumerator GuardForBeat(float maximumDuration)
     {
         isBlocking = true;
-        if (spriteRenderer != null) spriteRenderer.color = Color.gray;
+        if (view) view.Guard();
         float interval = AudioSync.Instance != null ? AudioSync.Instance.BeatInterval : 0f;
         float duration = interval > 0f ? Mathf.Min(maximumDuration, interval * 0.9f) : maximumDuration;
         yield return new WaitForSeconds(duration);
@@ -180,6 +191,7 @@ public abstract class Fighter : MonoBehaviour
 
     protected AttackHitbox SpawnHitbox(int damage, float lifetime, Vector2 size, Vector2 localOffset)
     {
+        if (view) view.Strike();
         var go = new GameObject("Hitbox");
         var hb = go.AddComponent<AttackHitbox>();
         hb.Initialize(this, damage, lifetime, size, localOffset);
@@ -189,6 +201,7 @@ public abstract class Fighter : MonoBehaviour
     protected virtual void OnDeath()
     {
         SetCanAct(false);
+        if (view) view.Knockout();
         GameManager.Instance?.ReportKO(this);
     }
 }

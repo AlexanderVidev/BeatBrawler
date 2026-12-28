@@ -72,10 +72,12 @@ public class PlayerController : Fighter
         MoveHorizontally(horizontal, Time.deltaTime);
         if ((attack || guard) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
             BufferCombatInput(attack, guard, beatIndex);
+        else if (attack && audio && audio.IsPlaying && view)
+            view.OffBeat();
     }
 
     private static (float Horizontal, bool Attack, bool Guard) ReadLiveInput() =>
-        (Input.GetAxisRaw("Horizontal"), Input.GetKeyDown(KeyCode.J), Input.GetKeyDown(KeyCode.K));
+        (Input.GetAxisRaw("Horizontal"), Input.GetKeyDown(KeyCode.J), Input.GetKey(KeyCode.K));
 
     internal void MoveHorizontally(float direction, float deltaTime)
     {

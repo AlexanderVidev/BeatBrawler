@@ -1,5 +1,9 @@
 # Verification matrix
 
+## Combat feedback checkpoint — 2026-12-27
+
+Windows Unity 6000.7.1f1, isolated asset-complete project, TestRunnerApi. First pass passed 1 EditMode, 17 PlayMode and 3 local Main checks. After held guard and sprite adjustments, reran EditMode and selected PlayMode cases for same-frame priority, pause, scheduled impact and 20 rematches (5/5). All 4 local Main cases passed including both edges, HUD/KO and CombatFeedback. The latter injects guard across two beats, switches to attack, checks SamuraiBlock and SamuraiAttack, triggers SkeletonAttack directly through the view, then checks the disabled player fill at KO. Physical input and visual quality still require playtesting.
+
 ## Owner playtest follow-up — 2026-12-27
 
 The owner reports controls generally seem to work, but combat feels like continuous attacks without understandable defense; guard animations do not distinguish success/failure, a hit can deal 2 damage even when blocking, both fighters lack readable attack/action animations, and a small red health-fill segment remains at 0/100 HP. Treat the latter and unclear feedback as owner-reported visual issues, not independently reproduced causes. The owner has not explicitly confirmed sustained physical held input/neutral positioning at both edges; do not upgrade that manual gate on this report alone.

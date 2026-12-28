@@ -29,6 +29,11 @@ public class AttackHitbox : MonoBehaviour
         Destroy(gameObject, ttl);
     }
 
+    private void OnDestroy()
+    {
+        if (owner && hitSet.Count == 0 && gameObject.activeSelf) owner.ShowMiss();
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (owner == null || !owner.CanAct) return;

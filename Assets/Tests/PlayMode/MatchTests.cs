@@ -166,6 +166,9 @@ public class MatchTests
         var display = hud.AddComponent<HealthBarUI>();
         display.targetHealth = loser.health;
         display.slider = hud.AddComponent<Slider>();
+        var healthFill = new GameObject("HP fill", typeof(RectTransform), typeof(Image));
+        healthFill.transform.SetParent(hud.transform, false);
+        display.fill = healthFill.GetComponent<Image>();
         var label = new GameObject("HP text", typeof(RectTransform));
         label.transform.SetParent(hud.transform, false);
         display.healthText = label.AddComponent<TextMeshProUGUI>();
@@ -185,6 +188,7 @@ public class MatchTests
         {
             Assert.That(loser.health.currentHealth, Is.EqualTo(hp));
             Assert.That(display.slider.value, Is.EqualTo(hp));
+            Assert.That(display.fill.enabled, Is.EqualTo(hp > 0), "Visible HP fill must disappear at KO and return on reset.");
             Assert.That(display.healthText.text, Is.EqualTo($"{hp} / 100"));
         }
 

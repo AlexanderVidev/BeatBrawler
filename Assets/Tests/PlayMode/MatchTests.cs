@@ -148,6 +148,35 @@ public class MatchTests
     }
 
     [Test]
+    public void MenuRoutesStartOnlyKnownTrackAndReturnSafelyFromPauseAndResult()
+    {
+        var first = CreateSilentTrack("First menu track",4,2f);
+        var second = CreateSilentTrack("Second menu track",4,2f);
+        match.songLibrary = new List<SongChoice> { first,second };
+        Assert.IsFalse(match.LaunchTrack(null));
+        Assert.IsFalse(match.LaunchTrack(CreateSilentTrack("Unknown",4,2f)));
+        match.OnClickStartGame();
+        Assert.IsTrue(match.LaunchTrack(first));
+        Assert.AreSame(first,GameManager.selectedSong);
+        Assert.IsFalse(match.LaunchTrack(second));
+        match.PauseFight();
+        match.ReturnToTitle();
+        Assert.IsTrue(match.startMenuPanel.activeSelf);
+        Assert.IsFalse(audioSync.IsPlaying || audioSync.IsPaused || player.CanAct || enemy.CanAct);
+        match.OnClickStartGame();
+        Assert.IsTrue(match.LaunchTrack(second));
+        Assert.AreSame(second,GameManager.selectedSong);
+        enemy.ReceiveHit(1000);
+        Assert.IsTrue(match.victoryPanel.activeSelf);
+        match.ReturnToTrackSelection();
+        Assert.IsTrue(match.songMenuPanel.activeSelf);
+        Assert.IsFalse(match.victoryPanel.activeSelf || player.CanAct || enemy.CanAct);
+        Assert.IsTrue(match.LaunchTrack(first));
+        Assert.IsTrue(player.CanAct && enemy.CanAct);
+        Assert.AreEqual(100,enemy.health.currentHealth);
+    }
+
+    [Test]
     public void CombatSoundWavesAreDeterministicDistinctAndBounded()
     {
         var cues = System.Enum.GetValues(typeof(CombatCue)).Cast<CombatCue>();

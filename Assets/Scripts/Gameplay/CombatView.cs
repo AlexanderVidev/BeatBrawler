@@ -187,9 +187,12 @@ public sealed class CombatView : MonoBehaviour
         GUI.color = saved;
     }
 
+    internal static bool CombatOverlayAllowed => !(AudioSync.Instance && AudioSync.Instance.IsPaused) &&
+        !(GameManager.Instance && GameManager.Instance.MenuVisible);
+
     void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !fighter || !art || !art.isVisible) return;
+        if (!CombatOverlayAllowed || Event.current.type != EventType.Repaint || !fighter || !art || !art.isVisible) return;
         var clock = AudioSync.Instance;
         if (!down && (!clock || !clock.IsPlaying)) return;
         var cam = Camera.main;

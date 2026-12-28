@@ -26,7 +26,11 @@ public class GameManager : MonoBehaviour
     // Background control
     private InfiniteParallaxLayer[] parallaxLayers;
 
+    internal bool MenuVisible => (startMenuPanel && startMenuPanel.activeInHierarchy) ||
+        (songMenuPanel && songMenuPanel.activeInHierarchy) || (songPromptPanel && songPromptPanel.activeInHierarchy) ||
+        (victoryPanel && victoryPanel.activeInHierarchy);
     private bool hasEnded;
+    private MatchMenuView menuView;
     private float? timeScaleBeforePause;
 
     private void OnEnable() { AudioSync.OnSongEnded += ReportSongEnd; }
@@ -100,6 +104,11 @@ public class GameManager : MonoBehaviour
             var effects = new GameObject("Combat audio");
             effects.transform.SetParent(transform,false);
             effects.AddComponent<CombatAudio>();
+            if (startMenuPanel && songMenuPanel && songPromptPanel && victoryPanel && songLibrary != null && songLibrary.Count > 0)
+            {
+                menuView = gameObject.AddComponent<MatchMenuView>();
+                menuView.Bind(this);
+            }
         }
         EnterMainMenuState();
     }
@@ -245,10 +254,27 @@ public class GameManager : MonoBehaviour
         OnClickStartGame();
     }
 
+    internal void ReturnToTitle()
+    {
+        RestoreTimeScale();
+        if (AudioSync.Instance) AudioSync.Instance.StopSongPlayback();
+        CombatAudio.Silence();
+        EnterMainMenuState();
+    }
+
+    internal bool LaunchTrack(SongChoice track)
+    {
+        if (track == null || songLibrary == null || !songLibrary.Contains(track) ||
+            (AudioSync.Instance && AudioSync.Instance.IsPlaying)) return false;
+        selectedSong = track;
+        StartGameplay();
+        return AudioSync.Instance && AudioSync.Instance.IsPlaying;
+    }
+
     void OnGUI()
     {
         if (timeScaleBeforePause.HasValue) { DrawPause(); return; }
-        if (!songMenuPanel || !songMenuPanel.activeInHierarchy || !enemy ||
+        if (menuView || !songMenuPanel || !songMenuPanel.activeInHierarchy || !enemy ||
             !enemy.TryGetComponent<BehaviorController>(out var brain)) return;
         float scale = Mathf.Clamp(Screen.height/800f,.65f,2.4f);
         if (difficultyButton == null)

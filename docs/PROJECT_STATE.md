@@ -1,5 +1,13 @@
 # Project state — 2026-12-25
 
+## Phase 5B menu integration checkpoint — 2026-12-28
+
+Replaced the prototype title, song-menu and round-result presentation with an Echo Grove themed runtime menu, preserving existing scene panels/callbacks and the match lifecycle. Added a controls guide explaining normal/precise guard and counter timing, three track rows showing the analyzed tempo, Easy/Standard/Hard selector, and direct rematch/change-track/title actions. Updated pause and menu layering after live inspection: combat tags are suppressed whenever paused or a non-combat menu is active, and health HUDs are hidden behind menus without disabling health updates. No track, beat map, damage or policy revisions.
+
+Verification: the full Windows Unity menu revision passed **36/36** (1 EditMode, 29 PlayMode, 6 supplemental Main). The isolated layering correction subsequently passed the 6 supplemental Main cases, including new overlay and HUD visibility assertions. 1080p live smoke checks covered title, controls, Easy selection, Slate Circuit, pause, reduced-effects toggle, music slider and change-track. The corrected title/track menus, Copper Current round HUD, unobstructed pause, change-track and return-to-title were visually rechecked at 1080p. The guide is instructional, not an interactive training mode; settings are session scoped; track menu is sized for the three current tracks.
+
+**Next:** Phase 5B.2/5B.4 visual and gameplay acceptance — dedicated guard treatment, better combat polish, audio mix assessment, full-round fairness on all difficulties, physical held controls, 720p and both edge silhouette checks. Follow with Phase 6 performance, Windows build and release-candidate QA. The original checkout remains untouched.
+
 ## Phase 5B presentation and Windows regression checkpoint — 2026-12-28
 
 The asset-complete isolated Windows verification project is accessible again. The combat refinement checkpoint `4dc30d1` passed all 26 checked-in tests and five supplemental Main-scene checks (31/31). Added independent original procedural combat sounds for committed swings, actual hits, ordinary blocks, perfect blocks and knockouts. Music/effects levels (session-scoped; defaults 80%/65%), reduced flashes/impact particles, an Escape pause overlay with restart/change track, and a track/tempo-labelled timing lane with legal-input and 75 ms perfect-guard windows are implemented. No existing tracks, beat maps, hit values or collider sizes changed.

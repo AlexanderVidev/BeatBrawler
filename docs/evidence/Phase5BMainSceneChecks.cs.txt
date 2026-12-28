@@ -203,6 +203,39 @@ public class Phase4MainSceneChecks
     }
 
     [UnityTest]
+    public IEnumerator MenuPresentationAttachedAndRoutes()
+    {
+        Assert.IsNotNull(gm.GetComponent<MatchMenuView>());
+        Assert.IsTrue(CombatView.CombatOverlayAllowed);
+        gm.PauseFight();
+        Assert.IsFalse(CombatView.CombatOverlayAllowed);
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.songMenuPanel.activeSelf);
+        var group = gm.songMenuPanel.GetComponent<CanvasGroup>();
+        Assert.IsNotNull(group);
+        Assert.AreEqual(0,group.alpha);
+        Assert.IsFalse(group.blocksRaycasts || group.interactable);
+        yield return null;
+        foreach (var hud in Object.FindObjectsByType<HealthBarUI>(FindObjectsInactive.Include))
+            Assert.AreEqual(0,hud.GetComponent<CanvasGroup>().alpha);
+        Assert.IsTrue(gm.SelectDifficulty(OpponentDifficulty.Hard));
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[2]));
+        Assert.AreSame(gm.songLibrary[2],GameManager.selectedSong);
+        Assert.IsTrue(AudioSync.Instance.IsPlaying);
+        yield return null;
+        foreach (var hud in Object.FindObjectsByType<HealthBarUI>(FindObjectsInactive.Include))
+            Assert.AreEqual(1,hud.GetComponent<CanvasGroup>().alpha);
+        Assert.IsTrue(CombatView.CombatOverlayAllowed);
+        gm.enemy.ReceiveHit(1000);
+        Assert.IsFalse(CombatView.CombatOverlayAllowed);
+        Assert.IsTrue(gm.victoryPanel.activeSelf);
+        gm.ReturnToTitle();
+        Assert.IsTrue(gm.startMenuPanel.activeSelf);
+        Assert.IsFalse(gm.victoryPanel.activeSelf || AudioSync.Instance.IsPlaying || gm.player.CanAct);
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator CombatFeedback()
     {
         var p = (PlayerController)gm.player;

@@ -1,5 +1,12 @@
 # Verification matrix
 
+## Phase 5B menu integration and visual smoke — 2026-12-28
+
+- Full Windows Unity 6000.7.1f1 TestRunnerApi menu revision: 1/1 EditMode, 29/29 PlayMode, 6/6 supplemental Main (36/36, no failures/skips/inconclusive). New `MenuRoutesStartOnlyKnownTrackAndReturnSafelyFromPauseAndResult` and `MenuPresentationAttachedAndRoutes`. Main fixture preserved in [Phase5BMainSceneChecks.cs.txt](evidence/Phase5BMainSceneChecks.cs.txt).
+- 1920×1080 interactive Game view: title/guide, choose track, Easy selection and description, Slate Circuit round start, Escape pause, reduced-flash toggle, music slider and change-track. Detected incoming warning layered over pause and health bars visible behind menu; corrected both.
+- Correction reran 6/6 supplemental Main checks, including `CombatOverlayAllowed` on pause/active/result and health-group alpha on menu/round transition. Full checked-in suite was not repeated after the narrow presentation-only correction; it was run immediately before it. No music or combat logic changes. Live 1080p recheck: title/track HUD hidden, Copper Current round HP restored, pause unobstructed, change-track and back-to-title succeeded. Python: 9 passed, 2 skipped.
+- Remaining: 720p and both-edge silhouette review, normal/perfect guard pose quality, physical keyboard hold and dedicated mix/full-round balance evaluation, release build.
+
 ## Phase 5B Windows presentation regression — 2026-12-28
 
 Windows Unity 6000.7.1f1, licensed interactive editor, isolated asset-complete project. TestRunnerApi executed assembly filters for BeatBrawler.EditModeTests, BeatBrawler.PlayModeTests and Phase4LocalMainChecks; output saved locally as XML by the temporary launcher (not distributed with the project).

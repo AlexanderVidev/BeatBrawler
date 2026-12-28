@@ -1,5 +1,9 @@
 # Phase 5B preparation and Windows acceptance
 
+## Menu integration update — 2026-12-28
+
+New runtime title/controls guide, three-track/difficulty menu, pause/settings and result/rematch flow preserve the old scene contracts. Full menu-revision regression passed 36/36 Unity tests. A live Full HD smoke test exposed a warning drawn across the pause panel and health bars showing behind title/song menus; the corrective pass suppressed combat overlay during pause/menu state and hid/reinstated HUD CanvasGroups without affecting combat data. Main regression after correction passed 6/6. Remaining visual and full-round acceptance is scheduled in 5B.2/5B.4 before Phase 6.
+
 ## Windows verification and presentation update — 2026-12-28
 
 The combat-refinement and audio/accessibility checkpoints passed 31/31 and 34/34 Unity checks respectively in the isolated asset-complete Windows editor. The new original non-musical combat sounds play only on actual combat events, and the music/effect settings leave the DSP beat clock unchanged. Added a pause/settings overlay and a colour-coded beat lane. The three source songs and the approved combat rules are unchanged. See TEST_MATRIX for details. Remaining: dedicated guard pose and full-round visual/readability/mix acceptance, cohesive menus/control guide, manual physical input, 720p/1080p and release-eligibility verification.

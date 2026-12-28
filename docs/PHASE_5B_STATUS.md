@@ -1,5 +1,9 @@
 # Phase 5B preparation and Windows acceptance
 
+## Guard presentation and 720p update — 2026-12-28
+
+Guard now uses grounded braced/deflection/release frame sequences composed from the staged CC0 art instead of idle, with distinct gold zero-damage, cyan chip and red hit effects. Authoritative guard/impact events gate the shield; unguarded damage immediately clears it. Existing tempo, precision, damage, movement and AI contracts unchanged. Initial Windows full checked-in regression: 30/30; new supplemental Main fixture initially failed due to assuming the controller default guard duration rather than Main's serialized setting. Fixed the fixture and reran 7/7, then corrected a visible shield linger and label placement; final Main 7/7, review at 1280×720 shows distinct outcomes and both player strike silhouettes within bounds. Guard relies on existing CC0 frame sources, not new dedicated sprite sheets. Remaining 5B.4 acceptance: actual human round quality, physical holds, mix, remaining 1080p/rival visual checks; Phase 6 thereafter.
+
 ## Menu integration update — 2026-12-28
 
 New runtime title/controls guide, three-track/difficulty menu, pause/settings and result/rematch flow preserve the old scene contracts. Full menu-revision regression passed 36/36 Unity tests. A live Full HD smoke test exposed a warning drawn across the pause panel and health bars showing behind title/song menus; the corrective pass suppressed combat overlay during pause/menu state and hid/reinstated HUD CanvasGroups without affecting combat data. Main regression after correction passed 6/6. Remaining visual and full-round acceptance is scheduled in 5B.2/5B.4 before Phase 6.

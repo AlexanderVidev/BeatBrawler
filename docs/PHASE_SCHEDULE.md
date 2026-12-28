@@ -1,5 +1,16 @@
 # Beat Brawler - V3.1 execution schedule
 
+## Phase 5B guard and visual validation — 2026-12-28
+
+| Work package | Status | Remaining |
+|---|---|---|
+| 5B.1 Combat refinement and difficulty | Checked-in regressions passed | Human full-round timing/fairness and physical held controls. |
+| 5B.2 Character/arena/HUD/audio | Guard pose sequence, accurate distinct impacts, final 7/7 Main and 720p player edge captures verified | Audio mix, remaining 1080p and rival edge/silhouette review; subjective animation quality (guard art uses staged CC0 frames). |
+| 5B.3 Menus/guide/match flow | Implemented and validated at 1080p; Main routes and HUD visibility pass at 720p | Final whole-game UX review. |
+| 5B.4 Integration acceptance | Next | Full rounds on supported tracks/difficulties, physical input, balance/mix, rematches and complete visual review. |
+
+Use Codex medium for evidence-backed implementation/QA and Windows playtest for subjective acceptance. Phase 6 and release remain pending.
+
 ## Phase 5B menu and visual checkpoint — 2026-12-28
 
 | Work package | Status | Remaining acceptance |

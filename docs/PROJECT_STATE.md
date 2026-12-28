@@ -1,5 +1,13 @@
 # Project state — 2026-12-25
 
+## Phase 5B guard-presentation and 720p checkpoint — 2026-12-28
+
+Implemented explicit entry, braced hold, ordinary impact, perfect deflection and release poses for both Echo Grove fighters. The staged CC0 sheets lack a standalone guard animation, so the existing grounded non-slash frames are reused with authored pose transitions and distinct motion; no new asset or license was introduced. Gold perfect-block/0, cyan block/chip and red unguarded-hit cues now differ in color, geometry and text. The shield is shown only for actual guard or recent confirmed guarded impact, and an unguarded hit clears it. A newly committed strike supersedes old guard feedback motion. No gameplay, damage, timing, hitbox or AI changes.
+
+Windows Unity 6000.7.1f1: initial full checked-in run 30/30 (1 EditMode, 29 PlayMode, including all tracks); initial supplemental 6/7 because the new fixture assumed the controller default instead of Main's serialized 0.5 s guard setting. Corrected fixture uses the actual beat-capped duration; then 7/7 Main passed at 1280×720. Visual inspection exposed a lingering shield on the unguarded frame; corrected and reran all 7 Main cases successfully. Final rendered captures show distinct guard outcomes, an unobstructed raised blade and cue, both player strike silhouettes inside the playable limits, grounded feet and readable HUD at 720p. The earlier full suite was not rerun after the visual-only corrections. Main used injected input and the actual ReceiveHit path, not a human keyboard playthrough. Python 9 passed/2 skipped. [Evidence](evidence/PHASE_5B_GUARD_2026-12-28.json).
+
+**Next: 5B.4 full integration acceptance** — physical held controls, real full-round fairness/feel over all difficulties and tracks, audio mix assessment and remaining 1080p edge/fighter visual checks. Then Phase 6 performance, QA and clean Windows build. No public release.
+
 ## Phase 5B menu integration checkpoint — 2026-12-28
 
 Replaced the prototype title, song-menu and round-result presentation with an Echo Grove themed runtime menu, preserving existing scene panels/callbacks and the match lifecycle. Added a controls guide explaining normal/precise guard and counter timing, three track rows showing the analyzed tempo, Easy/Standard/Hard selector, and direct rematch/change-track/title actions. Updated pause and menu layering after live inspection: combat tags are suppressed whenever paused or a non-combat menu is active, and health HUDs are hidden behind menus without disabling health updates. No track, beat map, damage or policy revisions.

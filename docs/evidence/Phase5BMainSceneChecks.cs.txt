@@ -54,6 +54,14 @@ public class Phase4MainSceneChecks
         Physics2D.SyncTransforms();
     }
 
+    // Optional evidence only: the folder is created by the local verification harness.
+    private static void CaptureVisual(string name)
+    {
+        var folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath,"..","..","work","combat-pass-13"));
+        if (System.IO.Directory.Exists(folder))
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,$"{Screen.width}x{Screen.height}-{name}.png"));
+    }
+
     private static string EdgeSample(PlayerController player, Fighter enemy, Camera camera)
     {
         float center = camera.transform.position.x;
@@ -198,6 +206,10 @@ public class Phase4MainSceneChecks
             p.ReadInput=()=>(0f,false,false);
             yield return null;
             Assert.That(p.transform.position.x,Is.EqualTo(side*limit).Within(.035f));
+            p.GetComponent<CombatView>().Strike(); // presentation-only silhouette inspection
+            yield return null;
+            CaptureVisual(side < 0 ? "left-strike" : "right-strike");
+            yield return null;
         }
         Assert.IsFalse(gm.SelectDifficulty(OpponentDifficulty.Easy));
     }
@@ -233,6 +245,92 @@ public class Phase4MainSceneChecks
         Assert.IsTrue(gm.startMenuPanel.activeSelf);
         Assert.IsFalse(gm.victoryPanel.activeSelf || AudioSync.Instance.IsPlaying || gm.player.CanAct);
         yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator GuardPresentationFollowsActualOutcomes()
+    {
+        var p = (PlayerController)gm.player;
+        var e = (ReactiveEnemyController)gm.enemy;
+        var pv = p.GetComponent<CombatView>();
+        var ev = e.GetComponent<CombatView>();
+        var oldInput = p.ReadInput;
+        var oldPress = p.GuardPressed;
+        var brain = e.GetComponent<BehaviorController>();
+        bool pressed = false;
+        try
+        {
+            brain.enabled = false;
+            e.SetCanAct(false);
+            p.ReadInput = () => (0f,false,pressed || AudioSync.Instance.TryGetInputBeat(Fighter.PerfectWindow,out _));
+            p.GuardPressed = () => { if (pressed) return false; pressed = true; return true; };
+            float deadline = Time.realtimeSinceStartup+8;
+            while (!p.GuardActive && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(p.GuardActive,"real precise input committed");
+            yield return null;
+            Assert.That(pv.Pose,Is.EqualTo(CombatView.CombatPose.GuardEnter).Or.EqualTo(CombatView.CombatPose.GuardHold));
+            StringAssert.DoesNotStartWith("F0Idle",p.spriteRoot.GetComponent<SpriteRenderer>().sprite.name);
+            p.ReceiveHit(10);
+            Assert.AreEqual(100,p.health.currentHealth);
+            Assert.AreEqual("PERFECT BLOCK  0",pv.ActiveCue);
+            yield return null;
+            Assert.AreEqual(CombatView.CombatPose.PerfectImpact,pv.Pose);
+            Assert.IsTrue(pv.ShieldVisible);
+            CaptureVisual("perfect-block");
+            yield return null;
+            int beat = AudioSync.Instance.CurrentBeatIndex;
+            while ((!p.GuardActive || AudioSync.Instance.CurrentBeatIndex == beat) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.AreNotEqual(beat,AudioSync.Instance.CurrentBeatIndex);
+            Assert.IsTrue(p.GuardActive,"held guard committed on next beat");
+            float duration = Mathf.Min(p.timingRange,AudioSync.Instance.BeatInterval*.9f);
+            yield return new WaitForSeconds(Mathf.Max(.08f,duration-.085f));
+            Assert.IsTrue(p.GuardActive);
+            Assert.AreEqual(CombatView.CombatPose.GuardHold,pv.Pose);
+            p.ReceiveHit(10);
+            Assert.AreEqual(98,p.health.currentHealth);
+            Assert.AreEqual("BLOCK  CHIP  -2",pv.ActiveCue);
+            yield return null;
+            Assert.AreEqual(CombatView.CombatPose.GuardImpact,pv.Pose);
+            Assert.IsTrue(pv.ShieldVisible);
+            CaptureVisual("chip-block");
+            yield return null;
+            p.ReadInput = () => (0f,false,false);
+            while (p.GuardActive && Time.realtimeSinceStartup < deadline) yield return null;
+            yield return null;
+            Assert.AreEqual(CombatView.CombatPose.GuardImpact,pv.Pose,"deflection survives guard expiry");
+            p.ReceiveHit(10);
+            Assert.AreEqual(88,p.health.currentHealth);
+            Assert.AreEqual("HIT  -10",pv.ActiveCue);
+            yield return null;
+            Assert.AreEqual(CombatView.CombatPose.Hit,pv.Pose);
+            Assert.IsFalse(pv.ShieldVisible,"an unguarded hit cannot show a shield");
+            CaptureVisual("unguarded-hit");
+            yield return null;
+
+            e.SetCanAct(true);
+            e.OnAIDecision(AudioSync.Instance.CurrentBeatIndex,
+                new OpponentDecision(CombatAction.Guard,OpponentState.Defensive,MoveIntent.Hold,0,default,"fixture"),0);
+            Assert.IsTrue(e.GuardActive);
+            yield return null;
+            Assert.That(ev.Pose,Is.EqualTo(CombatView.CombatPose.GuardEnter).Or.EqualTo(CombatView.CombatPose.GuardHold));
+            StringAssert.DoesNotStartWith("F1Idle",e.spriteRoot.GetComponent<SpriteRenderer>().sprite.name);
+            e.ReceiveHit(10);
+            Assert.AreEqual(98,e.health.currentHealth);
+            Assert.AreEqual("BLOCK  CHIP  -2",ev.ActiveCue);
+            yield return null;
+            Assert.AreEqual(CombatView.CombatPose.GuardImpact,ev.Pose);
+            Assert.IsTrue(ev.ShieldVisible);
+            CaptureVisual("rival-block");
+            yield return null;
+            gm.ResetFight();
+            Assert.IsNull(pv.ActiveCue);
+            Assert.IsNull(ev.ActiveCue);
+            Assert.AreEqual(CombatView.CombatPose.Idle,pv.Pose);
+            Assert.AreEqual(CombatView.CombatPose.Idle,ev.Pose);
+            Debug.Log("MAIN guard presentation: timed 0, held 2, unguarded 10, enemy 2; correct poses and reset.");
+        }
+        finally { p.ReadInput = oldInput; p.GuardPressed = oldPress; brain.enabled = true; }
     }
 
     [UnityTest]
@@ -276,3 +374,4 @@ public class Phase4MainSceneChecks
         finally { p.ReadInput = old; }
     }
 }
+

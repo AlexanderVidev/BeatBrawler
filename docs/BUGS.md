@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Phase 5B guard and 720p visual checkpoint — 2026-12-28
+
+BB-019: no longer use idle frame zero as the guard. Actual committed guard has entry/hold/release and distinct ordinary and perfect impact pose/FX. Ordinary block is cyan and labels chip damage; perfect block is gold and explicitly indicates zero damage; unguarded hit is red. Captures exposed a residual shield on the unguarded impact, corrected by gating the shield on actual guard/confirmed guarded reaction and clearing blend on unguarded damage. A new actual accepted strike has precedence over an old guard reaction. Existing guard durations, 75 ms precision window and damage values remain unchanged. BB-018/020: both player slash captures at the playable left/right limits in 1280×720 showed whole silhouettes and grounded feet; both actual neutral approaches passed zero drift. Remaining subjective visual quality, rival/1080p edges, physical controls, mix and full rounds are open. Standalone guard artwork is not available in the cleared sheets; reuse rather than introducing incompatible/uncleared art.
+
 ## Phase 5B menu/overlay checkpoint — 2026-12-28
 
 BB-018/019/021/022/023: themed title, controls guide, track/difficulty selection and result/rematch flow implemented. Live 1080p test showed a combat warning overlapping the pause panel and old health bars showing through title/song panels. The correction gates combat overlay rendering by pause/menu state and hides HUD CanvasGroups only in menus, leaving numerical HP and zero-fill behavior unchanged. New Main assertions cover the gating and alpha restoration. Remaining visual/subjective guard and combat quality, physical input, actual audio mix and both-edge multi-resolution acceptance stay open.

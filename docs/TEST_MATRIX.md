@@ -1,5 +1,19 @@
 # Verification matrix
 
+## Phase 5B guard and 720p regression — 2026-12-28
+
+Unity 6000.7.1f1 on asset-complete isolated Windows project via TestRunnerApi.
+
+| Run | Edit | Play | Supplemental Main |
+|---|---:|---:|---:|
+| Guard pose initial `combat-pass-11` | 1/1 | 29/29 | 6/7 |
+| Actual duration and pose priority correction `combat-pass-12` (720p) | — | — | 7/7 |
+| Final shield/label visual correction `combat-pass-13` (720p) | — | — | 7/7 |
+
+The initial new Main case failed its post-guard expiry assertion because the fixture waited only 0.14 s, assuming a 0.25 s guard. Main has serialized `timingRange: 0.5`; production uses min(setting, 0.9 × beat interval). Fixture now supplies damage near that actual guard expiry and retains the assertion. It uses real input buffering, actual guard state and production ReceiveHit: precise 10→0, held 10→2, unguarded 10→10, rival ordinary 10→2. It asserts pose, cue, no false shield on full damage and reset. The edge fixtures retain 0.035 tolerance and both final drift measurements were 0.00000.
+
+Reviewed final 1280×720 captures of all four outcome scenarios and both player-facing strike silhouettes at limits (programmatic visual-only strike trigger, not manual physical contact). Earlier captures exposed a residual guard arc on unblocked damage and a raised sword crossing its label. Both corrected and inspected again. Existing full checked-in suite passed before these narrow presentation-only corrections, not repeated afterward. Python 9 passed, 2 skipped. [Fixture](evidence/Phase5BMainSceneChecks.cs.txt) and [local XML/capture hashes](evidence/PHASE_5B_GUARD_2026-12-28.json). Do not equate this with actual keyboard or full-round usability acceptance.
+
 ## Phase 5B menu integration and visual smoke — 2026-12-28
 
 - Full Windows Unity 6000.7.1f1 TestRunnerApi menu revision: 1/1 EditMode, 29/29 PlayMode, 6/6 supplemental Main (36/36, no failures/skips/inconclusive). New `MenuRoutesStartOnlyKnownTrackAndReturnSafelyFromPauseAndResult` and `MenuPresentationAttachedAndRoutes`. Main fixture preserved in [Phase5BMainSceneChecks.cs.txt](evidence/Phase5BMainSceneChecks.cs.txt).

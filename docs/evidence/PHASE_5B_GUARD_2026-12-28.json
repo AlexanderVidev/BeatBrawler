@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-28",
+  "unity": "6000.7.1f1",
+  "platform": "Windows",
+  "base": "d8837eaf35aad9c7593a12723f9928192152719f",
+  "method": "TestRunnerApi in licensed isolated asset-complete Windows project; local raw NUnit and captures not committed",
+  "runs": [
+    {
+      "run": "combat-pass-11",
+      "file": "editmode.xml",
+      "total": "1",
+      "passed": "1",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "sha256": "135c41ab0dc5acc6a2d1f87135bd17d72d928e4348741b80b36ecb575d78488b"
+    },
+    {
+      "run": "combat-pass-11",
+      "file": "main-scene.xml",
+      "total": "7",
+      "passed": "6",
+      "failed": "1",
+      "skipped": "0",
+      "inconclusive": "0",
+      "sha256": "7b503fadc1620c1dac2ceaa2b4e497be9fc3b935497d58197452d227449b5937"
+    },
+    {
+      "run": "combat-pass-11",
+      "file": "playmode.xml",
+      "total": "29",
+      "passed": "29",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "sha256": "de0a6b225c78332b75abc0ba0441c2be02595b05d53bf9aa73912f8c67e5cf3e"
+    },
+    {
+      "run": "combat-pass-12",
+      "file": "main-scene.xml",
+      "total": "7",
+      "passed": "7",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "sha256": "c26ff98b54123484dd0c4d22bca18c097685134d451886ad4e5c3ec41f630cd6"
+    },
+    {
+      "run": "combat-pass-13",
+      "file": "main-scene.xml",
+      "total": "7",
+      "passed": "7",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "sha256": "9098d6f0f82b55fb5a7159dc91910133c5c14f1ded1a1957c63be66e1e47d5d9"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "1280x720-chip-block.png",
+      "sha256": "455b224558ed7760a8c64938d334f5a16f19d80f4c7799a8355ed24a5a0d3069"
+    },
+    {
+      "file": "1280x720-left-strike.png",
+      "sha256": "64a5ce601c1b0c576d125fa12eaa12dc6d05201526e88d5ef00566b535125fb8"
+    },
+    {
+      "file": "1280x720-perfect-block.png",
+      "sha256": "c27663454169f256421354a0fbf6c4b005a1e5c051b676b4d15c085f90aec923"
+    },
+    {
+      "file": "1280x720-right-strike.png",
+      "sha256": "acc952a6a565e811eb7d23cfc2ca2fa64d5b819f6e09c746eb5bff6c31f658b6"
+    },
+    {
+      "file": "1280x720-rival-block.png",
+      "sha256": "4c149bda4554c1e0784712369ba6134dc697fef6dc1d88833c82ebe688636d10"
+    },
+    {
+      "file": "1280x720-unguarded-hit.png",
+      "sha256": "3f7142b3af451fe155445e0b48a370fc43af87968d3d4b8b01d4759f62878e8c"
+    }
+  ],
+  "initial_failure": {
+    "test": "Phase4MainSceneChecks.GuardPresentationFollowsActualOutcomes",
+    "assertion": "deflection survives guard expiry",
+    "expected": "GuardImpact",
+    "actual": "GuardRelease",
+    "cause": "Fixture used 0.14s delay assuming 0.25s default, Main serialized 0.5s capped by 0.9*beat interval."
+  },
+  "final_main": {
+    "player_drift_both": 0,
+    "tolerance": 0.035,
+    "minimum_gap_both": 1.4,
+    "beat_delta_both": 10,
+    "neutral_samples_left": 4395,
+    "neutral_samples_right": 4498,
+    "outcome": "MAIN guard presentation: timed 0, held 2, unguarded 10, enemy 2; correct poses and reset."
+  },
+  "python": {
+    "passed": 9,
+    "skipped": 2
+  },
+  "visual_review": "720p images inspected directly; scripted scene presentation, not physical-key playtest. Final unguarded-hit image has no shield. Both edge strike silhouettes visible. 1080p/rival edge, audio mix, subjective full-round acceptance pending."
+}

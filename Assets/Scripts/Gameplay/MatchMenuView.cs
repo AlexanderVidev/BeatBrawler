@@ -7,7 +7,12 @@ public sealed class MatchMenuView : MonoBehaviour
 {
     private GameManager match;
     private bool showGuide;
-    private GUIStyle title, heading, body, small, button;
+    int page = -1, selectedIndex, item;
+    bool submit, confirmHeld;
+    Vector2 lastPointer;
+    EchoGrove arena;
+    CombatView hero, rival;
+    private GUIStyle logo, heading, body, small, button;
     private readonly List<(CanvasGroup group, float alpha, bool interactable, bool blocks)> legacy = new();
     private readonly List<(CanvasGroup group, float alpha)> healthGroups = new();
     private readonly Dictionary<SongChoice,string> trackTempos = new();
@@ -19,6 +24,9 @@ public sealed class MatchMenuView : MonoBehaviour
     internal void Bind(GameManager owner)
     {
         match = owner;
+        arena = owner.GetComponent<EchoGrove>();
+        hero = owner.player.GetComponent<CombatView>();
+        rival = owner.enemy.GetComponent<CombatView>();
         foreach(var root in new[] { match.startMenuPanel, match.songMenuPanel,
             match.songPromptPanel, match.victoryPanel })
         {
@@ -51,6 +59,7 @@ public sealed class MatchMenuView : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (!match.MenuVisible) { confirmHeld = false; page = -1; }
         foreach (var previous in healthGroups)
             if(previous.group) previous.group.alpha = match.MenuVisible ? 0 : previous.alpha;
     }
@@ -68,12 +77,12 @@ public sealed class MatchMenuView : MonoBehaviour
 
     private void Styles()
     {
-        if (title != null) return;
-        title = new GUIStyle(GUI.skin.label){fontSize=55,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
+        if (logo != null) return;
+        logo = new GUIStyle(GUI.skin.label){fontSize=74,fontStyle=FontStyle.BoldAndItalic,alignment=TextAnchor.MiddleLeft,wordWrap=false};
         heading = new GUIStyle(GUI.skin.label){fontSize=27,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
         body = new GUIStyle(GUI.skin.label){fontSize=17,wordWrap=true,alignment=TextAnchor.MiddleLeft};
         small = new GUIStyle(body){fontSize=14};
-        button = new GUIStyle(GUI.skin.button){fontSize=17,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+        button = new GUIStyle(GUI.skin.label){wordWrap=false,fontSize=17,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
     }
 
     static void Fill(Rect rect, Color color)
@@ -90,19 +99,61 @@ public sealed class MatchMenuView : MonoBehaviour
         GUI.Label(rect,text,style);
     }
 
+    internal static int WrapSelection(int current, int direction, int count) =>
+        count > 0 ? (current + direction + count) % count : 0;
+
+    void BeginNavigation(int screen, int count)
+    {
+        item = 0;
+        submit = false;
+        if (screen != page) { page = screen; selectedIndex = 0; }
+        var e = Event.current;
+        if (e.type == EventType.KeyUp && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
+            confirmHeld = false;
+        if (e.type != EventType.KeyDown) return;
+        switch(e.keyCode)
+        {
+            case KeyCode.UpArrow: case KeyCode.LeftArrow:
+                selectedIndex = WrapSelection(selectedIndex,-1,count); break;
+            case KeyCode.DownArrow: case KeyCode.RightArrow: case KeyCode.Tab:
+                selectedIndex = WrapSelection(selectedIndex,1,count); break;
+            case KeyCode.Return: case KeyCode.KeypadEnter: submit = !confirmHeld; confirmHeld = true; break;
+            case KeyCode.Escape:
+                if (screen == 1) showGuide = false;
+                else if (screen == 2) match.ReturnToTitle();
+                else return;
+                break;
+            default: return;
+        }
+        e.Use();
+    }
+
     bool Button(Rect rect,string text,bool primary=false)
     {
-        var before=GUI.backgroundColor;
-        GUI.backgroundColor=primary ? new Color32(64,192,154,255) : new Color32(80,104,129,255);
-        bool clicked=GUI.Button(rect,text,button);
-        GUI.backgroundColor=before;
-        return clicked;
+        int index = item++;
+        var e = Event.current;
+        bool hover = rect.Contains(e.mousePosition);
+        if (hover && !submit && (e.mousePosition != lastPointer || e.type == EventType.MouseDown))
+            selectedIndex = index;
+        bool focus = selectedIndex == index;
+        Color accent = primary ? Mint : Gold;
+        Fill(new Rect(rect.x,rect.y+3,rect.width,rect.height),new Color32(6,13,24,255));
+        Fill(rect,focus ? accent : primary ? new Color32(33,82,83,255) : Panel);
+        Fill(new Rect(rect.x,rect.y,4,rect.height),accent);
+        if (focus)
+        {
+            float offset = PresentationSettings.ReducedEffects ? 0 : 2*Mathf.Sin(5*Time.unscaledTime);
+            Label(new Rect(rect.x+10+offset,rect.y,18,rect.height),">",body,Ink);
+        }
+        Label(rect,text,button,focus ? Ink : Color.white);
+        return GUI.Button(rect,GUIContent.none,GUIStyle.none) || (focus && submit);
     }
+
 
     void OnGUI()
     {
         if(!match || !(Visible(match.startMenuPanel) || Visible(match.songMenuPanel) ||
-            Visible(match.songPromptPanel) || Visible(match.victoryPanel))) return;
+            Visible(match.songPromptPanel) || Visible(match.victoryPanel))) { confirmHeld = false; return; }
         Styles();
         float scale=Mathf.Min(Screen.width/960f,Screen.height/540f);
         var before=GUI.matrix;
@@ -113,31 +164,68 @@ public sealed class MatchMenuView : MonoBehaviour
             (Screen.height-540*scale)*.5f,0),Quaternion.identity,new Vector3(scale,scale,1));
         try
         {
-            if(Visible(match.victoryPanel) || Visible(match.songPromptPanel)) DrawResult();
-            else if(Visible(match.songMenuPanel)) DrawTracks();
+            int screen = Visible(match.victoryPanel) || Visible(match.songPromptPanel) ? 3 :
+                Visible(match.songMenuPanel) ? 2 : showGuide ? 1 : 0;
+            int count = screen == 1 ? 2 : screen == 2 ? 4 : 3;
+            if (screen == 2 && match.songLibrary != null)
+                for (int i=0; i<Mathf.Min(match.songLibrary.Count,3); i++)
+                    if (match.songLibrary[i] != null) count++;
+            BeginNavigation(screen,count);
+            if (screen == 3) DrawResult();
+            else if (screen == 2) DrawTracks();
             else DrawTitle();
         }
-        finally { GUI.matrix=before; GUI.depth=depth; }
+        finally { lastPointer=Event.current.mousePosition; GUI.matrix=before; GUI.depth=depth; }
     }
 
     void DrawTitle()
     {
-        Fill(new Rect(54,56,852,428),Ink);
-        Fill(new Rect(54,56,4,428),Gold);
-        if(showGuide) { DrawGuide(); return; }
-        Label(new Rect(84,88,760,70),"BEAT BRAWLER",title,Color.white);
-        Label(new Rect(87,164,730,42),"Rhythm combat in Echo Grove",heading,Mint);
-        Label(new Rect(87,221,620,55),"Strike on the beat, read your rival's windup, and time your guard to take no damage.",body,Color.white);
-        if(Button(new Rect(90,318,300,54),"PLAY",true)) match.OnClickStartGame();
-        if(Button(new Rect(410,318,220,54),"HOW TO PLAY")) showGuide=true;
-        if(Button(new Rect(650,318,158,54),"EXIT")) match.QuitToDesktop();
-        Label(new Rect(90,402,735,34),"A / D or arrows: move     J: strike     K: guard     Esc: pause",small,new Color32(178,199,214,255));
+        if(showGuide)
+        {
+            Fill(new Rect(54,56,852,428),Ink);
+            Fill(new Rect(54,56,4,428),Gold);
+            DrawGuide();
+            return;
+        }
+
+        // Reuse the arena and fighter textures. No extra scene actors or clocks.
+        float t = PresentationSettings.ReducedEffects ? 0 : Time.unscaledTime;
+        Fill(new Rect(0,0,960,540),Ink);
+        GUI.BeginGroup(new Rect(0,0,960,540));
+        if (arena) arena.DrawTitleForest(t);
+        GUI.EndGroup();
+        Fill(new Rect(0,0,960,540),new Color(.02f,.04f,.1f,.24f));
+        for (int i=0;i<32;i++)
+        {
+            float a = i/31f;
+            Fill(new Rect(i*16,0,16,540),new Color(.035f,.06f,.115f,1-a*a));
+        }
+        for (int i=0;i<26;i++)
+        {
+            float x = 475+(i*137)%476+5*Mathf.Sin(i+t);
+            float y = 430-Mathf.Repeat(i*73+t*(6+i%6),375);
+            Fill(new Rect(x,y,2+i%3,2+i%3),new Color(1,.75f,.36f,.55f+.35f*Mathf.Sin(i+t*2)));
+        }
+        Fill(new Rect(0,425,960,115),Ink);
+        Fill(new Rect(440,424,520,3),Gold);
+        if (hero) hero.DrawTitleFighter(570,425,5,t,false);
+        if (rival) rival.DrawTitleFighter(806,425,5,t,true);
+
+        Label(new Rect(61,47,370,32),"RHYTHM COMBAT   /   ECHO GROVE",small,Mint);
+        Label(new Rect(55,70,430,90),"BEAT",logo,Color.white);
+        Label(new Rect(55,143,460,90),"BRAWLER",logo,Gold);
+        Label(new Rect(62,225,368,54),"Read the windup. Strike on the beat. Time your guard to take no damage.",body,Color.white);
+        if(Button(new Rect(64,294,336,54),"PLAY",true)) match.OnClickStartGame();
+        if(Button(new Rect(64,361,210,45),"HOW TO PLAY")) showGuide=true;
+        if(Button(new Rect(286,361,114,45),"EXIT")) match.QuitToDesktop();
+        Label(new Rect(62,449,845,32),"A / D or arrows   Move        Space   Jump        J   Strike        K   Guard        Esc   Pause",body,Color.white);
+        Label(new Rect(62,483,845,26),"Arrow keys to select     /     Enter to confirm",small,Mint);
     }
 
     void DrawGuide()
     {
         Label(new Rect(85,73,760,46),"HOW TO PLAY",heading,Color.white);
-        GuideRow(131,"MOVE","A / D or left / right arrows. Get close enough to land a strike.");
+        GuideRow(131,"MOVE","A / D or arrows to pass your rival. Space to jump. Land before attacking or guarding.");
         GuideRow(190,"STRIKE","Tap J when the markers enter the green beat window. The strike lands on the beat.");
         GuideRow(249,"GUARD","Hold K during incoming attacks. A normal guard reduces 10 damage to 2.");
         GuideRow(308,"PERFECT BLOCK","Release K, then tap it again in the gold window just before impact to take zero damage.");

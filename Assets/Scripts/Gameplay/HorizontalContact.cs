@@ -9,16 +9,37 @@ internal static class HorizontalContact
         return current;
     }
 
-    internal static float Clamp(float proposed, float self, float selfCenterOffset, float selfHalfWidth,
-        float other, float otherCenterOffset, float otherHalfWidth)
+    // Body extent plus a small allowance for the standing stance. Never use slash width.
+    internal static float EdgePadding(float bodyRadius, float minimum, bool stagedArt) =>
+        System.Math.Max(bodyRadius, System.Math.Max(minimum, stagedArt ? 1.05f : 0f));
+
+    internal static int Facing(float delta, int previous) =>
+        System.Math.Abs(delta) <= .0001f ? previous : delta > 0 ? 1 : -1;
+}
+
+// A deterministic flight curve. Height is always relative to the take-off floor.
+internal struct JumpArc
+{
+    internal const float Duration = .62f;
+    internal const float Apex = 2.15f;
+    float elapsed;
+    internal bool Airborne { get; private set; }
+    internal bool Rising => Airborne && elapsed < Duration*.5f;
+
+    internal bool Begin()
     {
-        float selfCenter = self + selfCenterOffset;
-        float otherCenter = other + otherCenterOffset;
-        float gap = selfHalfWidth + otherHalfWidth + 0.02f;
-        float limit = otherCenter - selfCenterOffset;
-        // Preserve the fighters' order, while allowing retreat from an existing overlap.
-        if (selfCenter < otherCenter || (selfCenter == otherCenter && self <= other))
-            return System.Math.Min(proposed, System.Math.Max(self, limit - gap));
-        return System.Math.Max(proposed, System.Math.Min(self, limit + gap));
+        if (Airborne) return false;
+        elapsed = 0;
+        Airborne = true;
+        return true;
+    }
+
+    internal float Advance(float seconds)
+    {
+        if (!Airborne) return 0;
+        elapsed += System.Math.Max(0,seconds);
+        if (elapsed >= Duration) { Airborne = false; return 0; }
+        float phase = elapsed / Duration;
+        return 4*Apex*phase*(1-phase);
     }
 }

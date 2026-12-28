@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Phase 5C implementation update — 2026-12-28
+
+BB-024, BB-025, BB-014 and BB-016 have source changes and regression coverage pending Unity verification. Earlier descriptions below describe the pre-change build. BB-026 and BB-027 remain open. Verify wall retreat, jump frequency and actual guard outcomes during 5D.
+
 ## New owner-playtest scope and issue register — 2026-12-28
 
 The owner likes the visual progress but considers the game unfinished. Current governing plan: [ROADMAP.md V3.0](ROADMAP.md). The following issues and adopted feature requirements replace conflicting historical acceptance criteria where noted. Only code inspection/metadata and owner reports are recorded here; no fixes are claimed.

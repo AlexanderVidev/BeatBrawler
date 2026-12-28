@@ -18,6 +18,7 @@ public class ReactiveEnemyController : EnemyController
     [SerializeField] private float slideMinDuration = 0.06f;
     [SerializeField] private bool cancelSlideOnBlock;
 
+    private int nextJumpBeat;
     private int lastDecisionBeat = -1;
     private int strikeBeat = -1;
     private int recoveryBeat = -1;
@@ -26,8 +27,7 @@ public class ReactiveEnemyController : EnemyController
     internal bool CounterWindow => recoveryBeat >= 0;
     internal bool HasReservedBeat(int beat) => beat == strikeBeat ||
         (recoveryBeat >= 0 && beat > lastDecisionBeat && beat <= recoveryBeat);
-    internal float EffectiveEdgePadding(Camera cam) => Mathf.Max(GetHalfWidth()+boundsPaddingX,
-        cam && cam.orthographic ? Mathf.Min(VisualMargin,cam.orthographicSize*cam.aspect*.48f) : 0f);
+    internal float EffectiveEdgePadding(Camera cam) => EdgePadding(GetHalfWidth()+boundsPaddingX);
     private OpponentDifficulty Difficulty => behavior ? behavior.Difficulty : OpponentDifficulty.Standard;
     private Rigidbody2D rb2d;
     private float slideStart;
@@ -53,7 +53,7 @@ public class ReactiveEnemyController : EnemyController
         TryGetComponent(out rb2d);
         if (rb2d != null)
         {
-            rb2d.constraints = RigidbodyConstraints2D.FreezePositionY | RigidbodyConstraints2D.FreezeRotation;
+            rb2d.constraints = RigidbodyConstraints2D.FreezeRotation;
             rb2d.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
     }
@@ -61,13 +61,15 @@ public class ReactiveEnemyController : EnemyController
     protected override void ClearRoundState()
     {
         StopSlide();
+        nextJumpBeat = 0;
         lastDecisionBeat = strikeBeat = recoveryBeat = -1;
         if (behavior != null) behavior.ResetRound();
     }
 
     // Difficulty sets a predictable precision-attempt cadence. Never consult live player input.
-    void LateUpdate()
+    protected override void LateUpdate()
     {
+        base.LateUpdate();
         var clock = AudioSync.Instance;
         if (!CanCommitAction || WindingUp || CounterWindow || !clock || clock.IsPaused) return;
         int cadence = Difficulty == OpponentDifficulty.Hard ? 3 :
@@ -113,6 +115,16 @@ public class ReactiveEnemyController : EnemyController
                 strikeBeat = beatIndex + 1;
             return;
         }
+        // Occasionally jump on the approach against an established attack pattern.
+        // The prediction only includes completed beats. Jump replaces guard for this beat.
+        if (decision.Movement == MoveIntent.Approach && opponent && beatIndex >= nextJumpBeat &&
+            Difficulty != OpponentDifficulty.Easy && decision.Prediction.Attack >= .6 &&
+            !CanReachOpponent() && Mathf.Abs(opponent.position.x-MovementX) <= 3.5f && TryJump())
+        {
+            nextJumpBeat = beatIndex + 8;
+            ApplyMovement(MoveIntent.Approach,(float)energy);
+            return;
+        }
         bool cancel = decision.Action == CombatAction.Guard && cancelSlideOnBlock;
         if (cancel) StopSlide();
         else ApplyMovement(decision.Movement, (float)energy);
@@ -131,18 +143,24 @@ public class ReactiveEnemyController : EnemyController
         float selfX = MovementX;
         float dx = opponent.position.x - selfX;
         float step = intent == MoveIntent.Approach ? approachDistancePerBeat : retreatDistancePerBeat;
-        float direction = Mathf.Sign(dx);
+        float direction = Mathf.Abs(dx) <= .0001f ? (facingRight ? 1 : -1) : Mathf.Sign(dx);
         step = Mathf.Min(maxMoveDistance, step * baseMoveSpeed * Mathf.Lerp(0.85f, 2.2f, energy));
         if (intent == MoveIntent.Approach)
         {
-            float targetGap = Mathf.Max(closeGap, PreferredAttackDistance);
+            // AI voluntarily stops at fighting distance. A passing player stays free to cross.
+            float otherRadius = opponent.TryGetComponent<Fighter>(out var target) ? target.BodyRadius : 0;
+            float targetGap = Mathf.Max(BodyRadius + otherRadius + .02f, Mathf.Max(closeGap, PreferredAttackDistance));
             step = Mathf.Min(step, Mathf.Max(0f, Mathf.Abs(dx) - targetGap));
         }
         else
             direction = -direction;
 
         ComputeHorizontalBounds(out float minX, out float maxX);
-        float destination = ClampAgainstOpponent(HorizontalContact.ClampToArena(selfX,selfX + direction * step, minX, maxX));
+        float destination = HorizontalContact.ClampToArena(selfX,selfX + direction * step, minX, maxX);
+        // If trapped at the wall in the inner dead zone, step through into free space.
+        if (intent == MoveIntent.Retreat && Mathf.Abs(destination-selfX) < .05f &&
+            IsInsideAttackCenter() && !CanReachOpponent())
+            destination = HorizontalContact.ClampToArena(selfX,selfX-direction*step,minX,maxX);
         BeginBeatSlide(destination);
     }
 
@@ -194,8 +212,9 @@ public class ReactiveEnemyController : EnemyController
         if (animator != null) animator.SetBool("isWalking", true);
     }
 
-    private void FixedUpdate()
+    protected override void FixedUpdate()
     {
+        base.FixedUpdate();
         if (!canAct || slideDuration <= 0f) return;
 
         slideElapsed += Time.fixedDeltaTime;
@@ -203,7 +222,7 @@ public class ReactiveEnemyController : EnemyController
         float eased = fraction * fraction * (3f - 2f * fraction);
         ComputeHorizontalBounds(out float min, out float max);
         float proposed = Mathf.Lerp(slideStart, slideTarget, eased);
-        float x = ClampAgainstOpponent(HorizontalContact.ClampToArena(MovementX,proposed, min, max));
+        float x = HorizontalContact.ClampToArena(MovementX,proposed, min, max);
 
         if (rb2d != null) rb2d.MovePosition(new Vector2(x, rb2d.position.y));
         else transform.position = new Vector3(x, transform.position.y, transform.position.z);

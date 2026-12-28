@@ -42,6 +42,15 @@ public sealed class EchoGrove : MonoBehaviour
         return renderer;
     }
 
+    Sprite[] forest;
+
+    internal void DrawTitleForest(float time)
+    {
+        if (forest == null || Event.current.type != EventType.Repaint) return;
+        for (int i=0;i<forest.Length;i++)
+            GUI.DrawTexture(new Rect(-32+4*i*Mathf.Sin(time*.22f),-90,1024,720),forest[i].texture);
+    }
+
     public void Build(Camera cam)
     {
         if (!cam || !cam.orthographic) return;
@@ -58,6 +67,7 @@ public sealed class EchoGrove : MonoBehaviour
             var obj = GameObject.Find(legacy);
             if (obj) obj.SetActive(false);
         }
+        forest = layers;
         float width = 2*cam.orthographicSize*cam.aspect;
         float scale = Mathf.Max(width/512,2*cam.orthographicSize/360)*26;
         for (int i=0;i<5;i++)

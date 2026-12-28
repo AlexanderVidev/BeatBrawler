@@ -12,7 +12,7 @@ public sealed class CombatView : MonoBehaviour
     string cue;
     bool blocked, preciseBlocked, down, wasGuarding, wasPreparing;
     float guardAt = -10, guardExitAt = -10;
-    internal enum CombatPose { Idle, Move, Windup, Strike, GuardEnter, GuardHold, GuardImpact, PerfectImpact, GuardRelease, Hit, Knockout }
+    internal enum CombatPose { Idle, Move, Rise, Fall, Land, Windup, Strike, GuardEnter, GuardHold, GuardImpact, PerfectImpact, GuardRelease, Hit, Knockout }
     internal CombatPose Pose { get; private set; }
     internal string ActiveCue => Time.time < cueUntil ? cue : null;
     GUIStyle label;
@@ -40,6 +40,18 @@ public sealed class CombatView : MonoBehaviour
         previousX = transform.position.x;
     }
 
+    internal void DrawTitleFighter(float x,float floor,float scale,float time,bool mirror)
+    {
+        if (idle == null || Event.current.type != EventType.Repaint) return;
+        Sprite frame = idle[(int)(time*8)%idle.Length];
+        Rect cell = frame.rect;
+        float width = frame.texture.width;
+        var uv = new Rect((mirror ? cell.xMax : cell.xMin)/width,0,
+            (mirror ? -1 : 1)*cell.width/width,1);
+        GUI.DrawTextureWithTexCoords(new Rect(x-cell.width*scale*.5f,
+            floor-(cell.height-frame.pivot.y)*scale,cell.width*scale,cell.height*scale),frame.texture,uv);
+    }
+
     void DrawFrame(bool preparing)
     {
         bool walking = Mathf.Abs(transform.position.x-previousX) > .0001f;
@@ -62,6 +74,12 @@ public sealed class CombatView : MonoBehaviour
             art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
         }
         else if (sinceHit < .16f && !blocked) { Pose = CombatPose.Hit; art.sprite = hit[Mathf.Min(hit.Length-1,(int)(sinceHit*18))]; }
+        else if (fighter.Airborne)
+        {
+            Pose = fighter.Rising ? CombatPose.Rise : CombatPose.Fall;
+            // The staged packs currently contain run frames but no separate jump sheets.
+            art.sprite = run[fighter.Rising ? run.Length/4 : 3*run.Length/4];
+        }
         else if (fighter.GuardActive)
         {
             bool entering = Time.time-guardAt < .07f;
@@ -81,6 +99,11 @@ public sealed class CombatView : MonoBehaviour
             Pose = CombatPose.Strike;
             int contact = fighter.team == Team.Player ? 4 : 2;
             art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
+        }
+        else if (fighter.Landing)
+        {
+            Pose = CombatPose.Land;
+            art.sprite = hit[0];
         }
         else if (Time.time-guardExitAt < .09f)
         {
@@ -193,9 +216,10 @@ public sealed class CombatView : MonoBehaviour
             bool guarding = Pose == CombatPose.GuardEnter || Pose == CombatPose.GuardHold ||
                             Pose == CombatPose.GuardImpact || Pose == CombatPose.PerfectImpact || Pose == CombatPose.GuardRelease;
             float deflect = Pose == CombatPose.PerfectImpact ? 3*Mathf.Sin(reaction*Mathf.PI) : 0;
+            float tilt = Pose == CombatPose.Rise ? -8 : Pose == CombatPose.Fall ? 6 : 0;
             float brace = Pose == CombatPose.PerfectImpact ? kick*.5f-.025f*guardBlend : -kick-.045f*guardBlend;
             art.transform.localPosition = home + new Vector3(side*(guarding ? brace : lean-kick),0,0);
-            art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(kick*50-(guarding ? 5*guardBlend+deflect : 0)));
+            art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(tilt+kick*50-(guarding ? 5*guardBlend+deflect : 0)));
         }
         if (down) { wasGuarding = false; return; }
         float age = Time.time-strikeAt;

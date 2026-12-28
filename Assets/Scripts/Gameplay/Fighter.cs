@@ -31,7 +31,7 @@ public abstract class Fighter : MonoBehaviour
     protected bool HasPrecisePress(int beat) => preciseBeat == beat;
     protected bool canAct = true;
     public bool CanAct => canAct;
-    internal bool CanCommitAction => canAct && !isBlocking;
+    internal bool CanCommitAction => canAct && !isBlocking && !Airborne;
     internal virtual float MovementX => transform.position.x;
     protected bool facingRight = true;
     protected Animator animator; // <-- ADDED
@@ -43,8 +43,54 @@ public abstract class Fighter : MonoBehaviour
     private Vector3 startPosition;
     protected CombatView view;
     internal bool GuardActive => isBlocking;
-    // The full replacement attack silhouettes extend beyond the body colliders.
-    internal float VisualMargin => view && view.HasReplacementArt ? 4f : 0f;
+    JumpArc flight;
+    float floorY, landingUntil, jumpReadyAt;
+    AttackHitbox activeStrike;
+    internal bool Airborne => flight.Airborne;
+    internal bool Rising => flight.Rising;
+    internal bool Landing => !Airborne && Time.time < landingUntil;
+    internal bool SwingActive => activeStrike && activeStrike.gameObject.activeSelf;
+    internal float BodyRadius => bodyCollider ? bodyCollider.bounds.extents.x +
+        Mathf.Abs(transform.TransformVector(bodyCollider.offset).x) : 0f;
+    protected float EdgePadding(float minimum) =>
+        HorizontalContact.EdgePadding(BodyRadius,minimum,view && view.HasReplacementArt);
+
+    internal bool TryJump()
+    {
+        if (!CanCommitAction || SwingActive || Landing || Time.time < jumpReadyAt || Time.timeScale <= 0 ||
+            (AudioSync.Instance && AudioSync.Instance.IsPaused) ||
+            (this is ReactiveEnemyController ai && (ai.WindingUp || ai.CounterWindow))) return false;
+        if (!flight.Begin()) return false;
+        floorY = transform.position.y;
+        ClearPrecision();
+        if (this is PlayerController player) player.ClearBufferedInput();
+        return true;
+    }
+
+    protected virtual void FixedUpdate()
+    {
+        if (!canAct || !Airborne || Time.timeScale <= 0) return;
+        SetElevation(floorY + flight.Advance(Time.fixedDeltaTime));
+        if (!Airborne) landingUntil = Time.time + .08f;
+    }
+
+    void SetElevation(float y)
+    {
+        if (TryGetComponent<Rigidbody2D>(out var body))
+            body.position = new Vector2(body.position.x,y);
+        else
+        {
+            Vector3 position = transform.position;
+            position.y = y;
+            transform.position = position;
+        }
+    }
+
+    protected virtual void LateUpdate()
+    {
+        if (canAct) AutoFaceToOpponent();
+    }
+
     internal void ShowMiss() { if (canAct && view) view.Miss(); }
 
     protected virtual void Awake()
@@ -91,7 +137,18 @@ public abstract class Fighter : MonoBehaviour
     public void SetCanAct(bool state)
     {
         canAct = state;
-        if (state) return;
+        if (state)
+        {
+            // Only the two body colliders pass through. Attack triggers remain independent.
+            if (bodyCollider && opponent && opponent.TryGetComponent<Collider2D>(out var otherBody))
+                Physics2D.IgnoreCollision(bodyCollider,otherBody,true);
+            return;
+        }
+        if (Airborne) SetElevation(floorY);
+        flight = default;
+        landingUntil = 0;
+        activeStrike = null;
+        jumpReadyAt = 0;
         perfectGuard = false;
         ClearPrecision();
         StopAllCoroutines();
@@ -157,7 +214,7 @@ public abstract class Fighter : MonoBehaviour
     {
         if (dx == 0) return;
         bool wantRight = dx > 0;
-        if (facingRight != wantRight)
+        if (facingRight != wantRight || (spriteRoot && Mathf.Sign(spriteRoot.localScale.x) != Mathf.Sign(dx)))
         {
             facingRight = wantRight;
             if (spriteRoot != null)
@@ -176,36 +233,12 @@ public abstract class Fighter : MonoBehaviour
         }
     }
 
-    protected float ClampAgainstOpponent(float proposedX)
-    {
-        if (opponent == null || bodyCollider == null) return proposedX;
-        var other = opponent.GetComponent<Collider2D>();
-        if (other == null) return proposedX;
-        // A Transform can move many times before Physics2D publishes new world bounds.
-        // Body offsets are local geometry for the symmetric collider shapes used by the fighters.
-        if (!HasSymmetricBody(bodyCollider) || !HasSymmetricBody(other))
-            Physics2D.SyncTransforms();
-
-        var otherFighter = opponent.GetComponent<Fighter>();
-        float otherX = otherFighter != null ? otherFighter.MovementX : opponent.position.x;
-        return HorizontalContact.Clamp(proposedX, MovementX,
-            BodyCenterOffset(bodyCollider), bodyCollider.bounds.extents.x,
-            otherX, BodyCenterOffset(other), other.bounds.extents.x);
-    }
-
-    private static bool HasSymmetricBody(Collider2D body) =>
-        body is BoxCollider2D || body is CircleCollider2D || body is CapsuleCollider2D;
-
-    private static float BodyCenterOffset(Collider2D body) => HasSymmetricBody(body)
-        ? body.transform.TransformVector(body.offset).x
-        : body.bounds.center.x - body.transform.position.x;
-
     protected void AutoFaceToOpponent()
     {
-        if (!autoFaceOpponent || opponent == null) return;
+        if (SwingActive || !autoFaceOpponent || opponent == null) return;
         var other = opponent.GetComponent<Fighter>();
         float dx = (other != null ? other.MovementX : opponent.position.x) - MovementX;
-        if (Mathf.Abs(dx) > 0.0001f) Face(dx);
+        Face(HorizontalContact.Facing(dx,facingRight ? 1 : -1));
     }
 
     protected AttackHitbox SpawnHitbox(int damage, float lifetime, Vector2 size, Vector2 localOffset)
@@ -214,6 +247,8 @@ public abstract class Fighter : MonoBehaviour
         CombatAudio.Emit(CombatCue.Swing);
         var go = new GameObject("Hitbox");
         var hb = go.AddComponent<AttackHitbox>();
+        activeStrike = hb;
+        jumpReadyAt = Time.time + Mathf.Max(lifetime,.27f);
         hb.Initialize(this, damage, lifetime, size, localOffset);
         return hb;
     }

@@ -1,5 +1,15 @@
 # Verification matrix
 
+## Phase 5C verification — 2026-12-28
+
+Offline Linux runs used Roslyn 4.8 and .NET 8.0.15. Compiled the tool sources with their linked gameplay files and ran dotnet CombatCadence.dll and dotnet Timing.dll Assets/Songs/Phase3/*.json. Cadence passed 30 seeds × 2,000 beats per difficulty plus bounds, tie facing and jump checks at five tick rates. The 60 fps scheduler simulation dispatched 210/210 beats across three maps with no skips or duplicates. An additional compatibility compile used Unity 2021.3 reference assemblies, substitutions for newer APIs and stand-ins for UI, popup and parallax dependencies. It passed with three serialized-field warnings. This does not verify Unity 6 compilation, rendering or physics.
+
+Pending in the Windows asset-complete copy with 6000.7.1f1:
+
+1. Run the complete EditMode and PlayMode suites including MatchTests and ReactiveContactTests. Refresh the supplemental fixture from evidence/Phase5BMainSceneChecks.cs.txt. Run Main checks at 1280×720 and 1920×1080. Optional capture directory is ../work/phase5c-captures relative to project root.
+2. Check title art, hover, arrows, Enter, Back, guide, difficulty and every track, pause settings, resume, results and replay. Check reduced effects. Inspect both standing silhouettes at both edges. Slash tips can extend past the camera. Preserve the neutral 0.035-unit tolerance.
+3. Walk and jump through both ways near center and edges on all tempos. Check guard and attack orientation, active swings, no duplicate damage, height misses, real contact on descent, camera changes, landing, pause, KO and rematch. Confirm both characters stay on the ground plane when idle. Record findings before closing 5C.
+
 ## Phase 5B guard and 720p regression — 2026-12-28
 
 Unity 6000.7.1f1 on asset-complete isolated Windows project via TestRunnerApi.

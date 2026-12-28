@@ -297,7 +297,8 @@ public class MatchTests
         StartSong(CreateSilentTrack("Movement", 8, 3f));
         for (int step = 0; step < 50; step++) player.MoveHorizontally(-1f, 0.02f);
         Assert.That(player.transform.position.x, Is.EqualTo(player.minX));
-        for (int step = 0; step < 50; step++) player.MoveHorizontally(1f, 0.02f);
+        // Stop in range by input, since bodies no longer stop one another.
+        player.MoveHorizontally(1f, 1.325f/player.moveSpeed);
         AssertFacingAndSpacing(1f);
         yield return AttackAndExpectDamage();
 
@@ -307,8 +308,106 @@ public class MatchTests
         Physics2D.SyncTransforms();
         for (int step = 0; step < 50; step++) player.MoveHorizontally(1f, 0.02f);
         Assert.That(player.transform.position.x, Is.EqualTo(player.maxX));
-        for (int step = 0; step < 50; step++) player.MoveHorizontally(-1f, 0.02f);
+        // Stop in range by input, since bodies no longer stop one another.
+        player.MoveHorizontally(-1f, 1.325f/player.moveSpeed);
         AssertFacingAndSpacing(-1f);
+        yield return AttackAndExpectDamage();
+    }
+
+    [TestCase(0,-1,3,2)]
+    [TestCase(2,1,3,0)]
+    [TestCase(0,1,2,1)]
+    public void MenuNavigationWraps(int index,int direction,int count,int expected)
+    {
+        Assert.AreEqual(expected,MatchMenuView.WrapSelection(index,direction,count));
+    }
+
+    [UnityTest]
+    public IEnumerator WalkThroughBothDirectionsAndStrikeWithoutPushing()
+    {
+        StartSong(CreateSilentTrack("Crossover",8,4f));
+        player.ReadInput = () => (0,false,false);
+        player.JumpPressed = () => false;
+        enemy.transform.position = Vector3.zero;
+        Physics2D.SyncTransforms();
+        foreach (int sign in new[] { 1,-1 })
+        {
+            player.transform.position = Vector3.left * sign;
+            player.MoveHorizontally(sign,1/player.moveSpeed);
+            Assert.AreEqual(0,player.transform.position.x,.001f);
+            player.MoveHorizontally(sign,1/player.moveSpeed);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(sign,player.transform.position.x,.001f);
+            Assert.AreEqual(0,enemy.transform.position.x,.001f);
+            AssertFacingAndSpacing(-sign);
+            Assert.AreEqual(sign,Mathf.Sign(enemy.spriteRoot.localScale.x));
+            Assert.AreEqual(sign,Mathf.Sign(enemy.attackOrigin.localPosition.x));
+        }
+        yield return AttackAndExpectDamage();
+        Assert.IsTrue(player.SwingActive);
+        player.MoveHorizontally(1,2/player.moveSpeed);
+        Assert.AreEqual(1,Mathf.Sign(player.attackOrigin.localPosition.x));
+        Assert.IsFalse(player.TryJump());
+        yield return new WaitForSeconds(.2f);
+        AssertFacingAndSpacing(-1);
+        Assert.AreEqual(90,enemy.health.currentHealth);
+    }
+
+    [UnityTest]
+    public IEnumerator JumpCrossesPausesLandsAndResetsBothFighters()
+    {
+        StartSong(CreateSilentTrack("Jump",8,4f));
+        player.ReadInput = () => (0,false,false);
+        bool pressed = true;
+        player.JumpPressed = () => { bool value = pressed; pressed = false; return value; };
+        player.BufferCombatInput(true,false,0);
+        yield return null;
+        yield return new WaitForFixedUpdate();
+        Assert.IsTrue(player.Airborne && player.Rising);
+        Assert.AreEqual(CombatAction.Idle,player.QueuedAction);
+        Assert.IsFalse(player.TryJump());
+        player.BufferCombatInput(false,true,0);
+        Assert.AreEqual(CombatAction.Idle,player.QueuedAction);
+        player.MoveHorizontally(1,2.35f/player.moveSpeed);
+        AssertFacingAndSpacing(-1);
+        match.PauseFight();
+        float y = player.transform.position.y;
+        Assert.Greater(y,0);
+        yield return new WaitForSecondsRealtime(.1f);
+        Assert.AreEqual(y,player.transform.position.y);
+        match.ResumeFight();
+        yield return new WaitForSeconds(.75f);
+        Assert.IsFalse(player.Airborne);
+        Assert.AreEqual(0,player.transform.position.y,.001f);
+        Assert.IsTrue(enemy.TryJump());
+        yield return new WaitForFixedUpdate();
+        Assert.Greater(enemy.transform.position.y,0);
+        match.ResetFight();
+        Assert.IsFalse(player.Airborne || enemy.Airborne);
+        Assert.AreEqual(0,enemy.transform.position.y,.001f);
+        Assert.IsTrue(player.TryJump());
+        yield return new WaitForFixedUpdate();
+        player.ReceiveHit(1000);
+        Assert.IsFalse(player.Airborne);
+        Assert.AreEqual(0,player.transform.position.y,.001f);
+    }
+
+    [UnityTest]
+    public IEnumerator GroundStrikeMissesAtApexAndHitsAfterLanding()
+    {
+        StartSong(CreateSilentTrack("Height",8,4f));
+        player.ReadInput = () => (0,false,false);
+        player.JumpPressed = () => false;
+        Assert.IsTrue(enemy.TryJump());
+        yield return new WaitForSeconds(.26f);
+        Assert.Greater(enemy.transform.position.y,1f);
+        player.BufferCombatInput(true,false);
+        player.OnBeat();
+        Assert.IsTrue(player.SwingActive);
+        yield return new WaitForSeconds(.48f);
+        Assert.IsFalse(enemy.Airborne);
+        Assert.AreEqual(enemy.health.maxHealth,enemy.health.currentHealth);
         yield return AttackAndExpectDamage();
     }
 

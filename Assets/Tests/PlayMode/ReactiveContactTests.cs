@@ -215,6 +215,30 @@ public class ReactiveContactTests
         Assert.IsFalse(enemy.HasReservedBeat(0) || enemy.WindingUp);
     }
 
+    [UnityTest]
+    public IEnumerator RivalJumpUsesCompletedPredictionAndDoesNotAlsoGuard()
+    {
+        arena = new GameObject("Rival jump fixture");
+        var enemy = CreateFighter<ReactiveEnemyController>("Enemy",0);
+        var player = CreateFighter<PlayerController>("Player",3);
+        enemy.attackOrigin = enemy.transform;
+        enemy.opponent = player.transform;
+        yield return null;
+        var approach = new OpponentDecision(CombatAction.Guard,OpponentState.Defensive,
+            MoveIntent.Approach,0,new ActionPrediction(.8,.1),"observed aggression");
+        enemy.OnAIDecision(1,approach,.5);
+        Assert.IsTrue(enemy.Airborne);
+        Assert.IsFalse(enemy.GuardActive || enemy.CanCommitAction);
+        yield return new WaitForSeconds(.12f);
+        Assert.Greater(enemy.transform.position.y,0);
+        yield return new WaitForSeconds(.7f);
+        Assert.AreEqual(0,enemy.transform.position.y,.001f);
+        Assert.IsFalse(enemy.Airborne);
+        enemy.OnAIDecision(3,approach,.5);
+        Assert.IsTrue(enemy.GuardActive);
+        Assert.IsFalse(enemy.Airborne);
+    }
+
     [Test]
     public void PolicyAttackRatesIncreaseWithDifficulty()
     {

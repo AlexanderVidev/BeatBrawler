@@ -1,6 +1,6 @@
 # Beat Brawler — consolidated product roadmap V3.0
 
-**Updated:** 2026-12-28 · **Current:** Phase 5C.1; planning checkpoint only.  
+**Updated:** 2026-12-28 · **Current:** Phase 5C.1–4 source ready for Windows Unity verification.
 **Source baseline:** `f93e391` (guard presentation and 720p verification).  
 This is the current, complete roadmap for the original Unity/C# rhythm fighter. It supersedes conflicting scope and sequencing in the historical V2.0 plan and V3.1 schedule; the V3.1 engineering workflow, test discipline, authorship and release-permission constraints stay in force.
 
@@ -9,7 +9,7 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 - Phases 1–3 established a playable project, combat/match lifecycle and verified shared DSP beat scheduler/music analysis. Phase 4 implemented bounded statistical adaptive AI and seeded policy comparisons. Phase 5A selected cleared pixel art; Phase 5B integrated Echo Grove, fighters/animations, health and beat HUD, title/track/difficulty/guide/pause/result menus, normal and perfect guards, original combat sounds, settings and visual feedback.
 - The previous checkpoint passed 1 Edit Mode + 29 Play Mode tests before final presentation-only corrections; all 7 Main checks passed after corrections. All three track sweeps passed. The baseline is functionally verified, not final-quality gameplay acceptance.
 - Owner reports a premature invisible wall, fighters unable to pass, repetitive attacks, unreliable enemy blocking and an attack-range/edge exploit, short songs, a desire for a more polished title/HUD, less debug-like text, jumping and possible charged attacks, multiple maps and character choice. The exact combat exploit and subjective AI quality are not yet reproduced.
-- Code confirms a prior deliberately conservative **4-world-unit art inset** for both replacement fighters (capped by viewport), plus a shared opponent-body clamp that intentionally prevents pass-through. Both decisions are reopened by the owner. Preserve neutral stability, hit resolution, grounding and the beat clock while changing the traversal requirement.
+- The pre-5C build used a deliberately conservative **4-world-unit art inset** for both replacement fighters (capped by viewport), plus a shared opponent-body clamp that intentionally prevents pass-through. Both decisions are reopened by the owner. Preserve neutral stability, hit resolution, grounding and the beat clock while changing the traversal requirement.
 - Current metadata: Slate Circuit, Copper Current and Static Relay are each **36.0 seconds**. Keep these useful short regression/practice tracks even if longer playable tracks replace or supplement them.
 - Current AI uses a bounded 32-observation history of committed public player actions with smoothed action frequencies and first-order transitions, music energy/section context, seeded probabilities, range and difficulty rules. It adapts within a round; no neural-learning, persistent training or proven human-play superiority claim. Measure actual execution and player experience, not just sampled policy decisions.
 
@@ -23,7 +23,7 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 | 4 — Adaptive AI & benchmarks | Implemented and tested; real fight-quality work moves to 5D | Causal statistical prediction, policy comparisons, difficulty | Codex medium/high for algorithm review |
 | 5A — Art direction | Complete | Verified art direction, asset candidates and license records | ChatGPT medium / Codex medium |
 | 5B — Visual integration | Implemented, automated baseline passed; final acceptance carried forward | Playable Echo Grove slice, controls, combat poses, HUD, menus, sounds | Codex medium |
-| 5C — Menu, movement, crossover & jump | **Next** | Better title, screen-edge travel, opponent-facing crossover and jumping | Codex medium/high for physics |
+| 5C — Menu, movement, crossover & jump | Pending Unity acceptance | Better title, screen-edge travel, opponent-facing crossover and jumping | Codex medium/high for physics |
 | 5D — Combat feel & adaptive AI 2.0 | Planned, high priority | Fair range, readable defense, responsive combat, genuinely adaptive opponent; charge trial | Codex medium/high for AI |
 | 5E — Music, arenas & fighter choice | Planned, gated expansion | Longer cleared tracks, small map selection and selectable fighters | Codex medium / ChatGPT creative |
 | 5F — Final presentation & integration | Planned | Premium cohesive UI, clean HUD, effects, training and real whole-game playtest | Codex medium / ChatGPT review |
@@ -93,4 +93,4 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charge mechanic is an experiment; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** 5C.1 home-menu upgrade, then 5C.2/5C.3 traversal and crossover; do not continue blindly into release QA until the expanded core and Phase 5D AI acceptance pass.
+**Immediate task:** Verify 5C on Windows using TEST_MATRIX.md, then reproduce the reported range and guard problems in 5D.1.

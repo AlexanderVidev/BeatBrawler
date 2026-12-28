@@ -29,8 +29,8 @@ public class PlayerController : Fighter
 
     private Camera cam;
     internal CombatAction QueuedAction => bufferedBeatIndex.HasValue ? bufferedAction : CombatAction.Idle;
-    internal float EffectiveClampPadding => Mathf.Max(clampPadding,
-        cam && cam.orthographic ? Mathf.Min(VisualMargin,cam.orthographicSize*cam.aspect*.48f) : 0f);
+    internal float EffectiveClampPadding => EdgePadding(clampPadding);
+    internal System.Func<bool> JumpPressed { get; set; } = () => Input.GetKeyDown(KeyCode.Space);
 
     protected override void Awake()
     {
@@ -76,6 +76,9 @@ public class PlayerController : Fighter
 
         var (horizontal, attack, guard) = ReadInput();
         MoveHorizontally(horizontal, Time.deltaTime);
+        // Jump wins simultaneous input. Attacks and guards require a grounded fighter.
+        if (JumpPressed() && TryJump()) return;
+        if (Airborne) return;
         if (guard && GuardPressed()) SampleGuardPress(audio);
         if ((attack || guard) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
             BufferCombatInput(attack, guard, beatIndex);
@@ -102,7 +105,7 @@ public class PlayerController : Fighter
             right = cam.transform.position.x + halfW - EffectiveClampPadding;
         }
         float currentX = transform.position.x;
-        float nextX = ClampAgainstOpponent(HorizontalContact.ClampToArena(currentX, currentX + dx, left, right));
+        float nextX = HorizontalContact.ClampToArena(currentX, currentX + dx, left, right);
         dx = nextX - currentX;
         if (dx != 0f) transform.Translate(Vector3.right * dx, Space.World);
 
@@ -111,7 +114,7 @@ public class PlayerController : Fighter
 
     internal void BufferCombatInput(bool attackPressed, bool blockPressed, int? beatIndex = null)
     {
-        if (!canAct || (!attackPressed && !blockPressed)) return;
+        if (!canAct || Airborne || (!attackPressed && !blockPressed)) return;
         // Latest input wins; block wins if both are pressed in the same frame.
         if (!blockPressed) ClearPrecision();
         bufferedAction = blockPressed ? CombatAction.Guard : CombatAction.Attack;

@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Phase 5C source checkpoint — 2026-12-28
+
+5C.1–4 implemented for editor review. Title uses existing Echo Grove and fighter art. Both fighters can cross and turn, with facing held through active hitboxes. The standing allowance starts at 1.05 units for staged art, subject to body size and camera checks. Space jumps for 0.62 s to a 2.15-unit apex. Combat input requires ground contact. The rival can jump on approach on Standard or Hard against frequent attacks, at most once every eight beats. Jump poses reuse existing frames.
+
+Offline checks passed as recorded in TEST_MATRIX. Next run the asset-complete Windows Unity 6000.7.1f1 suite and playtest both resolutions. Keep 5B.4 human checks open. Then begin 5D.1 range and defense reproduction. No claim that enemy repetition or spacing is solved.
+
 ## Owner expanded roadmap — 2026-12-28
 
 The complete current plan is now [ROADMAP.md (V3.0)](ROADMAP.md). Baseline remains `f93e391`; no new implementation in this planning checkpoint. Owner likes the current menu features and improvement, requests stronger home-menu identity, actual full screen-edge travel, body pass-through and mutual automatic facing, jumping, better combat/AI defense/range behavior, longer songs, cleaner fight overlay/health presentation, possible charged attack, multiple maps and character choice. Existing code confirms the conservative 4-unit visual inset and no-crossing body clamp; these are now deliberate requirements changes. Track metadata confirms all three are 36.0 s. Attack spam, unreliable blocking and edge-of-reach exploit are owner reports awaiting reproduction; no cause or fix claimed.

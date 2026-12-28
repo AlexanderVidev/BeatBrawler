@@ -18,6 +18,34 @@ public class BehaviorController : MonoBehaviour
     }
 
     private EnemyController fighter;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal static bool TraceEnabled { get; private set; }
+    private string lastDecision;
+    private static string lastContact;
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.F8)) TraceEnabled = !TraceEnabled;
+    }
+
+    private void OnGUI()
+    {
+        if (!TraceEnabled || !fighter || !fighter.CanAct) return;
+        int depth = GUI.depth;
+        GUI.depth = -100;
+        GUI.Box(new Rect(8,Screen.height-78,Screen.width-16,74),
+            "F8   " + lastDecision + "\n" + lastContact);
+        GUI.depth = depth;
+    }
+
+    internal static void TraceStrike(Fighter source, Fighter target, Bounds volume, string phase)
+    {
+        if (!TraceEnabled || !source || !target || !target.TryGetComponent<Collider2D>(out var body)) return;
+        lastContact = $"{source.team} {phase}  gap {Mathf.Abs(source.MovementX-target.MovementX):F2}  " +
+            $"facing {source.FacingSign}  guard {target.GuardActive}  perfect {target.PerfectActive}";
+        Debug.Log($"COMBAT t={Time.time:F3} beat={AudioSync.Instance?.CurrentBeatIndex} {lastContact} " +
+            $"origin={source.attackOrigin.position} active={volume} target={body.bounds}",source);
+    }
+#endif
     private SongData song;
     private SongBeatContext context;
     private OpponentPolicy policy;
@@ -31,6 +59,9 @@ public class BehaviorController : MonoBehaviour
 
     public void ResetRound()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        lastDecision = lastContact = "";
+#endif
         song = null;
         context = null;
         policy = new OpponentPolicy(mode, difficulty, seed);
@@ -67,9 +98,23 @@ public class BehaviorController : MonoBehaviour
                 $"prediction attack/guard/idle {decision.Prediction.Attack:F2}/{decision.Prediction.Guard:F2}/" +
                 $"{decision.Prediction.Idle:F2}, {decision.Reason}", this);
         }
-        double movementEnergy = mode == OpponentMode.MusicOnly || mode == OpponentMode.Adaptive ? energy : 0.5;
+        double movementEnergy = mode == OpponentMode.MusicOnly || mode == OpponentMode.Adaptive || mode == OpponentMode.BaselineAdaptive ? energy : 0.5;
         OnDecision?.Invoke(beat, decision, movementEnergy);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (TraceEnabled && fighter is ReactiveEnemyController rival)
+        {
+            string actual = rival.SwingActive ? "strike" : rival.WindingUp ? "windup" :
+                rival.GuardActive ? "guard" : rival.Airborne ? "jump" : !available ? "reserved" : "idle";
+            lastDecision = $"Beat {beat}   {decision.Action}/{decision.Movement}   {decision.Reason}   " +
+                $"reach {inRange}   actual {actual}   recovery {rival.CounterWindow}";
+            Debug.Log("COMBAT "+lastDecision,this);
+        }
+#endif
     }
+
+    internal bool ExpectPressure(int beat) => policy != null && policy.ExpectPressure(beat);
+    internal void RecordBlock() => policy?.RecordBlock();
+    internal void RecordStrike(bool connected) => policy?.RecordStrike(connected);
 
     private void HandleBeat()
     {

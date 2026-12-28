@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Phase 5D combat checkpoint — 2026-12-28
+
+Owner requested a combined Windows pass at the end. Carry 5B.4 human acceptance, all 5C and 5D checks together. Implementation can continue before that pass. No Unity verification or phase closure claimed.
+
+5D.1–3 source changes cover close contact, grounded impact, pressure and whiff responses, attack cadence, recent observations and F8 diagnostics. 5D.4 charge stays offline. 5D.5 first comparison is in TEST_MATRIX.md. Next balance priority is repeated J and edge baiting. The proxy still heavily favors players who attack on every beat. Verify live outcomes before committing to changes in attack availability or damage. Repeat on longer music after 5E.
+
 ## Phase 5C source checkpoint — 2026-12-28
 
 5C.1–4 implemented for editor review. Title uses existing Echo Grove and fighter art. Both fighters can cross and turn, with facing held through active hitboxes. The standing allowance starts at 1.05 units for staged art, subject to body size and camera checks. Space jumps for 0.62 s to a 2.15-unit apex. Combat input requires ground contact. The rival can jump on approach on Standard or Hard against frequent attacks, at most once every eight beats. Jump poses reuse existing frames.

@@ -44,7 +44,8 @@ public abstract class Fighter : MonoBehaviour
     protected CombatView view;
     internal bool GuardActive => isBlocking;
     JumpArc flight;
-    float floorY, landingUntil, jumpReadyAt;
+    float floorY, landingUntil, jumpReadyAt, reactionUntil;
+    internal bool HitReaction => Time.time < reactionUntil;
     AttackHitbox activeStrike;
     internal bool Airborne => flight.Airborne;
     internal bool Rising => flight.Rising;
@@ -57,7 +58,7 @@ public abstract class Fighter : MonoBehaviour
 
     internal bool TryJump()
     {
-        if (!CanCommitAction || SwingActive || Landing || Time.time < jumpReadyAt || Time.timeScale <= 0 ||
+        if (!CanCommitAction || HitReaction || SwingActive || Landing || Time.time < jumpReadyAt || Time.timeScale <= 0 ||
             (AudioSync.Instance && AudioSync.Instance.IsPaused) ||
             (this is ReactiveEnemyController ai && (ai.WindingUp || ai.CounterWindow))) return false;
         if (!flight.Begin()) return false;
@@ -148,7 +149,7 @@ public abstract class Fighter : MonoBehaviour
         flight = default;
         landingUntil = 0;
         activeStrike = null;
-        jumpReadyAt = 0;
+        jumpReadyAt = reactionUntil = 0;
         perfectGuard = false;
         ClearPrecision();
         StopAllCoroutines();
@@ -176,6 +177,8 @@ public abstract class Fighter : MonoBehaviour
         if (health == null || !canAct) return;
         int final = isBlocking && perfectGuard ? 0 : isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
         int removed = Mathf.Min(final, health.currentHealth);
+        // Grounded stagger affects footwork only. Never erase a beat or trade.
+        if (!isBlocking && removed > 0 && !Airborne) reactionUntil = Time.time + .09f;
         if (view) view.Impact(isBlocking, removed, isBlocking && perfectGuard);
         CombatAudio.Emit(isBlocking && perfectGuard ? CombatCue.PerfectBlock :
             isBlocking ? CombatCue.Block : CombatCue.Hit);
@@ -241,6 +244,17 @@ public abstract class Fighter : MonoBehaviour
         Face(HorizontalContact.Facing(dx,facingRight ? 1 : -1));
     }
 
+    internal void ShapeStrike(ref Vector2 size, ref Vector2 offset)
+    {
+        if (!attackOrigin || attackOrigin.parent != transform) return;
+        float extension = HorizontalContact.InnerExtension(attackOrigin.localPosition.x,offset.x,size.x);
+        offset.x -= Mathf.Sign(offset.x)*extension*.5f;
+        size.x += extension;
+    }
+
+    internal int FacingSign => facingRight ? 1 : -1;
+    internal bool PerfectActive => isBlocking && perfectGuard;
+
     protected AttackHitbox SpawnHitbox(int damage, float lifetime, Vector2 size, Vector2 localOffset)
     {
         if (view) view.Strike();
@@ -249,6 +263,7 @@ public abstract class Fighter : MonoBehaviour
         var hb = go.AddComponent<AttackHitbox>();
         activeStrike = hb;
         jumpReadyAt = Time.time + Mathf.Max(lifetime,.27f);
+        ShapeStrike(ref size, ref localOffset);
         hb.Initialize(this, damage, lifetime, size, localOffset);
         return hb;
     }

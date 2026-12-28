@@ -58,3 +58,162 @@ foreach (int sign in new[] { -1,1 })
         throw new Exception("Traversal or crossover");
 }
 Console.WriteLine("PASS: mirrored traversal, facing tie, jump at five tick rates, pause and landing");
+
+// Reproduce Main's old inner blind spot and the defensive retreat from reach.
+var probe = new OpponentPolicy(OpponentMode.Adaptive,OpponentDifficulty.Standard,42);
+int retreats=0;
+for(int b=0;b<32;b++){
+    var d=probe.Decide(b,.5,0,true,true);
+    if(d.Movement==MoveIntent.Retreat) retreats++;
+    probe.Observe(b,CombatAction.Attack);
+}
+Console.WriteLine($"Main old interval against unit bodies: ({.6+.8-.6-.5:F2}, {.6+.8+.6+.5:F2}), defensive retreats {retreats}/32");
+if(retreats!=0) throw new Exception("Unnecessary retreat within reach");
+
+float extra=HorizontalContact.InnerExtension(.6f,.8f,1.2f);
+foreach(int sign in new[]{1,-1}){
+    float center=sign*(1.4f-extra/2);
+    float reach=(1.2f+extra)/2+.5f;
+    for(int i=0;i<=260;i++){
+        float gap=i*.01f;
+        if(i==250)continue; // touching boundaries are physics-engine dependent
+        if((Math.Abs(sign*gap-center)<reach)!=(i<250))throw new Exception("Main strike envelope");
+    }
+}
+var retry = new OpponentPolicy(OpponentMode.Adaptive,OpponentDifficulty.Standard,42);
+retry.RecordStrike(false);
+var reset = retry.Decide(0,1,0,true,true);
+if(reset.Action!=CombatAction.Guard || reset.Movement!=MoveIntent.Approach)
+    throw new Exception("Whiff response");
+
+// Matched beat-level proxy. No Unity collisions, precision timing, jumps or hitstun.
+// Same player stream and energy per seed for each policy. Resolve before movement.
+Console.WriteLine("tier,mode,profile,beats,swings,guards,blocks,hits,whiffs,counterBeats,outOfRange,dealt,taken,wins,correct,maxChain");
+foreach(OpponentDifficulty level in Enum.GetValues(typeof(OpponentDifficulty)))
+foreach(OpponentMode mode in Enum.GetValues(typeof(OpponentMode)))
+foreach(string profile in new[]{"spam","guard","move","alternate","mixed","random","edge","switch"}){
+    int beats=0,swings=0,guards=0,blocks=0,hits=0,misses=0,open=0,far=0,dealt=0,taken=0,wins=0,correct=0,maxChain=0;
+    for(int seed=0;seed<30;seed++){
+        var policy=new OpponentPolicy(mode,level,seed);
+        var rng=new Random(seed+100);
+        double gap=3;
+        int strike=-1,locked=-1,hp=100,other=100,chain=0;
+        for(int b=0;b<72 && hp>0 && other>0;b++){
+            beats++;
+            double energy=.5+.45*Math.Sin(b*.35);
+            bool range=gap<2.5,free=b>locked;
+            if(!range)far++;
+            var d=policy.Decide(b,energy,0,range,free);
+            var act=profile switch {
+                "spam"=>CombatAction.Attack, "guard"=>CombatAction.Guard,
+                "move"=>b%4==0 ? CombatAction.Attack : CombatAction.Idle,
+                "alternate"=>b%2==0 ? CombatAction.Attack : CombatAction.Guard,
+                "mixed"=>rng.NextDouble()<.6 ? CombatAction.Attack : CombatAction.Guard,
+                "random"=>(CombatAction)rng.Next(3),
+                "edge"=>b%3==0 ? CombatAction.Idle : CombatAction.Attack,
+                _=>b%16<8 ? CombatAction.Guard : CombatAction.Attack
+            };
+            if(d.Prediction.MostLikely==act)correct++;
+            bool guard=d.Action==CombatAction.Guard;
+            if(guard){guards++;chain=0;}
+            if(b==strike){
+                swings++;
+                policy.RecordStrike(range);
+                if(range){
+                    hits++;
+                    int dmg=act==CombatAction.Guard?2:10;
+                    dealt+=dmg;other-=dmg;
+                }else misses++;
+            }else if(!free)open++;
+            if(d.Action==CombatAction.Attack){
+                strike=b+1;locked=strike+(level==OpponentDifficulty.Easy?2:1);
+                maxChain=Math.Max(maxChain,++chain);
+            }
+            if(act==CombatAction.Attack && range){
+                if(guard){blocks++;policy.RecordBlock();}
+                int dmg=guard?2:10;
+                taken+=dmg;hp-=dmg;
+            }
+            policy.Observe(b,act);
+            if(d.Movement==MoveIntent.Approach)gap=Math.Min(gap,Math.Max(1.4,gap-1.5));
+            if(d.Movement==MoveIntent.Retreat)gap+=1.3;
+            if(profile=="edge" && b%3==0)gap=2.55;
+            if(profile=="move")gap+=b%4<2?.9:-.65;
+            gap=Math.Clamp(gap,0,8);
+        }
+        if(hp>other)wins++;
+    }
+    if(mode==OpponentMode.Adaptive && maxChain>2 || hits+misses!=swings)throw new Exception("Cadence or contact accounting");
+    Console.WriteLine($"{level},{mode},{profile},{beats},{swings},{guards},{blocks},{hits},{misses},{open},{far},{dealt},{taken},{wins},{correct},{maxChain}");
+}
+
+// Compare adaptation on an identical, untruncated stream with abrupt switches.
+foreach(var mode in new[]{OpponentMode.BaselineAdaptive,OpponentMode.Adaptive}){
+    var model=new OpponentPolicy(mode,OpponentDifficulty.Standard,42);
+    int correct=0;
+    for(int i=0;i<128;i++){
+        var expected=i%16<8?CombatAction.Guard:CombatAction.Attack;
+        var guess=model.Decide(i,.5,0,true,true).Prediction.MostLikely;
+        if(guess==expected)correct++;
+        model.Observe(i,expected);
+    }
+    Console.Error.WriteLine($"Switch sequence {mode}: {correct}/128");
+}
+
+foreach(var tier in new[]{OpponentDifficulty.Easy,OpponentDifficulty.Standard,OpponentDifficulty.Hard}){
+    var policy=new OpponentPolicy(OpponentMode.Adaptive,tier,42);
+    for(int beat=0;beat<2;beat++){
+        policy.Decide(beat,.5,0,false,true);
+        policy.RecordBlock();
+        policy.RecordBlock();
+        if(policy.ExpectPressure(beat+1)!=(beat==1 && tier!=OpponentDifficulty.Easy))
+            throw new Exception("Prior contact pressure");
+    }
+    if(policy.ExpectPressure(3))throw new Exception("Stale pressure");
+}
+
+// Offline design probe only. Either side may start a visible hold on a legal beat.
+// Releasing on the following beat costs one recovery beat. Interrupted holds cancel.
+foreach(int hold in new[]{0,1,2}){
+    int total=0,chip=0,attempts=0,whiffs=0;
+    var charge=new ChargeProbe();
+    for(int b=0;b<72;b++){
+        int damage=charge.Step(b,hold>0 && b%(hold+2)<hold,false);
+        if(damage==0) continue;
+        attempts++;
+        if(attempts%4==0){whiffs++;continue;}
+        total+=damage;chip+=(int)Math.Round(.2*damage);
+    }
+    Console.Error.WriteLine($"Hold {hold}: attempts={attempts} whiffs={whiffs} full={total} chip={chip}");
+}
+var cancel=new ChargeProbe();
+if(cancel.Step(0,true,false)!=0 || cancel.Step(1,false,true)!=0 || cancel.Step(2,false,false)!=10 ||
+    cancel.Step(3,true,false)!=0 || cancel.Step(4,true,false)!=0 || cancel.Step(5,true,false)!=0 ||
+    cancel.Step(6,false,false)!=0 || cancel.Step(7,false,false)!=10)throw new Exception("Charge conflict or timeout");
+var release=new ChargeProbe();
+if(release.Step(1,true,false)!=0 || release.Step(2,false,false)!=16 || release.Step(2,false,false)!=0 ||
+   release.Step(3,false,false)!=0 || release.Step(4,false,false)!=10)throw new Exception("Charge recovery");
+
+sealed class ChargeProbe
+{
+    int start=-1,last=-1,recover=-1;
+    bool expired;
+    internal int Step(int beat,bool held,bool interrupted)
+    {
+        if(beat<=last)return 0;
+        last=beat;
+        if(interrupted || expired || beat<=recover){
+            start=-1;expired=held;return 0;
+        }
+        if(held){
+            if(start<0)start=beat;
+            if(beat-start>=2){expired=true;start=-1;}
+            return 0;
+        }
+        if(start<0)return 10;
+        int age=beat-start;start=-1;
+        if(age>2)return 0;
+        recover=beat+1;
+        return age==1?16:22;
+    }
+}

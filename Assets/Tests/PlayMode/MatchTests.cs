@@ -411,6 +411,50 @@ public class MatchTests
         yield return AttackAndExpectDamage();
     }
 
+    [UnityTest]
+    public IEnumerator MainDimensionsHitAtCrossoverButDoNotExtendOuterRange()
+    {
+        StartSong(CreateSilentTrack("Close",8,4f));
+        player.ReadInput = () => (0,false,false);
+        player.JumpPressed = () => false;
+        player.GetComponent<BoxCollider2D>().size = Vector2.one;
+        enemy.GetComponent<BoxCollider2D>().size = Vector2.one;
+        player.attackOrigin.localPosition = enemy.attackOrigin.localPosition = Vector3.right*.6f;
+        player.transform.position = Vector3.zero;
+        foreach (float gap in new[]{-.1f,0f,.1f,-2.45f,2.45f,-2.55f,2.55f})
+        {
+            enemy.transform.position = Vector3.right*gap;
+            Physics2D.SyncTransforms();
+            bool expected = Mathf.Abs(gap)<2.5f;
+            Assert.AreEqual(expected,enemy.CanReachOpponent(),"forecast at "+gap);
+            int before = enemy.health.currentHealth;
+            player.BufferCombatInput(true,false);
+            player.OnBeat();
+            yield return new WaitForSeconds(.2f);
+            Assert.AreEqual(expected ? 10 : 0,before-enemy.health.currentHealth,"contact at "+gap);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator GroundedHitBrieflyStopsMovementButPreservesQueuedGuard()
+    {
+        StartSong(CreateSilentTrack("Reaction",8,4f));
+        player.ReadInput=()=>(0,false,false);
+        player.JumpPressed=()=>false;
+        float x=player.transform.position.x;
+        player.BufferCombatInput(false,true,0);
+        player.ReceiveHit(10);
+        player.MoveHorizontally(1,.05f);
+        Assert.AreEqual(x,player.transform.position.x);
+        Assert.IsFalse(player.TryJump());
+        Assert.AreEqual(CombatAction.Guard,player.QueuedAction);
+        yield return new WaitForSeconds(.12f);
+        player.MoveHorizontally(1,.05f);
+        Assert.Greater(player.transform.position.x,x);
+        match.ResetFight();
+        Assert.IsFalse(player.HitReaction);
+    }
+
     private static readonly bool[] DefeatedFighters = { false, true };
 
     [UnityTest]

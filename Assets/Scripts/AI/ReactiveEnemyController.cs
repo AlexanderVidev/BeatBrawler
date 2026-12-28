@@ -18,7 +18,7 @@ public class ReactiveEnemyController : EnemyController
     [SerializeField] private float slideMinDuration = 0.06f;
     [SerializeField] private bool cancelSlideOnBlock;
 
-    private int nextJumpBeat;
+    private int nextJumpBeat, nextPrecisionBeat;
     private int lastDecisionBeat = -1;
     private int strikeBeat = -1;
     private int recoveryBeat = -1;
@@ -61,7 +61,7 @@ public class ReactiveEnemyController : EnemyController
     protected override void ClearRoundState()
     {
         StopSlide();
-        nextJumpBeat = 0;
+        nextJumpBeat = nextPrecisionBeat = 0;
         lastDecisionBeat = strikeBeat = recoveryBeat = -1;
         if (behavior != null) behavior.ResetRound();
     }
@@ -74,8 +74,10 @@ public class ReactiveEnemyController : EnemyController
         if (!CanCommitAction || WindingUp || CounterWindow || !clock || clock.IsPaused) return;
         int cadence = Difficulty == OpponentDifficulty.Hard ? 3 :
             Difficulty == OpponentDifficulty.Standard ? 6 : 0;
-        if (cadence > 0 && clock.TryGetInputBeat(PerfectWindow, out int next) && next % cadence == cadence-1 &&
-            !HasPrecisePress(next) && CanReachOpponent()) SampleGuardPress(clock);
+        if (cadence > 0 && clock.TryGetInputBeat(PerfectWindow, out int next) &&
+            next >= nextPrecisionBeat && (next % cadence == cadence-1 || (behavior && behavior.ExpectPressure(next))) &&
+            !HasPrecisePress(next) && CanReachOpponent())
+            SampleGuardPress(clock);
     }
 
     internal void OnAIDecision(int beatIndex, OpponentDecision decision, double energy)
@@ -104,6 +106,7 @@ public class ReactiveEnemyController : EnemyController
         if (precise && decision.Action == CombatAction.Guard)
         {
             StopSlide();
+            nextPrecisionBeat = beatIndex + (Difficulty == OpponentDifficulty.Hard ? 2 : 3);
             StartCoroutine(GuardForBeat(.20f,true));
             return;
         }
@@ -216,6 +219,7 @@ public class ReactiveEnemyController : EnemyController
     {
         base.FixedUpdate();
         if (!canAct || slideDuration <= 0f) return;
+        if (HitReaction) { StopSlide(); return; }
 
         slideElapsed += Time.fixedDeltaTime;
         float fraction = Mathf.Clamp01(slideElapsed / slideDuration);

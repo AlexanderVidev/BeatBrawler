@@ -26,12 +26,22 @@ public class AttackHitbox : MonoBehaviour
         col.isTrigger = true;
         col.size = size;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (BehaviorController.TraceEnabled && owner.opponent)
+            BehaviorController.TraceStrike(owner,owner.opponent.GetComponent<Fighter>(),col.bounds,"onset");
+#endif
         Destroy(gameObject, ttl);
     }
 
     private void OnDestroy()
     {
-        if (owner && hitSet.Count == 0 && gameObject.activeSelf) owner.ShowMiss();
+        if (!owner || !owner.CanAct || !gameObject.activeSelf || hitSet.Count != 0) return;
+        owner.ShowMiss();
+        if (owner.TryGetComponent<BehaviorController>(out var brain)) brain.RecordStrike(false);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (BehaviorController.TraceEnabled && owner.opponent && col)
+            BehaviorController.TraceStrike(owner,owner.opponent.GetComponent<Fighter>(),col.bounds,"whiff");
+#endif
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -42,6 +52,13 @@ public class AttackHitbox : MonoBehaviour
         if (hitSet.Contains(f)) return;
 
         hitSet.Add(f);
+        if (owner.TryGetComponent<BehaviorController>(out var brain)) brain.RecordStrike(true);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        BehaviorController.TraceStrike(owner,f,col.bounds,
+            f.PerfectActive ? "perfect" : f.GuardActive ? "blocked" : "hit");
+#endif
+        if (f.GuardActive && f.TryGetComponent<BehaviorController>(out var defender))
+            defender.RecordBlock();
         f.ReceiveHit(damage);
     }
 }

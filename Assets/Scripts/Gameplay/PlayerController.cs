@@ -95,7 +95,7 @@ public class PlayerController : Fighter
         if (animator != null)
             animator.SetBool("isWalking", direction != 0f);
 
-        float dx = direction * moveSpeed * deltaTime;
+        float dx = HitReaction ? 0 : direction * moveSpeed * deltaTime;
         float left = minX;
         float right = maxX;
         if (clampToCamera && cam != null)

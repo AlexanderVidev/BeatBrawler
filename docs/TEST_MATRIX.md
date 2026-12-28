@@ -1,5 +1,32 @@
 # Verification matrix
 
+## Combined 5C and 5D verification — 2026-12-28
+
+Run the 5C list below and 5B.4 human checks together with these checks at the end, per owner request. All native checks remain pending.
+
+1. Run full EditMode, PlayMode and Main suites on Windows Unity 6000.7.1f1. Include MainDimensionsHitAtCrossoverButDoNotExtendOuterRange and GroundedHitBrieflyStopsMovementButPreservesQueuedGuard. Repeat with the actual Main actors from both directions at separation 0, 0.1, 2.45 and 2.55, center and walls, jumping and passing during active frames. Check slash art against actual contacts and trigger widths.
+2. Toggle F8 in editor or development builds. Save COMBAT lines for onset, contact, whiff, facing, distance, bounds, actual guard, precision, decision, windup and recovery. Compare with video. Ensure no debug overlay in release. Check 10/2/0 damage, 75 ms presses, ordinary holds, 90 ms grounded movement stagger, guard continuity, simultaneous trades, pause and rematch.
+3. Run all difficulties on each track. Repeat every-beat J, holds, alternating actions, movement, mixed actions, random actions, abrupt switches and baiting at range. Record executed actions, actual perfect and ordinary blocks per incoming hit, attack runs, movement stalls, misses, damage, counter windows, wins and player impressions. Verify F8 attempts against contact outcomes and reset history. Repeat after 5E.
+
+### Offline evidence
+
+Run dotnet run --project Tools/CombatCadenceCheck and dotnet run --project Tools/TimingCheck -- Assets/Songs/Phase3/*.json on an SDK matching the projects. Here the same sources were compiled directly with Roslyn 4.8 on .NET 8.0.15. Normal and DEVELOPMENT_BUILD gameplay compatibility compiles passed with the 5C substitutions and three serialized-field warnings. Beat simulation passed 210/210.
+
+Main serialized origin magnitude 0.6, offset 0.8, hit width 1.2, target half-width 0.5 give an old center-distance interval (0.30, 2.50). The inner extension adds 0.45 toward the attacker, preserving the far edge. Mirrored arithmetic sweep passed. Defensive retreat intents in a 32-decision in-range spam probe went from 31 to 0. This counts requests, not completed movement.
+
+The beat model ran 5 policies × 3 tiers × 8 profiles × 30 seeds = 3,600 simulated rounds of up to 72 beats. The tool prints per-condition counts. Identical player generators and seed schedules, simplified movement and guard resolution, no precision timing, jumping, physics, reaction or frame order. Wins count health leads at termination. Do not infer human win rates. Standard baseline versus new adaptive:
+
+| Profile | Old connected / swings | New connected / swings | New health leads / 30 |
+|---|---|---|---|
+| Edge bait | 94 / 270 | 160 / 283 | 0 |
+| Every-beat attack | 13 / 94 | 90 / 90 | 0 |
+| Moving | 268 / 391 | 271 / 387 | 6 |
+| Guard | 584 / 584 | 565 / 565 | 30 |
+
+New policy capped runs at two windup choices before a defensive choice. On a separate 128-beat switch sequence prediction improved only from 110 to 111 correct. A one-beat player attack lock after blocks and an automatic counter variant did not solve spam in exploratory runs. Neither shipped.
+
+ChargeProbe tests either side under identical rules. Legal hold of one or two beats, release for 16 or 22 damage, one recovery beat, interrupted or expired holds cancel. At 72 beats with every fourth attempt missing, tap / short / long gave 540 / 288 / 308 damage or 108 / 54 / 56 chip against continuous normal guard. This simple throughput probe does not establish strategic value. Defer game integration, charge cues and control conflicts until normal pacing is balanced.
+
 ## Phase 5C verification — 2026-12-28
 
 Offline Linux runs used Roslyn 4.8 and .NET 8.0.15. Compiled the tool sources with their linked gameplay files and ran dotnet CombatCadence.dll and dotnet Timing.dll Assets/Songs/Phase3/*.json. Cadence passed 30 seeds × 2,000 beats per difficulty plus bounds, tie facing and jump checks at five tick rates. The 60 fps scheduler simulation dispatched 210/210 beats across three maps with no skips or duplicates. An additional compatibility compile used Unity 2021.3 reference assemblies, substitutions for newer APIs and stand-ins for UI, popup and parallax dependencies. It passed with three serialized-field warnings. This does not verify Unity 6 compilation, rendering or physics.

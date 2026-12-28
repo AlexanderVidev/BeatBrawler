@@ -1,5 +1,9 @@
 internal static class HorizontalContact
 {
+    // Expand only the inner edge towards the owner. Keep the far edge unchanged.
+    internal static float InnerExtension(float origin, float offset, float width) =>
+        System.Math.Max(0f,System.Math.Abs(origin)+System.Math.Abs(offset)-width*.5f-.35f);
+
     internal static float ClampToArena(float current, float proposed, float left, float right)
     {
         // The camera can narrow around a fighter. Block outward motion and let input bring

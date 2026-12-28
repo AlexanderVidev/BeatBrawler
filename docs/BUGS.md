@@ -1,5 +1,11 @@
 # Issue backlog — baseline static findings
 
+## Phase 5D status — 2026-12-28
+
+- BB-026 open. Confirmed a geometric blind spot under 0.30 units in Main and unnecessary in-range retreat in a policy probe. Updated both sides' inner reach and adaptive movement. The exact owner's sequence, corresponding slash art and real contacts need the combined Unity pass.
+- BB-027 open. Adaptive policy now limits attack runs and uses completed guard and miss outcomes. Against every-beat strikes the simplified Standard model lost 30/30 trials. Preserve this adversarial case when balancing. Verify precision, movement, actual guards and recovery on Windows.
+- BB-028 deferred after an offline prototype. No charge control or extra damage in the game.
+
 ## Phase 5C implementation update — 2026-12-28
 
 BB-024, BB-025, BB-014 and BB-016 have source changes and regression coverage pending Unity verification. Earlier descriptions below describe the pre-change build. BB-026 and BB-027 remain open. Verify wall retreat, jump frequency and actual guard outcomes during 5D.

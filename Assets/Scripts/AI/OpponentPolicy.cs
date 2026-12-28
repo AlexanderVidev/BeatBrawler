@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 internal enum CombatAction { Idle, Attack, Guard }
-internal enum OpponentMode { Scripted, MusicOnly, PlayerOnly, Adaptive }
+internal enum OpponentMode { Scripted, MusicOnly, PlayerOnly, Adaptive, BaselineAdaptive }
 internal enum OpponentDifficulty { Easy, Standard, Hard }
 internal enum OpponentState { Neutral, Aggressive, Defensive }
 internal enum MoveIntent { Hold, Approach, Retreat }
@@ -37,16 +37,27 @@ internal sealed class PlayerActionPredictor
         lastBeat = beat;
     }
 
-    internal ActionPrediction Predict(bool useTransitions, int upcomingBeat)
+    internal ActionPrediction Predict(bool useTransitions, int upcomingBeat, bool recent = false)
     {
-        var frequencies = new int[3];
-        var transitions = new int[3, 3];
-        int last = 0, previousBeat = -2, count = 0;
+        var frequencies = new double[3];
+        var transitions = new double[3, 3];
+        int last = 0, previousBeat = -2;
+        double count = 0;
         foreach (var observation in history)
         {
             // The policy's observation boundary is strictly before the current beat.
             if (observation.beat >= upcomingBeat) break;
             int current = (int)observation.action;
+            // Relative age keeps predictions stable across missing observations.
+            if (recent && count > 0)
+            {
+                count *= .87;
+                for (int i=0; i<3; i++)
+                {
+                    frequencies[i] *= .87;
+                    for (int j=0; j<3; j++) transitions[i,j] *= .87;
+                }
+            }
             frequencies[current]++;
             if (observation.beat == previousBeat + 1) transitions[last, current]++;
             last = current;
@@ -58,7 +69,7 @@ internal sealed class PlayerActionPredictor
         double guard = (frequencies[(int)CombatAction.Guard] + 1d) / (count + 3);
         if (!useTransitions || previousBeat != upcomingBeat - 1) return new ActionPrediction(attack, guard);
 
-        int rowTotal = transitions[last, 0] + transitions[last, 1] + transitions[last, 2];
+        double rowTotal = transitions[last, 0] + transitions[last, 1] + transitions[last, 2];
         const double backoffWeight = 4;
         return new ActionPrediction(
             (transitions[last, (int)CombatAction.Attack] + backoffWeight * attack) / (rowTotal + backoffWeight),
@@ -97,6 +108,23 @@ internal sealed class OpponentPolicy
     private readonly PlayerActionPredictor predictor = new();
     private int lastDecisionBeat = -1;
     private int nextAttackBeat;
+    private int guards, attacks;
+    private bool missed;
+    private bool defended;
+    private int priorBlock = -10, lastBlock = -10;
+    internal void RecordBlock()
+    {
+        if (lastDecisionBeat < 0 || lastDecisionBeat == lastBlock) return;
+        priorBlock = lastBlock;
+        lastBlock = lastDecisionBeat;
+        defended = true;
+    }
+
+    // Schedule an attempt only. The controller must still press in the timing
+    // window and choose guard on the beat. Only previous contacts are visible.
+    internal bool ExpectPressure(int beat) => mode == OpponentMode.Adaptive &&
+        difficulty != OpponentDifficulty.Easy && lastBlock == beat-1 && priorBlock == beat-2;
+    internal void RecordStrike(bool connected) => missed = !connected;
 
     internal OpponentPolicy(OpponentMode mode, OpponentDifficulty difficulty, int seed)
     {
@@ -109,12 +137,13 @@ internal sealed class OpponentPolicy
     {
         if (beat <= lastDecisionBeat) predictor.Observe(beat, action);
     }
-    internal ActionPrediction Predict(int beat, bool transitions) => predictor.Predict(transitions, beat);
+    internal ActionPrediction Predict(int beat, bool transitions) => predictor.Predict(transitions, beat, mode == OpponentMode.Adaptive);
 
     internal OpponentDecision Decide(int beat, double energy, double sectionBias, bool inRange, bool actionAvailable, bool tooClose = false)
     {
-        bool readsPlayer = mode == OpponentMode.Adaptive || mode == OpponentMode.PlayerOnly;
-        bool readsMusic = mode == OpponentMode.Adaptive || mode == OpponentMode.MusicOnly;
+        bool adaptive = mode == OpponentMode.Adaptive;
+        bool readsPlayer = adaptive || mode == OpponentMode.BaselineAdaptive || mode == OpponentMode.PlayerOnly;
+        bool readsMusic = adaptive || mode == OpponentMode.BaselineAdaptive || mode == OpponentMode.MusicOnly;
         int observationBoundary = difficulty == OpponentDifficulty.Easy ? beat - 1 : beat;
         ActionPrediction prediction = readsPlayer ? Predict(observationBoundary, true) :
             new ActionPrediction(1d / 3, 1d / 3);
@@ -132,8 +161,10 @@ internal sealed class OpponentPolicy
             aggression <= 0.37 ? OpponentState.Defensive : OpponentState.Neutral;
         // Even a defensive opponent closes distance before it can defend or counter in range.
         var movement = !inRange && !tooClose ? MoveIntent.Approach :
-            tooClose || state == OpponentState.Defensive ? MoveIntent.Retreat : MoveIntent.Hold;
+            tooClose || (!adaptive && state == OpponentState.Defensive) ? MoveIntent.Retreat : MoveIntent.Hold;
 
+        bool justBlocked = defended;
+        defended = false;
         if (!actionAvailable)
             return new OpponentDecision(CombatAction.Idle, state, MoveIntent.Hold, 0, prediction, "action locked", aggression);
         if (!inRange || beat < nextAttackBeat)
@@ -142,7 +173,44 @@ internal sealed class OpponentPolicy
 
         double attackChance = Math.Clamp(aggression *
             (difficulty == OpponentDifficulty.Easy ? .65 : difficulty == OpponentDifficulty.Hard ? 1.25 : 1), .03, .95);
+        string reason = mode == OpponentMode.Scripted ? "scripted cadence" : "strategy sample";
+        if (adaptive)
+        {
+            // Count only available in-range decisions, never windup or recovery.
+            if (attacks >= 2 || missed)
+            {
+                attackChance = 0;
+                reason = missed ? "reset spacing after miss" : "break attack streak";
+                if (missed) movement = MoveIntent.Approach;
+            }
+            else if (justBlocked && prediction.Attack < .55 && difficulty != OpponentDifficulty.Easy)
+            {
+                attackChance = difficulty == OpponentDifficulty.Hard ? .95 : .8;
+                reason = "counter confirmed block";
+            }
+            else if (guards >= (difficulty == OpponentDifficulty.Easy ? 5 : 3))
+            {
+                attackChance = 1;
+                reason = "counter after sustained defense";
+            }
+            else if (prediction.Attack >= .55)
+            {
+                attackChance *= .55;
+                reason = "defend predicted attack";
+            }
+            else if (prediction.Guard >= .55)
+            {
+                attackChance = Math.Min(.9,attackChance+.12);
+                reason = "pressure repeated guard";
+            }
+            missed = false;
+        }
         bool attack = mode == OpponentMode.Scripted ? beat % 2 == 0 : random.NextDouble() < attackChance;
+        if (adaptive)
+        {
+            attacks = attack ? attacks+1 : 0;
+            guards = attack ? 0 : guards+1;
+        }
         if (attack)
         {
             int recovery = difficulty == OpponentDifficulty.Easy ? 2 :
@@ -151,6 +219,6 @@ internal sealed class OpponentPolicy
         }
         return new OpponentDecision(attack ? CombatAction.Attack : CombatAction.Guard,
             state, movement, mode == OpponentMode.Scripted ? (attack ? 1 : 0) : attackChance, prediction,
-            mode == OpponentMode.Scripted ? "scripted cadence" : "strategy sample", aggression);
+            reason, aggression);
     }
 }

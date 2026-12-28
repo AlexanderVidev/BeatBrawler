@@ -1,6 +1,20 @@
 # Verification matrix
 
-## Combined Phase 5 Windows review — all items pending
+## Combined Phase 5 Windows review — 2026-12-28
+
+Windows, Unity 6000.7.1f1 DX12, asset-complete isolated Phase5Windows project. Source baseline a06a4765642e1e42c67938e5d4f6d9ae39fd0915. Compared all gameplay and checked-in test scripts with the branch, allowing Windows line endings. The only runtime change in this review adjusts the fighter selector caption and previews. Keep the manual checklist below open.
+
+- Used Unity TestRunnerApi with EditMode assembly BeatBrawler.EditModeTests and PlayMode assemblies BeatBrawler.PlayModeTests and Phase4LocalMainChecks, one assembly per run. Copy [the supplemental fixture](evidence/Phase5BMainSceneChecks.cs.txt) into the local test assembly as before. Create work/phase5c-captures beside the project to enable screenshots. The ReviewRepeatedAttack cases verify input delivery and log outcomes. A green test there does **not** indicate good balance.
+- Initial EditMode 1/1 and PlayMode 46/46. Game view started at QHD and switched to 1280×720 during the first PlayMode run. Main at 1280×720 passed 9/9, then 16/16 with extra probes. Observed the two fighter previews obscuring YOU and SWAP. Shortened the spacing and inset smaller previews. Rechecked ReviewHudStates at 720p with both role orders after the change.
+- 1920×1080 after the change — EditMode 1/1, PlayMode 46/46, Main 16/16. The first 1080p Main run exited before saving results during the loop probe. The count is from a complete rerun and includes diagnostic probes. Keep local XML, raw screenshots, licensed assets and editor caches out of Git.
+- 5A/B — verified 15 local PNG payloads and 71 nonempty fighter frames. Inspected title, both arenas, both fighter assignments, edge strikes and separate mint chip, gold perfect and red hit reactions. No new source archive rights check.
+- 5C — both visible edges, camera contraction, facing, walk-through, jump and pause tests passed. Neutral Main drift 0.00000 on each side, tolerance 0.035. Controller injection exercises the game logic. Physical key holds and a human feel check remain.
+- 5D — Main player strikes at center and both walls from both directions hit at 0, 0.1 and 2.45 units and missed at 2.55. Standard lost to repeated on-beat attacks near and far. At target gaps 1.15 and 2.35, 16 taps left the player at 70 HP and rival at zero. These are scripted pursuits on the first practice song, not independent random samples. The simplified combat tool also shows zero Standard leads in 30 spam trials and 30 edge trials. Keep BB-027 open.
+- 5E — 24 launches and rematches per full Main pass. Each playback suite dispatched 967/967 beats across all six tracks, no skips or duplicates. First pass p95 20.24–20.53 ms, second pass 20.39–20.67 ms, threshold 33 ms. Prism Drive maximum 165.66 ms in a run with a 448 ms DSP frame gap, then 30.83 ms on repeat. No cause established. Playback tests use a fixture without a live fight. These are dispatch delays, not speaker latency.
+- 5F — checked pause, results, full health, 1 HP and zero at KO. Both fighter selections completed all seven lessons through controller delegates with 10/2/0 damage, restart and normal match return. A separate natural track loop preserved the current lesson. Manual retries, settings persistence and listening remain.
+- Additional checks — compiled Tools/CombatCadenceCheck and Tools/TimingCheck with Unity's bundled .NET 10 Roslyn and ran both, passing all six map arguments to TimingCheck. Ran python -m unittest discover -s Tools -v with 9 passed and 2 skipped because librosa was unavailable.
+
+### Remaining acceptance checklist and original procedure
 
 Use the asset-complete Windows development copy, Unity 6000.7.1f1. Preserve local-only staged assets. Record branch SHA, resolution, editor version, logs, screenshots, inputs and any failures. Run full EditMode and PlayMode suites and refresh supplemental Main tests from evidence/Phase5BMainSceneChecks.cs.txt. Repeat at 1280×720 and 1920×1080. The detailed 5C, 5D and 5E procedures below remain in force.
 

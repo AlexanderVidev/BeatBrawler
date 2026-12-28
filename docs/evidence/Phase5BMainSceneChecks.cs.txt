@@ -459,4 +459,161 @@ public class Phase4MainSceneChecks
         }
         finally { p.ReadInput = old; }
     }
+    [UnityTest]
+    public IEnumerator ReviewHudStates()
+    {
+        yield return new WaitForSeconds(.2f);
+        CaptureVisual("full");
+        yield return null;
+        gm.PauseFight();
+        yield return null;
+        CaptureVisual("pause");
+        yield return null;
+        gm.ResumeFight();
+        gm.enemy.ReceiveHit(99);
+        yield return new WaitForSeconds(.15f);
+        CaptureVisual("one");
+        yield return null;
+        gm.enemy.ReceiveHit(1);
+        yield return new WaitForSecondsRealtime(.1f);
+        CaptureVisual("zero");
+        yield return new WaitForSecondsRealtime(1);
+        CaptureVisual("result");
+        yield return null;
+        gm.ReturnToTrackSelection();
+        yield return null;
+        CaptureVisual("setup");
+        yield return null;
+        Assert.IsTrue(gm.SelectFighters(true));
+        Assert.IsTrue(gm.SelectArena(true));
+        yield return null;
+        CaptureVisual("setup-swapped");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator ReviewRealTraining([ValueSource(nameof(Sides))] float side)
+    {
+        gm.ReturnToTitle();
+        Assert.IsTrue(gm.SelectFighters(side>0));
+        Assert.IsTrue(gm.SelectArena(side>0));
+        Assert.IsTrue(gm.StartTraining());
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        var clock=AudioSync.Instance;
+        var lesson=gm.Lesson;
+        int fired=-1, pressed=-1;
+        p.JumpPressed=()=>lesson.Current==TrainingLesson.Step.Jump && !p.Airborne && !p.Landing;
+        p.GuardPressed=()=>lesson.Current==TrainingLesson.Step.Perfect && clock.TryGetInputBeat(.07f,out var id) && id!=pressed && (pressed=id)>=0;
+        p.ReadInput=()=>{
+            float dx=e.MovementX-p.MovementX;
+            if(lesson.Current<=TrainingLesson.Step.Cross) return (1f,false,false);
+            float move=Mathf.Abs(dx+side*1.1f)>.09f ? Mathf.Sign(dx+side*1.1f) : 0;
+            bool strike=lesson.Current==TrainingLesson.Step.Strike || lesson.Current==TrainingLesson.Step.Counter;
+            bool hit=strike && clock.TryGetInputBeat(.14f,out int beat) && beat!=fired && (fired=beat)>=0;
+            bool guard=lesson.Current==TrainingLesson.Step.Guard ||
+                (lesson.Current==TrainingLesson.Step.Perfect && e.WindingUp && clock.TryGetInputBeat(.07f,out _));
+            return (move,hit,guard);
+        };
+        float end=Time.realtimeSinceStartup+25;
+        var step=lesson.Current;
+        while(!lesson.Done && Time.realtimeSinceStartup<end)
+        {
+            if(step!=lesson.Current)
+            {
+                step=lesson.Current;
+                Debug.Log($"Lesson {side} {step} beat={clock.CurrentBeatIndex} HP={p.health.currentHealth}/{e.health.currentHealth}");
+                CaptureVisual($"lesson-{side}-{step}");
+            }
+            yield return null;
+        }
+        Assert.IsTrue(lesson.Done,$"stuck {lesson.Current} dx={e.MovementX-p.MovementX} beat={clock.CurrentBeatIndex}");
+        Assert.AreEqual("Training complete!",gm.victoryText.text);
+        yield return new WaitForSecondsRealtime(1);
+        CaptureVisual($"trained-{side}");
+        yield return null;
+        gm.ResetFight();
+        Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[1]));
+        Assert.IsNull(gm.Lesson);
+    }
+
+    [UnityTest]
+    public IEnumerator ReviewRepeatedAttack([ValueSource(nameof(Sides))] float side)
+    {
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.SelectDifficulty(OpponentDifficulty.Standard));
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[0]));
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        var clock=AudioSync.Instance;
+        int fired=-1, taps=0;
+        float gap=side<0 ? 1.15f : 2.35f;
+        p.ReadInput=()=>{
+            float dx=e.MovementX-p.MovementX;
+            float move=Mathf.Abs(dx-gap)>.07f ? Mathf.Sign(dx-gap) : 0;
+            bool attack=clock.TryGetInputBeat(.14f,out int beat) && beat!=fired && (fired=beat)>=0;
+            if(attack) taps++;
+            return (move,attack,false);
+        };
+        float end=Time.realtimeSinceStartup+28;
+        while(clock.IsPlaying && Time.realtimeSinceStartup<end) yield return null;
+        Debug.Log($"Repeated attack gap={gap} taps={taps} HP={p.health.currentHealth}/{e.health.currentHealth} ended={!clock.IsPlaying}");
+        Assert.Greater(taps,5);
+        CaptureVisual($"attack-{side}");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator ReviewMainContactDistances()
+    {
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        var cam=Camera.main;
+        e.GetComponent<BehaviorController>().enabled=false;
+        p.ReadInput=()=>(0,false,false);
+        float limit=cam.orthographicSize*cam.aspect-Mathf.Max(p.EffectiveClampPadding,e.EffectiveEdgePadding(cam));
+        var failures=new List<string>();
+        foreach(float side in Sides)
+        foreach(float edge in new[]{0f,-limit,limit})
+        foreach(float gap in new[]{.1f,0f,2.45f,2.55f})
+        {
+            float x=Mathf.Clamp(edge, -limit+Mathf.Max(0,-side*gap),limit-Mathf.Max(0,side*gap));
+            Place(p,x); Place(e,x+side*gap);
+            e.health.HealFull();
+            yield return null;
+            int want=gap<2.5f ? 90 : 100;
+            p.BufferCombatInput(true,false);
+            p.OnBeat();
+            yield return new WaitForSeconds(.18f);
+            if(e.health.currentHealth!=want)
+                failures.Add($"side={side} edge={edge} gap={gap} expected={want} actual={e.health.currentHealth}");
+        }
+        Assert.IsEmpty(failures,string.Join(", ",failures));
+    }
+
+    [UnityTest]
+    public IEnumerator ReviewTrainingLoop()
+    {
+        gm.ReturnToTitle();
+        Assert.IsTrue(gm.StartTraining());
+        var p=(PlayerController)gm.player;
+        var clock=AudioSync.Instance;
+        p.ReadInput=()=>(gm.Lesson.Current==TrainingLesson.Step.Move ? 1f : 0f,false,false);
+        float deadline=Time.realtimeSinceStartup+GameManager.selectedSong.audioClip.length+6;
+        int last=-1;
+        while(Time.realtimeSinceStartup<deadline)
+        {
+            yield return null;
+            if(last>10 && clock.CurrentBeatIndex<last) break;
+            last=clock.CurrentBeatIndex;
+        }
+        Assert.Greater(last,10);
+        Assert.Less(clock.CurrentBeatIndex,last);
+        Assert.IsTrue(clock.IsPlaying);
+        Assert.AreEqual(TrainingLesson.Step.Cross,gm.Lesson.Current);
+        gm.ResetFight();
+        Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
+    }
 }

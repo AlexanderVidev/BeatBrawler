@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Phase 5 Windows review — 2026-12-28
+
+Phase 5 remains open. See TEST_MATRIX.md for Windows results, timing outlier, selector correction and remaining hands-on checks. 5C is included. Tested movement, crossover, camera, guard, jump, KO, six songs, 24 launch/rematch combinations and training in the actual editor. The updated supplemental fixture includes range, training, HUD and repeated-attack diagnostics.
+
+Next priority is BB-027. Reproduce the 1.15 and 2.35 pursuit cases, compare across difficulties and tracks, then test a fair response using completed actions. Preserve the windup, recovery, 75 ms precision rule and 10/2/0 damage. Recheck the manual list before Phase 6. Earlier entries below describe prior checkpoints.
+
 ## Phase 5F source checkpoint — 2026-12-28
 
 Next is the combined Phase 5 review in TEST_MATRIX.md. Phase 5C still requires the full Windows movement and menu checks. Keep 5D balance and all other Phase 5 gates open until tested. Earlier status entries are historical.

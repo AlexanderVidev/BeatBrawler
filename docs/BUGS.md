@@ -1,5 +1,12 @@
 # Issue backlog — baseline static findings
 
+## Phase 5 Windows findings — 2026-12-28
+
+- BB-027 remains open. Standard lost both Main pursuit probes with the player at 70 HP after 16 taps. One input per beat was enough while walking to maintain either a 1.15 or 2.35 target gap. Keep these cases in regression testing and separate outcome metrics from test execution.
+- BB-026 has passing Main evidence for 24 player contact cases including overlap and outside reach. This does not rule out misses during movement.
+- Corrected the fighter selector. Both previews covered part of the label at 720p. Rechecked both role assignments at 720p and 1080p. At both sizes the rival HP fill fell to zero pixels during KO.
+- Keep listening and performance checks open. One Prism Drive dispatch reached 165.66 ms on the first run, 30.83 ms maximum on repeat. No missing beats. Full results and pending human acceptance are in TEST_MATRIX.md.
+
 ## Phase 5F implementation — 2026-12-28
 
 BB-021/022/023 source changes await rendered and interactive acceptance. In particular, verify no residual HP color at zero, no duplicated legacy bars, readable action signals without coaching, real lesson progress across loops and return to normal AI. Guard and jump poses still use the staged sheets. Keep BB-024, BB-025, BB-014, BB-016 (5C), BB-026/027 (5D) and BB-029/030 (5E) open for the same review.

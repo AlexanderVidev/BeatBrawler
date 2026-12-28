@@ -361,11 +361,11 @@ public sealed class MatchMenuView : MonoBehaviour
             match.SelectArena(!arena.Rooftop);
         if(SwapReady)
         {
-            if(Button(new Rect(434,91,426,36),"YOU   "+hero.FighterName.ToUpperInvariant()+
-                "      vs      "+rival.FighterName.ToUpperInvariant()+"    /    SWAP"))
+            if(Button(new Rect(434,91,426,36),"YOU "+hero.FighterName.ToUpperInvariant()+
+                " vs "+rival.FighterName.ToUpperInvariant()+"  /  SWAP"))
                 match.SelectFighters(!match.Swapped);
-            hero.DrawTitleFighter(467,122, .93f,0,false);
-            rival.DrawTitleFighter(825,122, .93f,0,true);
+            hero.DrawTitleFighter(480,122, .72f,0,false);
+            rival.DrawTitleFighter(814,122, .72f,0,true);
         }
         var brain=match.enemy ? match.enemy.GetComponent<BehaviorController>() : null;
         var selected=brain ? brain.Difficulty : OpponentDifficulty.Standard;

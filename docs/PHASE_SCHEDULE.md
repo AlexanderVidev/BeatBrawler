@@ -1,6 +1,10 @@
 # Beat Brawler - V3.1 execution schedule
 
-**Current checkpoint:** Windows passed all 16 checked-in tests on the Phase 4 repair. Main passed two of three supplemental checks. The idle viewport-clamp repair awaits a Windows rerun of both edges and the health check.
+**Latest checkpoint (2026-12-27):** Actual Windows Unity 6000.7.1f1 verification of `07f3c48` passed all 18 checked-in and 3 supplemental Main tests (21/21). Both stationary edge checks recorded 0.00000 drift with verified neutral samples; both camera contraction cases passed. All 210 track beats and the 33 ms p95 target passed. Live menu/round and keyboard taps were smoke-tested; sustained physical held-key controls at both edges remain unverified because desktop automation cannot hold keys. Keep that separate manual check open before formally closing Phase 4 and starting Phase 5B. [Final Windows evidence](evidence/PHASE_4_WINDOWS_FINAL_2026-12-27.md).
+
+Historical checkpoints below are retained for traceability and superseded where applicable.
+
+**Current checkpoint:** Automated Windows suite and Main scene diagnostics passed 21/21; held-key live controls remain the only open manual Phase 4 gate.
 **Repository:** personal continuation target AlexanderVidev/BeatBrawler (verified private; source snapshot migration via GitHub connector). Historical class repository stays separate.
 
 | Phase | Status | Recommended capability / current tool | Reasoning | Exit gate |
@@ -8,9 +12,9 @@
 | 1. Recovery / playable baseline | Complete (manual smoke test) | Coding agent / Codex | Medium | Main scene opens, fight starts and baseline recorded. |
 | 2. Core gameplay stabilization | Runtime suite passed; BB-013 contact stress open | Coding agent / Codex | Medium | Both wins, movement/edge/guard/input invariants, 20 rematches, automated Unity tests without state leakage. |
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
-| 4. Adaptive AI & evaluation | Windows baseline 16/16; final Main-scene check pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
+| 4. Adaptive AI & evaluation | Windows 21/21 passed; manual held-key check pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
 | 5A. Asset research & visual direction | Complete — all 4 source archives and licenses verified; design finalized | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
-| 5B. Animation & arena/UI integration | Offline art staging ready; integration awaits final Phase 4 acceptance | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
+| 5B. Animation & arena/UI integration | Offline art staging ready; runtime integration awaits manual held-key acceptance | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |

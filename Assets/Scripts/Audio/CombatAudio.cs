@@ -1,0 +1,119 @@
+using System;
+using UnityEngine;
+
+internal enum CombatCue { Swing, Hit, Block, PerfectBlock, Knockout }
+
+internal static class PresentationSettings
+{
+    private static float music = .8f, effects = .65f;
+    internal static float Music { get => music; set => music = Mathf.Clamp01(value); }
+    internal static float Effects { get => effects; set => effects = Mathf.Clamp01(value); }
+    internal static bool ReducedEffects { get; set; }
+}
+
+// Original non-musical sound effects. No source recordings or song data are used.
+internal static class CombatSoundDesign
+{
+    internal const int SampleRate = 48000;
+
+    internal static float[] Build(CombatCue cue)
+    {
+        double duration = cue switch {
+            CombatCue.Swing => .13, CombatCue.Hit => .16, CombatCue.Block => .19,
+            CombatCue.PerfectBlock => .24, _ => .34
+        };
+        var wave = new float[(int)(duration*SampleRate)];
+        var random = new System.Random(7919 + (int)cue*313);
+        double low = 0, phase = 0, peak = 0;
+        for (int i=0;i<wave.Length;i++)
+        {
+            double t = i/(double)SampleRate;
+            double noise = random.NextDouble()*2-1;
+            low += .13*(noise-low);
+            double high = noise-low, sound;
+            switch(cue)
+            {
+                case CombatCue.Swing:
+                    sound = (.75*high+.25*low)*Math.Pow(Math.Sin(Math.PI*t/duration),1.8);
+                    break;
+                case CombatCue.Hit:
+                    phase += 2*Math.PI*(62+135*Math.Exp(-t*32))/SampleRate;
+                    sound = .67*Math.Sin(phase)*Math.Exp(-t*24)+ .48*low*Math.Exp(-t*36)+
+                        .22*high*Math.Exp(-t*110);
+                    break;
+                case CombatCue.Block:
+                    sound = .38*high*Math.Exp(-t*70)+
+                        (.46*Math.Sin(2*Math.PI*1073*t)+.24*Math.Sin(2*Math.PI*1711*t)+
+                        .18*Math.Sin(2*Math.PI*2357*t))*Math.Exp(-t*29);
+                    break;
+                case CombatCue.PerfectBlock:
+                    sound = .27*high*Math.Exp(-t*95)+
+                        (.38*Math.Sin(2*Math.PI*1469*t)+.30*Math.Sin(2*Math.PI*2281*t)+
+                        .15*Math.Sin(2*Math.PI*3527*t))*Math.Exp(-t*19);
+                    break;
+                default:
+                    phase += 2*Math.PI*(42+88*Math.Exp(-t*12))/SampleRate;
+                    sound = .8*Math.Sin(phase)*Math.Exp(-t*14)+ .55*low*Math.Exp(-t*23)+
+                        .20*high*Math.Exp(-t*90);
+                    break;
+            }
+            double attack = Math.Min(1,t/.0025);
+            double release = Math.Min(1,(wave.Length-1-i)/(.012*SampleRate));
+            wave[i] = (float)(sound*attack*release);
+            peak = Math.Max(peak,Math.Abs(wave[i]));
+        }
+        float gain = (float)(.62/Math.Max(peak,.01));
+        for(int i=0;i<wave.Length;i++) wave[i] *= gain;
+        return wave;
+    }
+}
+
+[RequireComponent(typeof(AudioSource))]
+public sealed class CombatAudio : MonoBehaviour
+{
+    private static CombatAudio instance;
+    private AudioSource source;
+    private AudioClip[] clips;
+    internal CombatCue? LastCue { get; private set; }
+    internal int CueCount { get; private set; }
+
+    void Awake()
+    {
+        instance = this;
+        source = GetComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0;
+        source.loop = false;
+        clips = new AudioClip[5];
+        for(int i=0;i<clips.Length;i++)
+        {
+            var cue = (CombatCue)i;
+            float[] samples = CombatSoundDesign.Build(cue);
+            clips[i] = AudioClip.Create("BeatBrawler_"+cue,samples.Length,1,CombatSoundDesign.SampleRate,false);
+            clips[i].SetData(samples,0);
+        }
+    }
+
+    internal static void Emit(CombatCue cue)
+    {
+        if (!instance || !instance.isActiveAndEnabled) return;
+        instance.LastCue = cue;
+        instance.CueCount++;
+        if (PresentationSettings.Effects > 0)
+        {
+            instance.source.volume = PresentationSettings.Effects;
+            instance.source.PlayOneShot(instance.clips[(int)cue]);
+        }
+    }
+
+    internal static void Silence()
+    {
+        if (instance && instance.source) instance.source.Stop();
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) instance = null;
+        if (clips != null) foreach (var clip in clips) if (clip) Destroy(clip);
+    }
+}

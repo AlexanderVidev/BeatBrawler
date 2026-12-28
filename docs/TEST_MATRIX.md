@@ -1,5 +1,18 @@
 # Verification matrix
 
+## Phase 5B Windows presentation regression — 2026-12-28
+
+Windows Unity 6000.7.1f1, licensed interactive editor, isolated asset-complete project. TestRunnerApi executed assembly filters for BeatBrawler.EditModeTests, BeatBrawler.PlayModeTests and Phase4LocalMainChecks; output saved locally as XML by the temporary launcher (not distributed with the project).
+
+| Revision | EditMode | PlayMode | Supplemental Main | Total |
+|---|---:|---:|---:|---:|
+| Combat refinement (`4dc30d1`) | 1/1 | 25/25 | 5/5 | 31/31 |
+| Audio, pause/settings and timing-lane update | 1/1 | 28/28 | 5/5 | 34/34 |
+
+No failures, skips or inconclusive Unity cases. The three supported track sweeps passed, all mirrored contact/clamp tests passed, all three real reserved-recovery difficulty cases passed, and the full Main scene checks include actual HP/KO, both neutral edges, combat feedback, and safe movement margin. New tests: CombatSoundWavesAreDeterministicDistinctAndBounded, CombatCuesAndPauseTrackSelectionFollowRealEvents, VolumeChangesDoNotStopTheBeatSchedule; PerfectGuardStopsDamageOnceThenHeldGuardTakesChip now verifies the actual cue, too. Python: `python -m unittest discover -s Tools -p "test_*.py"` ran 11 cases, 9 passed, 2 skipped.
+
+Not yet accepted: perceptual sound/mix quality, manual menu interactions including reduced-effects toggle, physical keyboard hold, dedicated guard pose, visible sprite edges and UI at 720p/1080p, full-round player balance, standalone build.
+
 ## Phase 5B combat refinement — 2026-12-27
 
 - `dotnet run --project Tools/CombatCadenceCheck/CombatCadenceCheck.csproj --configuration Release` using the installed Unity .NET SDK: passed (30 seeds × 2,000 beats for each level). Counts: Easy 9,792; Standard 14,911; Hard 16,592 attack preparations. Reserved beats never sample actions; both camera contraction invariants pass. This is a pure policy and bounds check, not actual Unity match simulation.

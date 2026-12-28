@@ -120,6 +120,8 @@ public abstract class Fighter : MonoBehaviour
         int final = isBlocking && perfectGuard ? 0 : isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
         int removed = Mathf.Min(final, health.currentHealth);
         if (view) view.Impact(isBlocking, removed, isBlocking && perfectGuard);
+        CombatAudio.Emit(isBlocking && perfectGuard ? CombatCue.PerfectBlock :
+            isBlocking ? CombatCue.Block : CombatCue.Hit);
         health.TAKE(final);
     }
 
@@ -138,14 +140,14 @@ public abstract class Fighter : MonoBehaviour
 
     public void PerformFlash(Color color, float duration)
     {
-        if (spriteRenderer == null) return;
+        if (spriteRenderer == null || PresentationSettings.ReducedEffects) return;
         if (activeFlashCoroutine != null) StopCoroutine(activeFlashCoroutine);
         activeFlashCoroutine = StartCoroutine(FlashColorCoroutine(color, duration));
     }
 
     private IEnumerator FlashColorCoroutine(Color color, float duration)
     {
-        spriteRenderer.color = color;
+        spriteRenderer.color = Color.Lerp(originalColor,color,.26f);
         yield return new WaitForSeconds(duration);
         spriteRenderer.color = isBlocking ? Color.gray : originalColor;
         activeFlashCoroutine = null;
@@ -209,6 +211,7 @@ public abstract class Fighter : MonoBehaviour
     protected AttackHitbox SpawnHitbox(int damage, float lifetime, Vector2 size, Vector2 localOffset)
     {
         if (view) view.Strike();
+        CombatAudio.Emit(CombatCue.Swing);
         var go = new GameObject("Hitbox");
         var hb = go.AddComponent<AttackHitbox>();
         hb.Initialize(this, damage, lifetime, size, localOffset);
@@ -219,6 +222,7 @@ public abstract class Fighter : MonoBehaviour
     {
         SetCanAct(false);
         if (view) view.Knockout();
+        CombatAudio.Emit(CombatCue.Knockout);
         GameManager.Instance?.ReportKO(this);
     }
 }

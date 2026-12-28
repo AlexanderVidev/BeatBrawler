@@ -94,10 +94,10 @@ public sealed class EchoGrove : MonoBehaviour
         AudioSync.OnBeat += Illuminate;
     }
 
-    void Illuminate() => pulse = 1;
+    void Illuminate() => pulse = PresentationSettings.ReducedEffects ? 0 : 1;
     void Update()
     {
-        pulse = Mathf.MoveTowards(pulse,0,Time.deltaTime*4);
+        pulse = PresentationSettings.ReducedEffects ? 0 : Mathf.MoveTowards(pulse,0,Time.deltaTime*4);
         foreach(var lamp in lights)
             lamp.color = Color.Lerp(new Color32(245,153,72,255),new Color32(255,245,190,255),pulse);
     }

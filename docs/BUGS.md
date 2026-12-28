@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Phase 5B Windows presentation checkpoint — 2026-12-28
+
+BB-015/018/019/020/021/022/023: Windows regression passed 31/31 on combat refinement and 34/34 after additional original combat SFX, timing zone, music/effects controls, reduced flash and pause/track-change implementation. The prior 75 ms perfect block, 2 chip damage, HUD-zero and edge tolerances remain unchanged. Tests cover actual guard outcomes, waveform boundaries, mute without stopping the beat clock, pause/track transition, both health displays and the three difficulty levels. Do not close visual acceptance: dedicated guard pose, full-round feel, actual audio quality, physical held input and multi-resolution framing remain open.
+
 ## Phase 5B combat refinement checkpoint — 2026-12-27
 
 BB-015/019/020/022/023: implemented difficulty-specific attack preparation probability, actual reserved recovery, difficulty-select controls in the song menu, precise-guard cadence, queued action feedback and animated anticipation/guard bracing. The previous policy could sample ignored actions in reserved beats; the revised behavior sends actionAvailable=false for reserved beats. Tests cover reserved beats, reset, difficulty ordering and queued cue state.

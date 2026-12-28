@@ -1,5 +1,13 @@
 # Project state — 2026-12-25
 
+## Phase 5B presentation and Windows regression checkpoint — 2026-12-28
+
+The asset-complete isolated Windows verification project is accessible again. The combat refinement checkpoint `4dc30d1` passed all 26 checked-in tests and five supplemental Main-scene checks (31/31). Added independent original procedural combat sounds for committed swings, actual hits, ordinary blocks, perfect blocks and knockouts. Music/effects levels (session-scoped; defaults 80%/65%), reduced flashes/impact particles, an Escape pause overlay with restart/change track, and a track/tempo-labelled timing lane with legal-input and 75 ms perfect-guard windows are implemented. No existing tracks, beat maps, hit values or collider sizes changed.
+
+**Verification:** Windows Unity 6000.7.1f1 TestRunnerApi; pass 8 includes new sound waveform, outcome/track transition and mute/beat-schedule tests, plus the existing precise-block cue assertion. Results: 1 EditMode, 28 PlayMode and 5 supplemental Main checks passed (34/34). Python: 9 passed, 2 skipped. Full three-song regression and all difficulty/edge checks passed. This is automated evidence, not proof of subjective sound quality, physical keyboard hold, or full-round visual balance.
+
+**Next:** 5B.3 coherent title, track selection, how-to-play and victory/rematch flow; live pause/settings smoke test; 5B.2 dedicated guard animation/readability and 720p/1080p visual review remain open. Phase 5B.4 integration acceptance precedes Phase 6. The historical original project and uncleared assets remain unchanged.
+
 ## Phase 5B combat refinement checkpoint — 2026-12-27
 
 Implemented difficulty selection in the existing song menu, distinct AI pacing, reserved windup/strike/recovery scheduling, a queued-input cue with anticipation frames, smoothly blended guard bracing, and a conservative visual-safe arena inset. At 16:9 the 4-unit inset gives the replacement sprites room for their full attack silhouettes; it reduces traversable width and must be visually verified in complete rounds. Narrower viewports cap the inset to preserve traversable space. Neutral input and inward movement after camera contraction remain protected. The original collider sizes, beat timing, hit values and 75 ms perfect window are unchanged.

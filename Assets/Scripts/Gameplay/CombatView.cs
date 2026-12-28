@@ -10,7 +10,7 @@ public sealed class CombatView : MonoBehaviour
     Quaternion rest;
     float impactAt = -10, deathAt = -10, strikeAt = -10, cueUntil;
     string cue;
-    bool blocked, down, wasGuarding, wasPreparing;
+    bool blocked, preciseBlocked, down, wasGuarding, wasPreparing;
     GUIStyle label;
     Sprite[] idle, run, strike, hit, death;
     float previousX;
@@ -124,6 +124,7 @@ public sealed class CombatView : MonoBehaviour
     public void Impact(bool guarded, int amount, bool precise)
     {
         blocked = guarded;
+        preciseBlocked = precise;
         impactAt = Time.time;
         cue = precise ? "PERFECT BLOCK" : (guarded ? "BLOCK  CHIP  -" : "HIT  -") + amount;
         cueUntil = Time.time + .43f;
@@ -220,13 +221,13 @@ public sealed class CombatView : MonoBehaviour
             GUI.color = tint;
         }
         float burst = (Time.time-impactAt)/.16f;
-        if (burst >= 0 && burst < 1)
+        if (!PresentationSettings.ReducedEffects && burst >= 0 && burst < 1)
         {
             Vector3 center = cam.WorldToScreenPoint(transform.position + Vector3.right * Mathf.Sign(art.transform.localScale.x)*.35f);
             Vector2 pivot = new Vector2(center.x,Screen.height-center.y);
             var matrix = GUI.matrix;
             var saved = GUI.color;
-            Color spark = blocked ? Mint : Gold;
+            Color spark = preciseBlocked ? new Color32(215,255,249,255) : blocked ? Mint : Gold;
             spark.a = 1-burst;
             GUI.color = spark;
             for (int i=0; i<8; i++)
@@ -251,10 +252,22 @@ public sealed class CombatView : MonoBehaviour
             GUI.Label(new Rect(cx-64*scale,Screen.height*.035f,128*scale,Screen.height*.06f),
                 clock.CurrentBeatIndex < 0 ? "READY" : "BEAT  " + (clock.CurrentBeatIndex+1),label);
             float top = Screen.height*.12f;
+            label.fontSize = Mathf.RoundToInt(13*scale);
+            string track = GameManager.selectedSong != null ? GameManager.selectedSong.songName : "";
+            string bpm = clock.CurrentSongData != null ? Mathf.RoundToInt(clock.CurrentSongData.bpm)+" BPM" : "";
+            GUI.Label(new Rect(cx-190*scale,top+20*scale,380*scale,24*scale),track+"   |   "+bpm,label);
+            label.fontSize = Mathf.RoundToInt(16*scale);
             float distance = Mathf.Clamp01((float)clock.SecondsToBeat / Mathf.Max(.2f,clock.BeatInterval));
             var saved = GUI.color;
             GUI.color = new Color32(16,24,39,225);
             GUI.DrawTexture(new Rect(cx-136*scale,top,272*scale,14*scale),Texture2D.whiteTexture);
+            float interval = Mathf.Max(.2f,clock.BeatInterval);
+            float validWidth = 126*scale*Mathf.Clamp01(player.inputLeadSeconds/interval);
+            float perfectWidth = 126*scale*Mathf.Clamp01(Fighter.PerfectWindow/interval);
+            GUI.color = new Color32(28,92,82,255);
+            GUI.DrawTexture(new Rect(cx-validWidth,top,2*validWidth,14*scale),Texture2D.whiteTexture);
+            GUI.color = new Color32(122,93,47,255);
+            GUI.DrawTexture(new Rect(cx-perfectWidth,top,2*perfectWidth,14*scale),Texture2D.whiteTexture);
             GUI.color = Gold;
             GUI.DrawTexture(new Rect(cx-2*scale,top-4*scale,4*scale,22*scale),Texture2D.whiteTexture);
             GUI.color = Mint;

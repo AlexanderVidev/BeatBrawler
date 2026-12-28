@@ -48,6 +48,7 @@ public class GameManager : MonoBehaviour
         if (AudioSync.Instance == null || !AudioSync.Instance.PauseSongPlayback()) return;
         if (player is PlayerController controller) controller.ClearBufferedInput();
         if (enemy) enemy.ClearPrecision();
+        CombatAudio.Silence();
         timeScaleBeforePause = Time.timeScale;
         Time.timeScale = 0f;
     }
@@ -94,7 +95,12 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         if (player && enemy && player.spriteRoot && enemy.spriteRoot && GameObject.Find("BackgroundRoot"))
+        {
             gameObject.AddComponent<EchoGrove>().Build(Camera.main);
+            var effects = new GameObject("Combat audio");
+            effects.transform.SetParent(transform,false);
+            effects.AddComponent<CombatAudio>();
+        }
         EnterMainMenuState();
     }
 
@@ -121,6 +127,7 @@ public class GameManager : MonoBehaviour
     public void ResetFight()
     {
         RestoreTimeScale();
+        CombatAudio.Silence();
         if (AudioSync.Instance == null || !AudioSync.Instance.StartSongPlayback())
         {
             EnterMainMenuState();
@@ -183,8 +190,64 @@ public class GameManager : MonoBehaviour
 
     private GUIStyle difficultyButton;
     private GUIStyle difficultyTitle;
+    private GUIStyle pauseHeader, pauseText, pauseButton;
+    private void DrawPause()
+    {
+        float scale = Mathf.Clamp(Mathf.Min(Screen.height/800f,Screen.width/720f),.55f,2.4f);
+        float w=460*scale,h=398*scale,x=(Screen.width-w)*.5f,y=(Screen.height-h)*.5f;
+        var old = GUI.color;
+        var background = GUI.backgroundColor;
+        int depth = GUI.depth;
+        GUI.depth = -100;
+        GUI.color = new Color(0,0,0,.68f);
+        GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+        GUI.color = new Color32(16,24,39,255);
+        GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);
+        GUI.color = new Color32(245,179,107,255);
+        GUI.DrawTexture(new Rect(x,y,w,3*scale),Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        if (pauseHeader == null)
+        {
+            pauseHeader = new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold };
+            pauseText = new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleLeft };
+            pauseButton = new GUIStyle(GUI.skin.button) { fontStyle=FontStyle.Bold };
+        }
+        pauseHeader.fontSize = Mathf.RoundToInt(30*scale);
+        pauseText.fontSize = pauseButton.fontSize = Mathf.RoundToInt(17*scale);
+        GUI.Label(new Rect(x,y+14*scale,w,45*scale),"PAUSED",pauseHeader);
+        float left=x+28*scale, inner=w-56*scale;
+        GUI.Label(new Rect(left,y+67*scale,inner,28*scale),
+            "MUSIC  "+Mathf.RoundToInt(PresentationSettings.Music*100)+"%",pauseText);
+        PresentationSettings.Music=GUI.HorizontalSlider(new Rect(left,y+99*scale,inner,25*scale),PresentationSettings.Music,0,1);
+        GUI.Label(new Rect(left,y+132*scale,inner,28*scale),
+            "EFFECTS  "+Mathf.RoundToInt(PresentationSettings.Effects*100)+"%",pauseText);
+        PresentationSettings.Effects=GUI.HorizontalSlider(new Rect(left,y+164*scale,inner,25*scale),PresentationSettings.Effects,0,1);
+        if (GUI.Button(new Rect(left,y+202*scale,inner,36*scale),
+            "Reduced flashes  "+(PresentationSettings.ReducedEffects ? "ON" : "OFF"),pauseButton))
+            PresentationSettings.ReducedEffects=!PresentationSettings.ReducedEffects;
+        GUI.backgroundColor=new Color32(81,208,170,255);
+        if (GUI.Button(new Rect(left,y+255*scale,inner,46*scale),"RESUME  [ESC]",pauseButton)) ResumeFight();
+        GUI.backgroundColor=background;
+        if (GUI.Button(new Rect(left,y+316*scale,(inner-10*scale)*.5f,42*scale),"RESTART",pauseButton)) ResetFight();
+        if (GUI.Button(new Rect(left+(inner+10*scale)*.5f,y+316*scale,(inner-10*scale)*.5f,42*scale),
+            "CHANGE TRACK",pauseButton)) ReturnToTrackSelection();
+        GUI.backgroundColor = background;
+        GUI.color = old;
+        GUI.depth = depth;
+    }
+
+    internal void ReturnToTrackSelection()
+    {
+        RestoreTimeScale();
+        if (AudioSync.Instance) AudioSync.Instance.StopSongPlayback();
+        CombatAudio.Silence();
+        EnterMainMenuState();
+        OnClickStartGame();
+    }
+
     void OnGUI()
     {
+        if (timeScaleBeforePause.HasValue) { DrawPause(); return; }
         if (!songMenuPanel || !songMenuPanel.activeInHierarchy || !enemy ||
             !enemy.TryGetComponent<BehaviorController>(out var brain)) return;
         float scale = Mathf.Clamp(Screen.height/800f,.65f,2.4f);

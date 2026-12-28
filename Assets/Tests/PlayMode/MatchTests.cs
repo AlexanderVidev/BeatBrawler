@@ -120,6 +120,7 @@ public class MatchTests
     [UnityTest]
     public IEnumerator PerfectGuardStopsDamageOnceThenHeldGuardTakesChip()
     {
+        var sounds = CreateChild("Precision audio").AddComponent<CombatAudio>();
         StartSong(CreateSilentTrack("Precision", 4, .65f, 1.25f));
         bool pressed = false;
         player.ReadInput = () => (0f,false,pressed || audioSync.TryGetInputBeat(Fighter.PerfectWindow,out _));
@@ -134,6 +135,7 @@ public class MatchTests
         Assert.IsTrue(player.GuardActive);
         player.ReceiveHit(10);
         Assert.AreEqual(100,player.health.currentHealth);
+        Assert.AreEqual(CombatCue.PerfectBlock,sounds.LastCue);
         int first = audioSync.CurrentBeatIndex;
         while ((!player.GuardActive || audioSync.CurrentBeatIndex == first) &&
             Time.realtimeSinceStartup < deadline) yield return null;
@@ -143,6 +145,83 @@ public class MatchTests
         match.ResetFight();
         player.ReceiveHit(10);
         Assert.AreEqual(90,player.health.currentHealth);
+    }
+
+    [Test]
+    public void CombatSoundWavesAreDeterministicDistinctAndBounded()
+    {
+        var cues = System.Enum.GetValues(typeof(CombatCue)).Cast<CombatCue>();
+        int previousLength = 0;
+        foreach(var cue in cues)
+        {
+            var first = CombatSoundDesign.Build(cue);
+            var second = CombatSoundDesign.Build(cue);
+            Assert.AreEqual(first,second);
+            Assert.That(first.Length,Is.GreaterThan(previousLength));
+            Assert.That(first.Max(x=>Mathf.Abs(x)),Is.EqualTo(.62f).Within(.001f));
+            Assert.That(first[0],Is.Zero);
+            Assert.That(first[first.Length-1],Is.Zero);
+            previousLength = first.Length;
+        }
+    }
+
+    [Test]
+    public void CombatCuesAndPauseTrackSelectionFollowRealEvents()
+    {
+        var audio = CreateChild("Combat audio").AddComponent<CombatAudio>();
+        StartSong(CreateSilentTrack("Audio cue",4,2f));
+        player.BufferCombatInput(true,false);
+        player.OnBeat();
+        Assert.AreEqual(CombatCue.Swing,audio.LastCue);
+        enemy.ReceiveHit(10);
+        Assert.AreEqual(CombatCue.Hit,audio.LastCue);
+        match.ResetFight();
+        player.BufferCombatInput(false,true);
+        player.OnBeat();
+        player.ReceiveHit(10);
+        Assert.AreEqual(CombatCue.Block,audio.LastCue);
+        Assert.AreEqual(98,player.health.currentHealth);
+        match.PauseFight();
+        Assert.IsTrue(audioSync.IsPaused);
+        match.ReturnToTrackSelection();
+        Assert.IsFalse(audioSync.IsPlaying || audioSync.IsPaused);
+        Assert.IsTrue(match.songMenuPanel.activeSelf);
+        Assert.IsFalse(player.CanAct || enemy.CanAct);
+        match.StartGameplay();
+        Assert.IsTrue(player.CanAct && enemy.CanAct);
+        enemy.ReceiveHit(1000);
+        Assert.AreEqual(CombatCue.Knockout,audio.LastCue);
+        Assert.IsTrue(match.victoryPanel.activeSelf);
+    }
+
+    [UnityTest]
+    public IEnumerator VolumeChangesDoNotStopTheBeatSchedule()
+    {
+        float music = PresentationSettings.Music, effects = PresentationSettings.Effects;
+        bool reduced = PresentationSettings.ReducedEffects;
+        try
+        {
+            StartSong(CreateSilentTrack("Mute",4,.35f,1.2f));
+            PresentationSettings.Music=0;
+            PresentationSettings.Effects=0;
+            PresentationSettings.ReducedEffects=true;
+            yield return null;
+            Assert.AreEqual(0,audioSync.GetComponent<AudioSource>().volume);
+            float until = Time.realtimeSinceStartup+3;
+            while(audioSync.CurrentBeatIndex<0 && Time.realtimeSinceStartup<until) yield return null;
+            Assert.GreaterOrEqual(audioSync.CurrentBeatIndex,0);
+            Assert.IsTrue(audioSync.IsPlaying);
+            PresentationSettings.Music=2;
+            Assert.AreEqual(1,PresentationSettings.Music);
+            PresentationSettings.Effects=-1;
+            Assert.AreEqual(0,PresentationSettings.Effects);
+        }
+        finally
+        {
+            PresentationSettings.Music=music;
+            PresentationSettings.Effects=effects;
+            PresentationSettings.ReducedEffects=reduced;
+        }
     }
 
     [Test]

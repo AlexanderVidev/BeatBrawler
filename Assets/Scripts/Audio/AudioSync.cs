@@ -28,6 +28,7 @@ public class AudioSync : MonoBehaviour
     public bool IsPaused { get; private set; }
 
     private AudioSource audioSource;
+    private float initialVolume;
     private BeatSchedule schedule;
     private double startDsp;
     private double roundDuration;
@@ -40,6 +41,7 @@ public class AudioSync : MonoBehaviour
     {
         Instance = this;
         audioSource = GetComponent<AudioSource>();
+        initialVolume = audioSource.volume;
     }
 
     void OnDisable() => StopSongPlayback();
@@ -83,6 +85,7 @@ public class AudioSync : MonoBehaviour
             return false;
         }
 
+        audioSource.volume = initialVolume * PresentationSettings.Music;
         audioSource.clip = clip;
         audioSource.loop = false;
         audioSource.pitch = 1f;
@@ -144,6 +147,7 @@ public class AudioSync : MonoBehaviour
 
     void Update()
     {
+        audioSource.volume = initialVolume * PresentationSettings.Music;
         var currentSchedule = schedule;
         if (currentSchedule == null || IsPaused) return;
         double now = AudioSettings.dspTime;

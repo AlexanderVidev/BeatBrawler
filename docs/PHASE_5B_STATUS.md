@@ -1,5 +1,9 @@
 # Phase 5B preparation and Windows acceptance
 
+## Windows verification and presentation update — 2026-12-28
+
+The combat-refinement and audio/accessibility checkpoints passed 31/31 and 34/34 Unity checks respectively in the isolated asset-complete Windows editor. The new original non-musical combat sounds play only on actual combat events, and the music/effect settings leave the DSP beat clock unchanged. Added a pause/settings overlay and a colour-coded beat lane. The three source songs and the approved combat rules are unchanged. See TEST_MATRIX for details. Remaining: dedicated guard pose and full-round visual/readability/mix acceptance, cohesive menus/control guide, manual physical input, 720p/1080p and release-eligibility verification.
+
 ## Owner playtest follow-up — 2026-12-27
 
 The owner reports controls generally seem to work, but combat feels like continuous attacks without understandable defense; guard animations do not distinguish success/failure, a hit can deal 2 damage even when blocking, both fighters lack readable attack/action animations, and a small red health-fill segment remains at 0/100 HP. Treat the latter and unclear feedback as owner-reported visual issues, not independently reproduced causes. The owner has not explicitly confirmed sustained physical held input/neutral positioning at both edges; do not upgrade that manual gate on this report alone.

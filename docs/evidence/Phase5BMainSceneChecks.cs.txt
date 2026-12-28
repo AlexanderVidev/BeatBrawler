@@ -21,7 +21,7 @@ public class Phase4MainSceneChecks
         Assert.That(gm, Is.Not.Null);
         Assert.That(gm.player, Is.TypeOf<PlayerController>());
         Assert.That(gm.enemy, Is.TypeOf<ReactiveEnemyController>());
-        Assert.That(gm.songLibrary.Count, Is.EqualTo(3));
+        Assert.That(gm.songLibrary.Count, Is.EqualTo(6));
         Assert.That(gm.startMenuPanel.activeSelf, Is.True);
         CaptureVisual("title");
         yield return null;
@@ -33,6 +33,42 @@ public class Phase4MainSceneChecks
         Assert.That(AudioSync.Instance.IsPlaying, Is.True);
         Assert.That(gm.player.CanAct && gm.enemy.CanAct, Is.True);
         yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator EveryStageAndSideSupportsBothSongLengthsAndRematch()
+    {
+        var stage=gm.GetComponent<EchoGrove>();
+        Assert.AreEqual(3,gm.PracticeCount);
+        Assert.IsFalse(gm.SelectArena(true));
+        Assert.IsFalse(gm.SelectFighters(true));
+        foreach(bool rooftop in new[]{false,true})
+        foreach(bool swap in new[]{false,true})
+        {
+            gm.ReturnToTrackSelection();
+            Assert.IsTrue(gm.SelectArena(rooftop));
+            Assert.IsTrue(gm.SelectFighters(swap));
+            for(int i=0;i<gm.songLibrary.Count;i++)
+            {
+                var song=gm.songLibrary[i];
+                Assert.IsTrue(gm.LaunchTrack(song));
+                yield return null;
+                Assert.AreEqual(rooftop,stage.Rooftop);
+                Assert.AreEqual(swap ? "Frost" : "Ember",gm.player.GetComponent<CombatView>().FighterName);
+                Assert.AreEqual(swap ? "Ember" : "Frost",gm.enemy.GetComponent<CombatView>().FighterName);
+                Assert.AreEqual(i>=3,song.audioClip.length>=120);
+                Assert.IsTrue(gm.player.TryJump());
+                gm.ResetFight();
+                Assert.AreSame(song,GameManager.selectedSong);
+                Assert.AreEqual(rooftop,stage.Rooftop);
+                Assert.AreEqual(swap,gm.Swapped);
+                Assert.IsFalse(gm.player.Airborne);
+                Assert.IsTrue(AudioSync.Instance.IsPlaying);
+                if(i==3) CaptureVisual($"arena-{rooftop}-swap-{swap}");
+                yield return null;
+                gm.ReturnToTrackSelection();
+            }
+        }
     }
 
     [UnityTearDown]

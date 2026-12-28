@@ -1,5 +1,11 @@
 # Verification matrix
 
+## Phase 5E — combined Phase 5 checklist addition, 2026-12-28
+
+Run after 5F with the earlier Phase 5 lists. Import with the staged Echo Grove assets in Unity 6000.7.1f1. Run full EditMode and PlayMode suites. Allow over eight minutes for six real-time tracks alone. Refresh the supplemental Main fixture from evidence/Phase5BMainSceneChecks.cs.txt. EveryStageAndSideSupportsBothSongLengthsAndRematch covers 24 launch/reset combinations and mid-fight rejection. Inspect both resolutions with keyboard and mouse. Check role-specific windup, guard, jump, edge, death, pause, restart, return to setup and unchanged stats. Listen for pulse alignment, section transitions, endings and mix levels. Test actual long matches, KO and time-out. Repeat 5D pressure and range profiles on full tracks.
+
+Offline evidence using the previous Roslyn compatibility setup, normal and DEVELOPMENT_BUILD compiles passed with the three existing warnings. TimingCheck against Assets/Resources/Phase5E/*.json and Assets/Songs/Phase3/*.json dispatched 967/967 at simulated 60 fps. Full maps had 197, 250 and 310 beats with p95 15.746, 16.015 and 15.994 ms. An isolated AI harness ran SongBeatContext.At with each map beat, three tiers, seeds 0–29, rotating observed actions every eight beats and reserved windup/recovery. All 68,130 decisions respected locks and had finite aggression. No claim about actual frame timing, perceived music sync, rendered appearance or player balance.
+
 ## Combined 5C and 5D verification — 2026-12-28
 
 Run the 5C list below and 5B.4 human checks together with these checks at the end, per owner request. All native checks remain pending.

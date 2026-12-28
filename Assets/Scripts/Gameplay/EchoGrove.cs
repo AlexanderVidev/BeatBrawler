@@ -43,6 +43,67 @@ public sealed class EchoGrove : MonoBehaviour
     }
 
     Sprite[] forest;
+    readonly List<SpriteRenderer> grove = new();
+    SpriteRenderer skyline;
+    internal bool Rooftop { get; private set; }
+    internal bool Ready => skyline && forest != null;
+    internal void SelectStage(bool rooftop)
+    {
+        if (!Ready) return;
+        Rooftop = rooftop;
+        foreach (var layer in grove) layer.enabled = !rooftop;
+        skyline.enabled = rooftop;
+    }
+
+    // Original low-resolution skyline. Local RNG leaves match randomness untouched.
+    Sprite Sunset()
+    {
+        const int w=512,h=360;
+        var texture=new Texture2D(w,h,TextureFormat.RGBA32,false);
+        owned.Add(texture);
+        texture.filterMode=FilterMode.Point;
+        texture.wrapMode=TextureWrapMode.Clamp;
+        var data=new Color32[w*h];
+        void Box(int x,int y,int width,int height,Color32 color)
+        {
+            for(int j=Mathf.Max(0,y);j<Mathf.Min(h,y+height);j++)
+                for(int i=Mathf.Max(0,x);i<Mathf.Min(w,x+width);i++) data[j*w+i]=color;
+        }
+        var rng=new System.Random(148);
+        for(int y=0;y<h;y++)
+            Box(0,y,w,1,Color.Lerp(new Color32(255,141,95,255),new Color32(38,26,87,255),
+                Mathf.Clamp01((y-143)/155f)));
+        for(int i=0;i<90;i++)
+            Box(rng.Next(w),rng.Next(224,335),1,1,new Color32(255,202,174,255));
+        for(int y=-38;y<=38;y++){
+            int r=(int)Mathf.Sqrt(38*38-y*y);
+            if(y>0 || (y+40)%6!=0) Box(344-r,211+y,2*r+1,1,new Color32(255,224,141,255));
+        }
+        for(int i=0;i<24;i++)
+            Box(rng.Next(w),rng.Next(181,251),rng.Next(8,58),rng.Next(1,4),new Color32(232,125,133,255));
+        var tones=new Color32[]{new Color32(153,83,130,255),new Color32(85,55,110,255),new Color32(38,36,72,255)};
+        for(int z=0;z<3;z++)
+            for(int x=-8;x<w;){
+                int width=rng.Next(10,26)+z*6;
+                int roof=rng.Next(145,204)-z*26;
+                Box(x,0,width,roof,tones[z]);
+                Box(x+3,roof,width/2,4,tones[z]);
+                if(rng.Next(3)==0){
+                    Box(x+5,roof,1,18,tones[z]);
+                    Box(x+5,roof+18,1,2,new Color32(255,111,98,255));
+                }
+                for(int y=roof-7;y>68;y-=7)
+                    for(int a=x+3;a<x+width-3;a+=5)
+                        if(rng.Next(6)==0)Box(a,y,2,2,new Color32(234,151,132,255));
+                x+=width+rng.Next(1,6);
+            }
+        texture.SetPixels32(data);
+        texture.Apply(false,true);
+        var sprite=Sprite.Create(texture,new Rect(0,0,w,h),Vector2.one*.5f,26,0,SpriteMeshType.FullRect);
+        sprite.name="Sunset Relay";
+        owned.Add(sprite);
+        return sprite;
+    }
 
     internal void DrawTitleForest(float time)
     {
@@ -71,7 +132,14 @@ public sealed class EchoGrove : MonoBehaviour
         float width = 2*cam.orthographicSize*cam.aspect;
         float scale = Mathf.Max(width/512,2*cam.orthographicSize/360)*26;
         for (int i=0;i<5;i++)
-            Place(layers[i],Vector3.zero,-25+i,Color.white).transform.localScale = Vector3.one*scale;
+        {
+            var plane=Place(layers[i],Vector3.zero,-25+i,Color.white);
+            plane.transform.localScale = Vector3.one*scale;
+            grove.Add(plane);
+        }
+        skyline=Place(Sunset(),Vector3.zero,-24,Color.white);
+        skyline.transform.localScale=Vector3.one*scale;
+        SelectStage(false);
         var pixel = Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,1,1),Vector2.one*.5f,1);
         pixel.name = "Stone";
         owned.Add(pixel);
@@ -109,7 +177,7 @@ public sealed class EchoGrove : MonoBehaviour
     {
         pulse = PresentationSettings.ReducedEffects ? 0 : Mathf.MoveTowards(pulse,0,Time.deltaTime*4);
         foreach(var lamp in lights)
-            lamp.color = Color.Lerp(new Color32(245,153,72,255),new Color32(255,245,190,255),pulse);
+            lamp.color = Color.Lerp(Rooftop ? new Color32(92,219,244,255) : new Color32(245,153,72,255),new Color32(255,245,190,255),pulse);
     }
     void OnDestroy()
     {

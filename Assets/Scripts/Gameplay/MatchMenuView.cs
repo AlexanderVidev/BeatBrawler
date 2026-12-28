@@ -8,7 +8,11 @@ public sealed class MatchMenuView : MonoBehaviour
     private GameManager match;
     private bool showGuide;
     int page = -1, selectedIndex, item;
-    bool submit, confirmHeld;
+    bool submit, confirmHeld, practice;
+    bool HasFull => match.songLibrary.Count > match.PracticeCount;
+    int FirstSong => HasFull && !practice ? match.PracticeCount : 0;
+    int EndSong => HasFull && practice ? match.PracticeCount : match.songLibrary.Count;
+    bool SwapReady => hero && rival && hero.CanSwap && rival.CanSwap;
     Vector2 lastPointer;
     EchoGrove arena;
     CombatView hero, rival;
@@ -166,10 +170,13 @@ public sealed class MatchMenuView : MonoBehaviour
         {
             int screen = Visible(match.victoryPanel) || Visible(match.songPromptPanel) ? 3 :
                 Visible(match.songMenuPanel) ? 2 : showGuide ? 1 : 0;
-            int count = screen == 1 ? 2 : screen == 2 ? 4 : 3;
-            if (screen == 2 && match.songLibrary != null)
-                for (int i=0; i<Mathf.Min(match.songLibrary.Count,3); i++)
-                    if (match.songLibrary[i] != null) count++;
+            int count = screen == 1 ? 2 : 3;
+            if(screen==2)
+            {
+                count=4+(SwapReady?1:0)+(arena && arena.Ready?1:0)+(HasFull?1:0);
+                for(int i=FirstSong;i<EndSong;i++)
+                    if(match.songLibrary[i]!=null) count++;
+            }
             BeginNavigation(screen,count);
             if (screen == 3) DrawResult();
             else if (screen == 2) DrawTracks();
@@ -246,35 +253,48 @@ public sealed class MatchMenuView : MonoBehaviour
     {
         Fill(new Rect(54,36,852,468),Ink);
         Fill(new Rect(54,36,4,468),Gold);
-        Label(new Rect(84,49,700,45),"CHOOSE YOUR FIGHT",heading,Color.white);
-        Label(new Rect(84,97,760,24),"DIFFICULTY",small,Mint);
+        Label(new Rect(84,44,700,40),"CHOOSE YOUR FIGHT",heading,Color.white);
+        if(arena && arena.Ready && Button(new Rect(84,91,340,36),
+            arena.Rooftop ? "STAGE   /   SUNSET RELAY" : "STAGE   /   ECHO GROVE"))
+            match.SelectArena(!arena.Rooftop);
+        if(SwapReady)
+        {
+            if(Button(new Rect(434,91,426,36),"YOU   "+hero.FighterName.ToUpperInvariant()+
+                "      vs      "+rival.FighterName.ToUpperInvariant()+"    /    SWAP"))
+                match.SelectFighters(!match.Swapped);
+            hero.DrawTitleFighter(467,122, .93f,0,false);
+            rival.DrawTitleFighter(825,122, .93f,0,true);
+        }
         var brain=match.enemy ? match.enemy.GetComponent<BehaviorController>() : null;
         var selected=brain ? brain.Difficulty : OpponentDifficulty.Standard;
         for(int i=0;i<3;i++)
         {
             var difficulty=(OpponentDifficulty)i;
-            if(Button(new Rect(84+264*i,124,252,42),difficulty.ToString().ToUpperInvariant(),selected==difficulty))
+            if(Button(new Rect(84+264*i,141,252,34),difficulty.ToString().ToUpperInvariant(),selected==difficulty))
                 match.SelectDifficulty(difficulty);
         }
         string details=selected==OpponentDifficulty.Easy ? "Rival leaves longer recovery and never attempts perfect guards." :
             selected==OpponentDifficulty.Hard ? "Rival attacks more often and tries more precise guards." :
             "Rival has balanced pacing and occasional precise guards.";
-        Label(new Rect(84,169,790,30),details,small,Color.white);
-        Label(new Rect(84,211,760,24),"TRACK  /  BEATMAP TEMPO",small,Mint);
-        int count=match.songLibrary?.Count ?? 0;
-        for(int i=0;i<count && i<3;i++)
+        Label(new Rect(84,176,790,28),details,small,Color.white);
+        int first=FirstSong, end=EndSong;
+        Label(new Rect(84,210,405,32),HasFull && !practice ? "FULL TRACKS" : "PRACTICE TRACKS",body,Mint);
+        if(HasFull && Button(new Rect(594,208,266,34),practice ? "SHOW FULL TRACKS" : "SHOW PRACTICE"))
+            practice=!practice;
+        for(int i=first;i<end;i++)
         {
             SongChoice track=match.songLibrary[i];
             if(track==null) continue;
-            float y=239+i*65;
-            Fill(new Rect(84,y,792,56),Panel);
+            float y=254+(i-first)*60;
+            Fill(new Rect(84,y,792,52),Panel);
             trackTempos.TryGetValue(track,out string bpm);
-            Label(new Rect(99,y,415,56),track.songName,body,Color.white);
-            Label(new Rect(528,y,128,56),bpm,body,Gold);
-            if(Button(new Rect(676,y+8,185,40),"FIGHT",true)) { match.LaunchTrack(track); return; }
+            int secs=track.audioClip ? Mathf.RoundToInt(track.audioClip.length) : 0;
+            Label(new Rect(99,y,345,52),track.songName,body,Color.white);
+            Label(new Rect(451,y,190,52),$"{bpm}     {secs/60}:{secs%60:00}",body,Gold);
+            if(Button(new Rect(676,y+6,185,38),"FIGHT",true)) { match.LaunchTrack(track); return; }
         }
-        if(Button(new Rect(84,452,180,35),"BACK")) match.ReturnToTitle();
-        Label(new Rect(305,452,550,35),"Choose a track to start the round.",small,new Color32(178,199,214,255));
+        if(Button(new Rect(84,448,180,35),"BACK")) match.ReturnToTitle();
+        Label(new Rect(282,448,600,35),"Select the stage or fighter button to switch. Rematch keeps your setup.",small,Color.white);
     }
 
     void DrawResult()
@@ -286,7 +306,7 @@ public sealed class MatchMenuView : MonoBehaviour
         string scores=$"PLAYER   {match.player.health.currentHealth} HP      /      RIVAL   {match.enemy.health.currentHealth} HP";
         Label(new Rect(185,197,590,48),scores,body,Color.white);
         if(Button(new Rect(185,267,590,48),"REMATCH",true)) match.ResetFight();
-        if(Button(new Rect(185,338,290,48),"CHANGE TRACK")) match.ReturnToTrackSelection();
+        if(Button(new Rect(185,338,290,48),"CHANGE SETUP")) match.ReturnToTrackSelection();
         if(Button(new Rect(485,338,290,48),"TITLE")) match.ReturnToTitle();
     }
 }

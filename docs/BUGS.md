@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Phase 5E implementation — 2026-12-28
+
+BB-029 and BB-030 have source changes awaiting combined verification. Check six songs, perceptual timing through the last passage, swapped guards/strike contact and ground alignment, visibility against Sunset Relay and all rematches. BB-026 and BB-027 remain open.
+
 ## Phase 5D status — 2026-12-28
 
 - BB-026 open. Confirmed a geometric blind spot under 0.30 units in Main and unnecessary in-range retreat in a policy probe. Updated both sides' inner reach and adaptive movement. The exact owner's sequence, corresponding slash art and real contacts need the combined Unity pass.

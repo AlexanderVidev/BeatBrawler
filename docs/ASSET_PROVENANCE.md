@@ -1,5 +1,11 @@
 # Asset and release provenance
 
+## Phase 5E — 2026-12-28
+
+Lantern Drift, Prism Drive and Voltage Rush are new instrumental OpenAI Sound generations for Beat Brawler. Each is 125 seconds. Game copies use 44.1 kHz Vorbis quality 4 with 1.5 dB attenuation. Maps were analyzed from the encoded copies with Tools/audio_analyzer.py. For Prism Drive only, use bpm=120 and trim=False in librosa.beat.beat_track. Default trimming dropped the final 29 seconds despite a clear 500 ms pulse in the envelope. The other maps use automatic detection. Confirm by ear in Unity before acceptance. Distribution review remains open.
+
+Sunset Relay uses original procedural pixel scenery. Ember and Frost are display names for existing F0 and F1 assets under the same staging and attribution rules. No new third-party art.
+
 Private course baseline only: local music/audio, music maps, character sprites and background assets remain in the historical project/copy. Verify license/permission before any public source, recording or build. Do not publish raw third-party assets or tracks without confirmed authorization. No protected music downloads from external sources.
 
 | Item | Source | Status |

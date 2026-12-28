@@ -651,16 +651,24 @@ public class MatchTests
     }
 
 #if UNITY_EDITOR
-    private static readonly string[] Phase3Tracks = { "slate-circuit", "copper-current", "static-relay" };
+    private static readonly string[] SupportedTracks = { "slate-circuit", "copper-current", "static-relay",
+        "lantern-drift", "prism-drive", "voltage-rush" };
 
     [UnityTest]
-    public IEnumerator SupportedTrackCompletesAt60Fps([ValueSource(nameof(Phase3Tracks))] string track)
+    public IEnumerator SupportedTrackCompletesAt60Fps([ValueSource(nameof(SupportedTracks))] string track)
     {
-        string path = "Assets/Songs/Phase3/" + track;
+        bool full = System.Array.IndexOf(SupportedTracks,track)>=3;
+        string path = (full ? "Assets/Resources/Phase5E/" : "Assets/Songs/Phase3/") + track;
         var clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".ogg");
-        var map = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(path + ".json");
+        var map = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(path + (full ? "-map.json" : ".json"));
         Assert.That(clip, Is.Not.Null);
         Assert.That(map, Is.Not.Null);
+        if(full)
+        {
+            Assert.That(clip.length,Is.InRange(120f,180f));
+            var beats=JsonUtility.FromJson<SongData>(map.text).beats;
+            Assert.Less(clip.length-beats.Last(),2f,"Missing final passage");
+        }
 
         int frameLimit = Application.targetFrameRate;
         int vSync = QualitySettings.vSyncCount;

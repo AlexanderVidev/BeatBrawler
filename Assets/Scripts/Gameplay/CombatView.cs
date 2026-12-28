@@ -24,20 +24,47 @@ public sealed class CombatView : MonoBehaviour
     bool GuardReaction => blocked && impactAt >= strikeAt && Time.time-impactAt >= 0 && Time.time-impactAt < .22f;
     internal bool ShieldVisible => !down && guardBlend > .01f && (fighter.GuardActive || GuardReaction);
 
+    sealed class Skin
+    {
+        internal string name, key;
+        internal int foot, contact;
+        internal Sprite[] idle, run, strike, hit, death;
+        internal bool Valid => idle?.Length>0 && run?.Length>0 && strike?.Length>contact &&
+            hit?.Length>0 && death?.Length>0;
+    }
+    readonly Skin[] skins = {
+        new Skin { name="Ember", key="F0", foot=82, contact=4 },
+        new Skin { name="Frost", key="F1", foot=86, contact=2 }
+    };
+    int skin;
+    internal string FighterName => skins[skin].name;
+    internal bool CanSwap => skins[0].Valid && skins[1].Valid;
+    internal void SetSkin(int index)
+    {
+        if (!skins[index].Valid) return;
+        skin=index;
+        var set=skins[index];
+        idle=set.idle; run=set.run; strike=set.strike; hit=set.hit; death=set.death;
+        home=Vector3.down*.86f;
+        art.sprite=idle[0];
+    }
+
     void Start()
     {
         if (!art) return;
-        bool hero = fighter.team == Team.Player;
         var sheets = gameObject.AddComponent<EchoGrove>();
-        Sprite[] Load(string action) => sheets.LoadFrames((hero ? "F0" : "F1")+action,
-            20*Mathf.Abs(art.transform.lossyScale.y),hero ? 82 : 86);
-        run = Load("Run");
-        strike = Load("Attack1");
-        hit = Load("Hit");
-        death = Load("Death");
-        if (run != null && strike != null && hit != null && death != null) idle = Load("Idle");
-        if (idle != null) home = Vector3.down * .86f;
-        previousX = transform.position.x;
+        foreach(var set in skins)
+        {
+            Sprite[] Load(string action) => sheets.LoadFrames(set.key+action,
+                20*Mathf.Abs(art.transform.lossyScale.y),set.foot);
+            set.run=Load("Run");
+            set.strike=Load("Attack1");
+            set.hit=Load("Hit");
+            set.death=Load("Death");
+            set.idle=Load("Idle");
+        }
+        SetSkin(fighter.team==Team.Player ? 0 : 1);
+        previousX=transform.position.x;
     }
 
     internal void DrawTitleFighter(float x,float floor,float scale,float time,bool mirror)
@@ -65,12 +92,12 @@ public sealed class CombatView : MonoBehaviour
             Pose = preciseBlocked ? CombatPose.PerfectImpact : CombatPose.GuardImpact;
             // No guard sheet exists in the staged CC0 packs. Use a grounded brace/deflection
             // from their existing frames, never the conspicuous slash/contact frames.
-            art.sprite = preciseBlocked ? (fighter.team == Team.Player ? strike[0] : hit[hit.Length-1]) : hit[0];
+            art.sprite = preciseBlocked ? (skin==0 ? strike[0] : hit[hit.Length-1]) : hit[0];
         }
         else if (age >= 0 && age < .12f)
         {
             Pose = CombatPose.Strike;
-            int contact = fighter.team == Team.Player ? 4 : 2;
+            int contact = skins[skin].contact;
             art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
         }
         else if (sinceHit < .16f && !blocked) { Pose = CombatPose.Hit; art.sprite = hit[Mathf.Min(hit.Length-1,(int)(sinceHit*18))]; }
@@ -84,12 +111,12 @@ public sealed class CombatView : MonoBehaviour
         {
             bool entering = Time.time-guardAt < .07f;
             Pose = entering ? CombatPose.GuardEnter : CombatPose.GuardHold;
-            art.sprite = entering && fighter.team == Team.Player ? strike[0] : hit[Mathf.Min(1,hit.Length-1)];
+            art.sprite = entering && skin==0 ? strike[0] : hit[Mathf.Min(1,hit.Length-1)];
         }
         else if (preparing || QueuedStrike)
         {
             Pose = CombatPose.Windup;
-            int contact = fighter.team == Team.Player ? 4 : 2;
+            int contact = skins[skin].contact;
             float lead = (float)(AudioSync.Instance?.SecondsToBeat ?? .2);
             float progress = 1-Mathf.Clamp01(lead/.2f);
             art.sprite = strike[Mathf.Min(contact-1,Mathf.FloorToInt(progress*contact))];
@@ -97,7 +124,7 @@ public sealed class CombatView : MonoBehaviour
         else if (age < .27f)
         {
             Pose = CombatPose.Strike;
-            int contact = fighter.team == Team.Player ? 4 : 2;
+            int contact = skins[skin].contact;
             art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
         }
         else if (fighter.Landing)
@@ -293,7 +320,7 @@ public sealed class CombatView : MonoBehaviour
             {alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
         label.fontSize = Mathf.RoundToInt(16*scale);
         // The hero's raised deflection blade is taller than its braced silhouette.
-        float labelHeight = fighter.team == Team.Player ?
+        float labelHeight = skin==0 ?
             (ActiveCue != null && cue.StartsWith("PERFECT") ? 2.9f : 1.85f) : 1.45f;
         Vector3 point = cam.WorldToScreenPoint(transform.position + Vector3.up*labelHeight);
         float y = Screen.height-point.y;

@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Phase 5E content checkpoint — 2026-12-28
+
+Three 125-second Sound tracks and maps, the Sunset Relay rooftop and selectable Ember/Frost assignments are ready in source. Practice songs remain. Choose the stage, swap fighters and toggle track length from Choose Your Fight. Rematch retains the setup. The two fighters share the existing stats, origin and collision settings. Their names and new stage name are working titles.
+
+Next implement 5F presentation, training and integration. Per owner request, defer all Phase 5 Windows verification until the end of Phase 5. Carry 5B.4 human review, 5C movement, 5D repeated attacks and spacing balance, 5E audio alignment and 5F acceptance forward together. Earlier checkpoints are historical. No native verification claimed here.
+
 ## Phase 5D combat checkpoint — 2026-12-28
 
 Owner requested a combined Windows pass at the end. Carry 5B.4 human acceptance, all 5C and 5D checks together. Implementation can continue before that pass. No Unity verification or phase closure claimed.

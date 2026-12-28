@@ -31,6 +31,42 @@ public class GameManager : MonoBehaviour
         (victoryPanel && victoryPanel.activeInHierarchy);
     private bool hasEnded;
     private MatchMenuView menuView;
+    internal bool Swapped { get; private set; }
+    internal int PracticeCount { get; private set; }
+
+    internal bool SelectFighters(bool swap)
+    {
+        if ((AudioSync.Instance && AudioSync.Instance.IsPlaying) || !player || !enemy) return false;
+        var a=player.GetComponent<CombatView>();
+        var b=enemy.GetComponent<CombatView>();
+        if (!a || !b || !a.CanSwap || !b.CanSwap) return false;
+        a.SetSkin(swap ? 1 : 0);
+        b.SetSkin(swap ? 0 : 1);
+        Swapped=swap;
+        return true;
+    }
+
+    internal bool SelectArena(bool rooftop)
+    {
+        if ((AudioSync.Instance && AudioSync.Instance.IsPlaying) ||
+            !TryGetComponent<EchoGrove>(out var stage) || !stage.Ready) return false;
+        stage.SelectStage(rooftop);
+        return true;
+    }
+
+    void LoadFullSongs()
+    {
+        PracticeCount=songLibrary.Count;
+        foreach(var (key,title) in new[] { ("lantern-drift","Lantern Drift"),
+            ("prism-drive","Prism Drive"), ("voltage-rush","Voltage Rush") })
+        {
+            string path="Phase5E/"+key;
+            var clip=Resources.Load<AudioClip>(path);
+            var map=Resources.Load<TextAsset>(path+"-map");
+            if(!clip || !map) { Debug.LogWarning("Missing full track or map: "+title); continue; }
+            songLibrary.Add(new SongChoice { songName=title,audioClip=clip,beatMapJson=map });
+        }
+    }
     private float? timeScaleBeforePause;
 
     private void OnEnable() { AudioSync.OnSongEnded += ReportSongEnd; }
@@ -106,6 +142,7 @@ public class GameManager : MonoBehaviour
             effects.AddComponent<CombatAudio>();
             if (startMenuPanel && songMenuPanel && songPromptPanel && victoryPanel && songLibrary != null && songLibrary.Count > 0)
             {
+                LoadFullSongs();
                 menuView = gameObject.AddComponent<MatchMenuView>();
                 menuView.Bind(this);
             }
@@ -239,7 +276,7 @@ public class GameManager : MonoBehaviour
         GUI.backgroundColor=background;
         if (GUI.Button(new Rect(left,y+316*scale,(inner-10*scale)*.5f,42*scale),"RESTART",pauseButton)) ResetFight();
         if (GUI.Button(new Rect(left+(inner+10*scale)*.5f,y+316*scale,(inner-10*scale)*.5f,42*scale),
-            "CHANGE TRACK",pauseButton)) ReturnToTrackSelection();
+            "CHANGE SETUP",pauseButton)) ReturnToTrackSelection();
         GUI.backgroundColor = background;
         GUI.color = old;
         GUI.depth = depth;

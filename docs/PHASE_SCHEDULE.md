@@ -1,5 +1,22 @@
 # Beat Brawler - V3.1 execution schedule
 
+## Current scope and execution order — 2026-12-28
+
+The [complete consolidated roadmap V3.0](ROADMAP.md) governs scope, detailed work packages and acceptance; preserve V3.1 execution principles. Phase 5B implemented the baseline and passed the final 7 supplemental Main checks after narrow presentation corrections (30 checked-in before those corrections). Unfinished 5B.4 manual/whole-round acceptance is carried into 5C–5F and Phase 6 rather than falsely closed. The owner expanded the product scope before QA:
+
+| Phase | Status | Work / acceptance focus | Capability |
+|---|---|---|---|
+| 5C.1 | **Next** | Visually upgraded home menu; preserve all existing functional routes | Codex medium |
+| 5C.2–3 | Planned | Full usable screen edges and intentional walk-through crossover, automatic opposing facing, no passive push, consistent hits | Codex medium/high |
+| 5C.4 | Planned | Jump/air/land, shared movement and fair action eligibility | Codex medium/high |
+| 5D | Planned, high priority | Reproduce range exploit; real combat/guard feel; tactical/causal AI 2.0, measurable adaptation, optional charged-attack prototype | Codex medium/high |
+| 5E | Planned | Longer cleared/original music; modest extra arena and two selectable fighters where compatible | Codex medium / ChatGPT creative |
+| 5F | Planned | Clean default HUD, training/debug modes, final presentation, interactive tutorial, mix, full real rounds and manual physical-input coverage | Codex medium / ChatGPT review |
+| 6 | Planned | Full regressions, benchmark/profile, clean Windows release candidate | Codex medium |
+| 7A/7B | Planned | Permission-gated distribution and portfolio | Codex / ChatGPT low–medium |
+
+The previous no-crossing and 4-unit visual-inset rules are explicitly superseded; retain neutral-position stability, fair collision/hit logic and beat/HP gates. No gameplay code is changed by this planning commit.
+
 ## Phase 5B guard and visual validation — 2026-12-28
 
 | Work package | Status | Remaining |

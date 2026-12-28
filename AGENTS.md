@@ -3,7 +3,8 @@
 ## Mission and navigation
 Finish the original Unity/C# rhythm fighter as a reproducible, independently expanded portfolio project. The historical group project and credits are protected. Prefer one polished fight and demonstrated technical outcomes over feature count.
 
-- `docs/PROJECT_PLAN.md`: approved scope and phase gates (V2.0, V3.1 execution overlay).
+- `docs/ROADMAP.md`: current consolidated product scope and phase gates (V3.0; governs conflicts with historical plans).
+- `docs/PROJECT_PLAN.md`: historical V2.0 scope and prior decisions, with supersession link.
 - `docs/ENGINEERING_PROTOCOL.md`: V3.1 operating implementation and task contract.
 - `docs/PHASE_SCHEDULE.md`: V3.1 task/phase assignments, acceptance and user-facing model choices.
 - `docs/PROJECT_STATE.md`: authoritative current progress, blockers and next task.

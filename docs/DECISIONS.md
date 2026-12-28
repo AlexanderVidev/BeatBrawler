@@ -10,3 +10,11 @@
 ### Phase 4 combat and evaluation scope
 
 Use one fixed-tick enemy slide and shared body spacing for the contact follow-up. Keep ordinary guard chip damage and the existing no-crossing rule while evaluating AI. Defer deliberate crossover, perfect guard/parry and jumping until their controls, recovery and fairness rules are decided. Compare all four policies under the same damage, guard and range model. Use Unity separately to judge physical contact and play balance.
+
+## Owner scope revision — 2026-12-28
+
+- D007 — Adopt [consolidated product roadmap V3.0](ROADMAP.md) with Phase 5C–5F before QA; preserve protocol V3.1, baseline and historical decisions for traceability. Home-menu facelift first.
+- D008 — Supersede prior permanent no-crossing and large sprite-extent inset. Fighters may intentionally walk through each other and automatically face the opponent; bounds follow actual usable arena/body, not transient slash extent. Keep functional combat volumes, explicit hit direction and no passive push.
+- D009 — Jumping is adopted with shared ground/air state. Charge attack is a proposed bounded beat-based experiment, not a guaranteed shipped mechanic. Preserve existing guard and timing until deliberate evidence-backed tuning.
+- D010 — Fair adaptive combat is a core quality gate; improve actual tactics/mitigation and demonstrate learning with causal comparisons and full playtesting rather than claiming neural training.
+- D011 — Modest content target: longer original/cleared songs (roughly 2–3 minutes; retain 36-second practice/test tracks), two arenas including Echo Grove, two selectable fighters if compatible, optional expansion only afterward. Default fight overlay should be clean with optional teaching/debug detail. No paid or unauthorized/public assets.

@@ -1,5 +1,24 @@
 # Issue backlog — baseline static findings
 
+## New owner-playtest scope and issue register — 2026-12-28
+
+The owner likes the visual progress but considers the game unfinished. Current governing plan: [ROADMAP.md V3.0](ROADMAP.md). The following issues and adopted feature requirements replace conflicting historical acceptance criteria where noted. Only code inspection/metadata and owner reports are recorded here; no fixes are claimed.
+
+| ID | Priority / phase | Finding or requirement | Acceptance |
+|---|---|---|---|
+| BB-024 | P1 / 5C.1 | Home menu features work but appearance needs a substantial upgrade | Preserve routes and content, art-directed hierarchy, controls, hover/transitions, 720p/1080p. |
+| BB-025 | P0 / 5C.2, supersedes inset part of BB-020 | Both characters stop far from visible screen edges; code confirms shared conservative 4-unit visual-art inset (capped on narrow viewports). | Measured playable bounds near visible edges, body on screen, no slash-driven invisible wall, neutral drift and camera/rematch regression. |
+| BB-014 reopened | P0 / 5C.3 | Owner explicitly wants intentional body pass-through; prior no-crossing clamp is confirmed in both controllers. | Both directions, both edge cases, opponent-facing and accurate mirrored hit/guard geometry; no passive push, stuck overlap, phantom or double damage. Prior no-crossing test expectation intentionally replaced, not silently loosened. |
+| BB-016 adopted | P1 / 5C.4 | Jumping now planned, not merely deferred | Ground/air/land, horizontal air control, aerial crossing, bounds, no infinite jumping, correct combat and lifecycle. |
+| BB-026 | P0 / 5D.1 | Owner reports an opponent safe-distance/edge-of-attack exploit, attack repetition and unreliable blocks; not independently reproduced. | Measure actual attack volumes, ranges, distance, action/guard and recovery; reproduce and remove uncounterable exploit, distinguish intended spacing from unreachable attack behavior; verify hit/whiff mitigation. |
+| BB-027 | P1 / 5D | AI should feel and demonstrably be smarter than attack spam | Fair causal adaptive tactic/prediction evaluation, baseline comparisons, guard and attack rates/outcomes, successful counterplay, difficulty, anti-stall and human full rounds. |
+| BB-028 | P2 / 5D.4 | Consider holding J for charged attack | Prototype bounded charge/release on legal beat, cost/telegraph/AI parity; ship only if supported by playtest and regressions. |
+| BB-029 | P1 / 5E.1 | Short tracks; each of current three metadata durations is 36.0 seconds | Target three longer original/cleared 2–3-minute tracks, retain short tests; full clock/track lifecycle verification. |
+| BB-030 | P2 / 5E.2–3 | New map choice and character choice requested if feasible | Target 2 maps including Echo Grove, 2 selectable existing fighters; shared mechanics, role swapping, compatibility/cleared assets and verified combos. |
+| BB-021/022/023 reopened | P1 / 5F | Improve health bars, clean default fight overlay, richer visuals and actual tutorial | Authoritative HP with no zero fill; no routine debug-text clutter in ordinary fight, optional detailed cues in practice/debug, accessible rhythm/impact cues, stronger visual/audio polish and interactive training. |
+
+The exact charged-attack values, jump physics, music length/selection, and content/style choices remain proposed until design/verification. Preserve shared beat system and normal/perfect guard baseline until deliberate tested tuning.
+
 ## Phase 5B guard and 720p visual checkpoint — 2026-12-28
 
 BB-019: no longer use idle frame zero as the guard. Actual committed guard has entry/hold/release and distinct ordinary and perfect impact pose/FX. Ordinary block is cyan and labels chip damage; perfect block is gold and explicitly indicates zero damage; unguarded hit is red. Captures exposed a residual shield on the unguarded impact, corrected by gating the shield on actual guard/confirmed guarded reaction and clearing blend on unguarded damage. A new actual accepted strike has precedence over an old guard reaction. Existing guard durations, 75 ms precision window and damage values remain unchanged. BB-018/020: both player slash captures at the playable left/right limits in 1280×720 showed whole silhouettes and grounded feet; both actual neutral approaches passed zero drift. Remaining subjective visual quality, rival/1080p edges, physical controls, mix and full rounds are open. Standalone guard artwork is not available in the cleared sheets; reuse rather than introducing incompatible/uncleared art.

@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Owner expanded roadmap — 2026-12-28
+
+The complete current plan is now [ROADMAP.md (V3.0)](ROADMAP.md). Baseline remains `f93e391`; no new implementation in this planning checkpoint. Owner likes the current menu features and improvement, requests stronger home-menu identity, actual full screen-edge travel, body pass-through and mutual automatic facing, jumping, better combat/AI defense/range behavior, longer songs, cleaner fight overlay/health presentation, possible charged attack, multiple maps and character choice. Existing code confirms the conservative 4-unit visual inset and no-crossing body clamp; these are now deliberate requirements changes. Track metadata confirms all three are 36.0 s. Attack spam, unreliable blocking and edge-of-reach exploit are owner reports awaiting reproduction; no cause or fix claimed.
+
+**Next:** Phase 5C.1 home-menu visual facelift preserving current functionality, then 5C.2–4 edge/crossover/jump mechanics. 5D AI/combat is a high-priority acceptance gate. Charge is a conditional prototype; longer cleared tracks, small map/fighter selection and final overlay/training in 5E/5F. Carry open 5B.4 human playtest/visual/audio checks forward; do not enter QA or release until revised acceptance gates pass. Private continuation branch only.
+
 ## Phase 5B guard-presentation and 720p checkpoint — 2026-12-28
 
 Implemented explicit entry, braced hold, ordinary impact, perfect deflection and release poses for both Echo Grove fighters. The staged CC0 sheets lack a standalone guard animation, so the existing grounded non-slash frames are reused with authored pose transitions and distinct motion; no new asset or license was introduced. Gold perfect-block/0, cyan block/chip and red unguarded-hit cues now differ in color, geometry and text. The shield is shown only for actual guard or recent confirmed guarded impact, and an unguarded hit clears it. A newly committed strike supersedes old guard feedback motion. No gameplay, damage, timing, hitbox or AI changes.

@@ -1,5 +1,7 @@
 # Beat Brawler — Final Portfolio Development Plan V2.0
 
+> **Current scope supersession — 2026-12-28:** See [Consolidated product roadmap V3.0](ROADMAP.md) for the full current plan, phases 1–7, acceptance gates, status and priorities. The owner has reopened the no-crossing/large arena inset decisions and adopted jumping, improved AI, home menu and HUD polish. Charge is a conditional experiment; longer music and small selectable arena/fighter expansion are planned. Phase 5C–5F now precede Phase 6. This V2.0 historical plan remains below for provenance; where scope, order or status conflicts, ROADMAP.md governs. Engineering protocol V3.1, fair beat rules, source preservation, and licensing/publication gates remain intact.
+
 **Status:** Phase 5A design and source assets complete; current gates and tool assignments in [PHASE_SCHEDULE.md](PHASE_SCHEDULE.md). The final [Phase 5A art direction](PHASE_5A_ART_DIRECTION.md) supersedes earlier character/background candidates in this historical plan.
 
 **Original project:** [AlexanderVidev/Beat-Brawler](https://github.com/AlexanderVidev/Beat-Brawler) (private).

@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Phase 5F source checkpoint — 2026-12-28
+
+Next is the combined Phase 5 review in TEST_MATRIX.md. Phase 5C still requires the full Windows movement and menu checks. Keep 5D balance and all other Phase 5 gates open until tested. Earlier status entries are historical.
+
+5F adds true-HP mirrored bars, compact rhythm cues, optional coaching, seven practical lessons, saved pause preferences, landing and KO presentation, shadows and playback trims. The Windows Unity 6000.7.1f1 editor, physical keyboard, art, playability and listening checks remain pending. Capture failures, fix and rerun before Phase 6.
+
 ## Phase 5E content checkpoint — 2026-12-28
 
 Three 125-second Sound tracks and maps, the Sunset Relay rooftop and selectable Ember/Frost assignments are ready in source. Practice songs remain. Choose the stage, swap fighters and toggle track length from Choose Your Fight. Rematch retains the setup. The two fighters share the existing stats, origin and collision settings. Their names and new stage name are working titles.

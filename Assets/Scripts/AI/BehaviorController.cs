@@ -119,6 +119,17 @@ public class BehaviorController : MonoBehaviour
     private void HandleBeat()
     {
         var sync = AudioSync.Instance;
-        if (sync != null && sync.IsPlaying) ProcessBeat(sync.CurrentSongData, sync.CurrentBeatIndex);
+        if (!sync || !sync.IsPlaying) return;
+        var match=GameManager.Instance;
+        if(match && match.Lesson!=null && match.enemy && match.enemy.gameObject==gameObject &&
+            match.enemy is ReactiveEnemyController rival)
+        {
+            int beat=sync.CurrentBeatIndex;
+            bool warn=match.Lesson.Warn(beat,rival.CanReachOpponent());
+            rival.OnAIDecision(beat,new OpponentDecision(warn ? CombatAction.Attack : CombatAction.Idle,
+                OpponentState.Neutral,MoveIntent.Hold,0,default,"lesson"),0);
+            return;
+        }
+        ProcessBeat(sync.CurrentSongData,sync.CurrentBeatIndex);
     }
 }

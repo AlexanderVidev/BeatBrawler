@@ -194,6 +194,49 @@ var release=new ChargeProbe();
 if(release.Step(1,true,false)!=0 || release.Step(2,false,false)!=16 || release.Step(2,false,false)!=0 ||
    release.Step(3,false,false)!=0 || release.Step(4,false,false)!=10)throw new Exception("Charge recovery");
 
+foreach(int sign in new[]{-1,1})
+{
+    var lesson=new TrainingLesson(-3*sign,3*sign);
+    void Check(TrainingLesson.Step expected)
+    {
+        if(lesson.Current!=expected) throw new Exception($"Training expected {expected}, got {lesson.Current}");
+    }
+    lesson.Contact(true,false,false,0);
+    Check(TrainingLesson.Step.Move);
+    lesson.Observe(-2*sign,3*sign,false);
+    Check(TrainingLesson.Step.Cross);
+    lesson.Observe(4*sign,3*sign,false);
+    Check(TrainingLesson.Step.Jump);
+    lesson.Observe(4*sign,3*sign,true);
+    Check(TrainingLesson.Step.Jump);
+    lesson.Observe(4*sign,3*sign,false);
+    Check(TrainingLesson.Step.Strike);
+    if(lesson.Warn(4,true))throw new Exception("Premature attack");
+    lesson.Contact(true,false,false,-1);
+    Check(TrainingLesson.Step.Strike);
+    lesson.Contact(true,false,false,2);
+    if(!lesson.Warn(4,true)||lesson.Warn(5,true)||lesson.Warn(8,false))throw new Exception("Warning cadence");
+    lesson.Contact(false,false,false,5);
+    Check(TrainingLesson.Step.Guard);
+    lesson.Contact(false,true,false,9);
+    lesson.Contact(false,true,false,13);
+    Check(TrainingLesson.Step.Perfect);
+    lesson.Contact(false,true,true,17);
+    lesson.Contact(true,false,false,17);
+    lesson.Contact(true,false,false,19);
+    Check(TrainingLesson.Step.Counter);
+    lesson.Contact(false,true,false,21);
+    lesson.Rebase(-3*sign,3*sign);
+    lesson.Contact(true,false,false,22);
+    lesson.Contact(false,false,false,25);
+    lesson.Contact(true,false,false,26);
+    Check(TrainingLesson.Step.Counter);
+    lesson.Contact(false,true,false,29);
+    lesson.Contact(true,false,false,30);
+    Check(TrainingLesson.Step.Complete);
+}
+Console.Error.WriteLine("PASS: both sides, seven lesson steps, missed guards, early/late counters, rebase");
+
 sealed class ChargeProbe
 {
     int start=-1,last=-1,recover=-1;

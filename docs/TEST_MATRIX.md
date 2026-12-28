@@ -1,5 +1,23 @@
 # Verification matrix
 
+## Combined Phase 5 Windows review — all items pending
+
+Use the asset-complete Windows development copy, Unity 6000.7.1f1. Preserve local-only staged assets. Record branch SHA, resolution, editor version, logs, screenshots, inputs and any failures. Run full EditMode and PlayMode suites and refresh supplemental Main tests from evidence/Phase5BMainSceneChecks.cs.txt. Repeat at 1280×720 and 1920×1080. The detailed 5C, 5D and 5E procedures below remain in force.
+
+- [ ] **5C first — movement and menus.** Physically hold A/D and arrows to each edge. Check both fighters, neutral drift ≤0.035, camera changes, ground and air crossovers in both directions, stable facing at overlap, active strikes, guards, jump limits, landing, pause, KO, rematch and keyboard/mouse routes.
+- [ ] 5A and 5B — check staged art, attribution, character scale, grounded feet, run and slash poses, both guard reactions, impact sounds, settings and original human playtest.
+- [ ] 5D — reproduce every-beat J and edge baiting. Check scripted vs adaptive behavior, spam, guard, telegraph, recovery, 10/2/0 damage, 75 ms precision, pressure resets and F8 traces. Standard lost 30/30 against spam in the simplified simulation. Charge is disabled.
+- [ ] 5E — run all 24 launch combinations plus full rounds across tiers, six tracks, both arenas and both roles. Listen for alignment and natural endings. Test pause, restart, KO and rematch.
+- [ ] 5F — verify one set of mirrored bars, 100, 1 and 0 HP, K.O. reveal, rhythm windows, attack/recovery symbols, shadows, landing and legibility in both arenas. Toggle Match coaching, reduced motion, music and effects. Resume and relaunch to verify persistence. Listen for pulse masking, overlap and clipping.
+- [ ] How to Play > Start Training — pass each step using real input. Intentionally miss, block early, use perfect timing, miss the counter and try again. Let the song end and confirm step retention. Check restart, completion, Train Again, Change Setup and the return to normal AI. Repeat on both sides.
+- [ ] Record and fix defects, rerun affected tests and review full integration before closing Phase 5.
+
+### 5F offline evidence
+
+Roslyn 4.8 / .NET 8 compatibility runs of CombatCadenceCheck and TimingCheck (all six maps) passed including both-sided training, invalid contacts, missed timing, rebase and 967/967 dispatches. Normal and DEVELOPMENT_BUILD gameplay compatibility compiles passed with the earlier Unity 2021 reference substitutions and three serialized-field warnings. These are separate from Unity tests.
+
+FFmpeg ebur128 measured Lantern Drift at -21.1, Prism Drive at -18.1 and Voltage Rush at -15.9 LUFS integrated. Respective gain factors 1.24, 0.88 and 0.68 target about -19.2 before master gain. Generated cue peaks at the new 0.52 effects default were 0.322 before swing trim. Swing RMS was -19.82 dBFS versus -23.39 for hit, so swing gain is now 0.62 of the other cues. A real listening pass remains necessary.
+
 ## Phase 5E — combined Phase 5 checklist addition, 2026-12-28
 
 Run after 5F with the earlier Phase 5 lists. Import with the staged Echo Grove assets in Unity 6000.7.1f1. Run full EditMode and PlayMode suites. Allow over eight minutes for six real-time tracks alone. Refresh the supplemental Main fixture from evidence/Phase5BMainSceneChecks.cs.txt. EveryStageAndSideSupportsBothSongLengthsAndRematch covers 24 launch/reset combinations and mid-fight rejection. Inspect both resolutions with keyboard and mouse. Check role-specific windup, guard, jump, edge, death, pause, restart, return to setup and unchanged stats. Listen for pulse alignment, section transitions, endings and mix levels. Test actual long matches, KO and time-out. Repeat 5D pressure and range profiles on full tracks.

@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Phase 5F implementation — 2026-12-28
+
+BB-021/022/023 source changes await rendered and interactive acceptance. In particular, verify no residual HP color at zero, no duplicated legacy bars, readable action signals without coaching, real lesson progress across loops and return to normal AI. Guard and jump poses still use the staged sheets. Keep BB-024, BB-025, BB-014, BB-016 (5C), BB-026/027 (5D) and BB-029/030 (5E) open for the same review.
+
 ## Phase 5E implementation — 2026-12-28
 
 BB-029 and BB-030 have source changes awaiting combined verification. Check six songs, perceptual timing through the last passage, swapped guards/strike contact and ground alignment, visibility against Sunset Relay and all rematches. BB-026 and BB-027 remain open.

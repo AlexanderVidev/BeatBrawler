@@ -5,10 +5,20 @@ internal enum CombatCue { Swing, Hit, Block, PerfectBlock, Knockout }
 
 internal static class PresentationSettings
 {
-    private static float music = .8f, effects = .65f;
+    private static float music = Mathf.Clamp01(PlayerPrefs.GetFloat("BB.music",.8f));
+    private static float effects = Mathf.Clamp01(PlayerPrefs.GetFloat("BB.effects",.52f));
+    internal static bool Coaching {get;set;} = PlayerPrefs.GetInt("BB.coach",0)!=0;
+    internal static void Save()
+    {
+        PlayerPrefs.SetFloat("BB.music",Music);
+        PlayerPrefs.SetFloat("BB.effects",Effects);
+        PlayerPrefs.SetInt("BB.coach",Coaching?1:0);
+        PlayerPrefs.SetInt("BB.reduced",ReducedEffects?1:0);
+        PlayerPrefs.Save();
+    }
     internal static float Music { get => music; set => music = Mathf.Clamp01(value); }
     internal static float Effects { get => effects; set => effects = Mathf.Clamp01(value); }
-    internal static bool ReducedEffects { get; set; }
+    internal static bool ReducedEffects { get; set; } = PlayerPrefs.GetInt("BB.reduced",0)!=0;
 }
 
 // Original non-musical sound effects. No source recordings or song data are used.
@@ -102,7 +112,8 @@ public sealed class CombatAudio : MonoBehaviour
         if (PresentationSettings.Effects > 0)
         {
             instance.source.volume = PresentationSettings.Effects;
-            instance.source.PlayOneShot(instance.clips[(int)cue]);
+            // Leave headroom when the whoosh and contact start together.
+            instance.source.PlayOneShot(instance.clips[(int)cue],cue==CombatCue.Swing ? .62f : 1f);
         }
     }
 

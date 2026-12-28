@@ -45,6 +45,17 @@ public sealed class EchoGrove : MonoBehaviour
     Sprite[] forest;
     readonly List<SpriteRenderer> grove = new();
     SpriteRenderer skyline;
+    SpriteRenderer heroShadow, rivalShadow;
+    GameManager match;
+
+    static void GroundShadow(SpriteRenderer shadow,Fighter subject)
+    {
+        if(!shadow || !subject) return;
+        float height=Mathf.Clamp01((subject.transform.position.y+2.4f)/JumpArc.Apex);
+        shadow.transform.position=new Vector3(subject.transform.position.x,-3.24f,0);
+        shadow.transform.localScale=new Vector3(Mathf.Lerp(1.1f,.52f,height),.063f,1);
+        shadow.color=new Color(.04f,.055f,.11f,Mathf.Lerp(.72f,.23f,height));
+    }
     internal bool Rooftop { get; private set; }
     internal bool Ready => skyline && forest != null;
     internal void SelectStage(bool rooftop)
@@ -169,12 +180,20 @@ public sealed class EchoGrove : MonoBehaviour
             lights.Add(Bar(x,-1.76f,.31f,.47f,-12,copper));
             Bar(x,-1.77f,.04f,.5f,-11,ink);
         }
+        match=GetComponent<GameManager>();
+        heroShadow=Bar(0,-3.24f,1,.06f,-10,ink);
+        rivalShadow=Bar(0,-3.24f,1,.06f,-10,ink);
         AudioSync.OnBeat += Illuminate;
     }
 
     void Illuminate() => pulse = PresentationSettings.ReducedEffects ? 0 : 1;
     void Update()
     {
+        if(match)
+        {
+            GroundShadow(heroShadow,match.player);
+            GroundShadow(rivalShadow,match.enemy);
+        }
         pulse = PresentationSettings.ReducedEffects ? 0 : Mathf.MoveTowards(pulse,0,Time.deltaTime*4);
         foreach(var lamp in lights)
             lamp.color = Color.Lerp(Rooftop ? new Color32(92,219,244,255) : new Color32(245,153,72,255),new Color32(255,245,190,255),pulse);

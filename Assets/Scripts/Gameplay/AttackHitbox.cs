@@ -5,6 +5,7 @@ public class AttackHitbox : MonoBehaviour
 {
     private Fighter owner;
     private int damage;
+    private int onsetBeat;
     private float ttl;
     private BoxCollider2D col;
     private readonly HashSet<Fighter> hitSet = new HashSet<Fighter>();
@@ -13,6 +14,7 @@ public class AttackHitbox : MonoBehaviour
     {
         this.owner = owner;
         this.damage = damage;
+        onsetBeat=AudioSync.Instance ? AudioSync.Instance.CurrentBeatIndex : -1;
         this.ttl = lifetime;
 
         transform.SetParent(owner.attackOrigin, worldPositionStays: false);
@@ -59,6 +61,11 @@ public class AttackHitbox : MonoBehaviour
 #endif
         if (f.GuardActive && f.TryGetComponent<BehaviorController>(out var defender))
             defender.RecordBlock();
+        var match=GameManager.Instance;
+        bool training=match && match.Lesson!=null;
+        bool guard=f.GuardActive, perfect=f.PerfectActive;
+        if(training && f.health && f.health.currentHealth<=damage) f.health.HealFull();
         f.ReceiveHit(damage);
+        if(training) match.TrainingContact(owner,f,guard,perfect,onsetBeat);
     }
 }

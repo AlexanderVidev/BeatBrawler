@@ -18,7 +18,7 @@ public sealed class CombatView : MonoBehaviour
     GUIStyle label;
     Sprite[] idle, run, strike, hit, death;
     float previousX;
-    float guardBlend;
+    float guardBlend, tilt;
     internal bool HasReplacementArt => idle != null;
     bool QueuedStrike => fighter is PlayerController p && p.QueuedAction == CombatAction.Attack;
     bool GuardReaction => blocked && impactAt >= strikeAt && Time.time-impactAt >= 0 && Time.time-impactAt < .22f;
@@ -163,6 +163,7 @@ public sealed class CombatView : MonoBehaviour
 
     public void ResetView()
     {
+        tilt=0;
         down = wasGuarding = wasPreparing = false;
         impactAt = deathAt = strikeAt = -10;
         guardAt = guardExitAt = -10;
@@ -229,7 +230,7 @@ public sealed class CombatView : MonoBehaviour
         float side = Mathf.Sign(art.transform.localScale.x);
         if (wasGuarding && !fighter.GuardActive) guardExitAt = Time.time;
         float reaction = Mathf.Clamp01((Time.time-impactAt)/.19f);
-        float kick = Mathf.Sin(reaction * Mathf.PI) * (blocked ? .045f : .13f);
+        float kick = PresentationSettings.ReducedEffects ? 0 : Mathf.Sin(reaction * Mathf.PI) * (blocked ? .045f : .13f);
         float fall = down ? Mathf.SmoothStep(0,1,(Time.time-deathAt)/.32f) : 0;
         bool preparing = fighter.CanAct && fighter is ReactiveEnemyController enemy && enemy.WindingUp;
         float thrust = Mathf.Sin(Mathf.Clamp01((Time.time-strikeAt)/.25f)*Mathf.PI);
@@ -242,8 +243,10 @@ public sealed class CombatView : MonoBehaviour
             DrawFrame(preparing);
             bool guarding = Pose == CombatPose.GuardEnter || Pose == CombatPose.GuardHold ||
                             Pose == CombatPose.GuardImpact || Pose == CombatPose.PerfectImpact || Pose == CombatPose.GuardRelease;
-            float deflect = Pose == CombatPose.PerfectImpact ? 3*Mathf.Sin(reaction*Mathf.PI) : 0;
-            float tilt = Pose == CombatPose.Rise ? -8 : Pose == CombatPose.Fall ? 6 : 0;
+            float deflect = !PresentationSettings.ReducedEffects && Pose == CombatPose.PerfectImpact ? 3*Mathf.Sin(reaction*Mathf.PI) : 0;
+            float wanted = Pose==CombatPose.Rise ? -8 : Pose==CombatPose.Fall ? 6 : 0;
+            tilt=PresentationSettings.ReducedEffects ? 0 : Mathf.MoveTowards(tilt,wanted,Time.deltaTime*150);
+            if(Pose==CombatPose.Land && !PresentationSettings.ReducedEffects) tilt=3;
             float brace = Pose == CombatPose.PerfectImpact ? kick*.5f-.025f*guardBlend : -kick-.045f*guardBlend;
             art.transform.localPosition = home + new Vector3(side*(guarding ? brace : lean-kick),0,0);
             art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(tilt+kick*50-(guarding ? 5*guardBlend+deflect : 0)));
@@ -325,12 +328,25 @@ public sealed class CombatView : MonoBehaviour
         Vector3 point = cam.WorldToScreenPoint(transform.position + Vector3.up*labelHeight);
         float y = Screen.height-point.y;
         if (fighter.team == Team.Enemy) y -= 36*scale;
+        bool coach=GameManager.Instance && GameManager.Instance.Coaching;
         if (fighter.CanAct && fighter is ReactiveEnemyController enemy)
         {
-            if (enemy.WindingUp)
-                Tag(point.x,y-37*scale,"INCOMING   /   HOLD K",Gold,222*scale,scale);
-            else if (enemy.CounterWindow && Time.time-strikeAt > .12f)
-                Tag(point.x,y-37*scale,"COUNTER   /   J",Mint,182*scale,scale);
+            bool opening=enemy.CounterWindow && Time.time-strikeAt > .12f;
+            if (coach && (enemy.WindingUp || opening))
+                Tag(point.x,y-37*scale,enemy.WindingUp ? "INCOMING   /   HOLD K" : "COUNTER   /   J",
+                    enemy.WindingUp ? Gold : Mint,222*scale,scale);
+            else if(enemy.WindingUp || opening)
+            {
+                // Converging chevrons signal danger. Open brackets mark recovery.
+                var mid=new Vector2(point.x,y);
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    var tip=mid+Vector2.right*sign*(opening?15:4)*scale;
+                    var arm=Vector2.right*sign*(opening?-8:8)*scale;
+                    Segment(tip,tip+arm+Vector2.up*7*scale,3*scale,opening?Mint:Gold);
+                    Segment(tip,tip+arm-Vector2.up*7*scale,3*scale,opening?Mint:Gold);
+                }
+            }
         }
         float side = Mathf.Sign(art.transform.localScale.x);
         if (ShieldVisible)
@@ -364,52 +380,19 @@ public sealed class CombatView : MonoBehaviour
                 Segment(from,from+direction*(i%2==0 ? 15 : 9)*scale,3*scale,spark);
             }
         }
+        if(!PresentationSettings.ReducedEffects && fighter.Landing)
+        {
+            var foot=cam.WorldToScreenPoint(transform.position+Vector3.down*.86f);
+            var pivot=new Vector2(foot.x,Screen.height-foot.y);
+            for(int sign=-1;sign<=1;sign+=2)
+                Segment(pivot+Vector2.right*sign*9*scale,pivot+new Vector2(sign*30,-4)*scale,
+                    2*scale,new Color(1,.91f,.71f,.72f));
+        }
+        if(!coach) return;
         if (ActiveCue != null)
             Tag(point.x,y,cue,cue.StartsWith("PERFECT") ? Gold : cue.StartsWith("BLOCK") ? Mint :
                 cue.StartsWith("HIT") ? HitTint : Gold,190*scale,scale);
         else if (fighter.GuardActive)
             Tag(point.x,y,"GUARD",Mint,106*scale,scale);
-        if (fighter is PlayerController player && clock && clock.IsPlaying && !clock.IsPaused)
-        {
-            float cx = Screen.width*.5f;
-            label.normal.textColor = Color.white;
-            GUI.Label(new Rect(Screen.width*.03f,0,120*scale,Screen.height*.05f),"PLAYER",label);
-            GUI.Label(new Rect(Screen.width*.97f-120*scale,0,120*scale,Screen.height*.05f),"RIVAL",label);
-            GUI.Label(new Rect(cx-64*scale,Screen.height*.035f,128*scale,Screen.height*.06f),
-                clock.CurrentBeatIndex < 0 ? "READY" : "BEAT  " + (clock.CurrentBeatIndex+1),label);
-            float top = Screen.height*.12f;
-            label.fontSize = Mathf.RoundToInt(13*scale);
-            string track = GameManager.selectedSong != null ? GameManager.selectedSong.songName : "";
-            string bpm = clock.CurrentSongData != null ? Mathf.RoundToInt(clock.CurrentSongData.bpm)+" BPM" : "";
-            GUI.Label(new Rect(cx-190*scale,top+20*scale,380*scale,24*scale),track+"   |   "+bpm,label);
-            label.fontSize = Mathf.RoundToInt(16*scale);
-            float distance = Mathf.Clamp01((float)clock.SecondsToBeat / Mathf.Max(.2f,clock.BeatInterval));
-            var saved = GUI.color;
-            GUI.color = new Color32(16,24,39,225);
-            GUI.DrawTexture(new Rect(cx-136*scale,top,272*scale,14*scale),Texture2D.whiteTexture);
-            float interval = Mathf.Max(.2f,clock.BeatInterval);
-            float validWidth = 126*scale*Mathf.Clamp01(player.inputLeadSeconds/interval);
-            float perfectWidth = 126*scale*Mathf.Clamp01(Fighter.PerfectWindow/interval);
-            GUI.color = new Color32(28,92,82,255);
-            GUI.DrawTexture(new Rect(cx-validWidth,top,2*validWidth,14*scale),Texture2D.whiteTexture);
-            GUI.color = new Color32(122,93,47,255);
-            GUI.DrawTexture(new Rect(cx-perfectWidth,top,2*perfectWidth,14*scale),Texture2D.whiteTexture);
-            GUI.color = Gold;
-            GUI.DrawTexture(new Rect(cx-2*scale,top-4*scale,4*scale,22*scale),Texture2D.whiteTexture);
-            GUI.color = Mint;
-            for (int sign=-1;sign<=1;sign+=2)
-                GUI.DrawTexture(new Rect(cx+(sign*distance*126-4)*scale,top+2*scale,8*scale,10*scale),Texture2D.whiteTexture);
-            GUI.color = saved;
-            bool ready = clock.TryGetInputBeat(player.inputLeadSeconds,out _);
-            bool precise = clock.TryGetInputBeat(Fighter.PerfectWindow,out _);
-            string queued = player.QueuedAction == CombatAction.Attack ? "STRIKE QUEUED" :
-                player.QueuedAction == CombatAction.Guard ? "GUARD QUEUED" : null;
-            if (queued != null)
-                Tag(cx,Screen.height-90*scale,queued,Mint,190*scale,scale);
-            Tag(Screen.width*.5f,Screen.height-54*scale,
-                precise ? "J  STRIKE    /    TAP K  PERFECT BLOCK" :
-                ready ? "NOW    J  STRIKE     HOLD K  GUARD" : "WAIT FOR BEAT   /   HOLD K TO GUARD",
-                ready ? Mint : Color.white,380*scale,scale);
-        }
     }
 }

@@ -71,6 +71,40 @@ public class Phase4MainSceneChecks
         }
     }
 
+    [UnityTest]
+    public IEnumerator TrainingLifecycleRestoresMatchControls()
+    {
+        Assert.IsFalse(gm.StartTraining());
+        gm.ReturnToTitle();
+        bool coaching=PresentationSettings.Coaching;
+        Assert.IsTrue(gm.StartTraining());
+        Assert.IsTrue(gm.Coaching);
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        p.ReadInput=()=>(0,false,false);
+        p.MoveHorizontally(1,(e.MovementX-p.MovementX+1)/p.moveSpeed);
+        yield return null;
+        yield return null;
+        Assert.AreEqual(TrainingLesson.Step.Jump,gm.Lesson.Current);
+        Assert.IsTrue(p.TryJump());
+        yield return new WaitForSeconds(.8f);
+        Assert.AreEqual(TrainingLesson.Step.Strike,gm.Lesson.Current);
+        Assert.IsFalse(e.WindingUp || e.GuardActive);
+        gm.PauseFight();
+        Assert.IsFalse(gm.GetComponent<MatchMenuView>().HudVisible);
+        gm.ResumeFight();
+        Assert.AreEqual(TrainingLesson.Step.Strike,gm.Lesson.Current);
+        gm.ResetFight();
+        Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
+        gm.ReturnToTrackSelection();
+        Assert.IsNull(gm.Lesson);
+        Assert.AreEqual(coaching,gm.Coaching);
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[1]));
+        Assert.IsNull(gm.Lesson);
+        yield return null;
+        Assert.IsTrue(gm.GetComponent<MatchMenuView>().HudVisible);
+    }
+
     [UnityTearDown]
     public IEnumerator Cleanup()
     {
@@ -287,7 +321,8 @@ public class Phase4MainSceneChecks
         Assert.IsTrue(AudioSync.Instance.IsPlaying);
         yield return null;
         foreach (var hud in Object.FindObjectsByType<HealthBarUI>(FindObjectsInactive.Include))
-            Assert.AreEqual(1,hud.GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual(0,hud.GetComponent<CanvasGroup>().alpha,"legacy HUD stays hidden");
+        Assert.IsTrue(gm.GetComponent<MatchMenuView>().HudVisible);
         Assert.IsTrue(CombatView.CombatOverlayAllowed);
         gm.enemy.ReceiveHit(1000);
         Assert.IsFalse(CombatView.CombatOverlayAllowed);

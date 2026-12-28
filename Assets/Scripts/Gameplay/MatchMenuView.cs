@@ -65,7 +65,7 @@ public sealed class MatchMenuView : MonoBehaviour
     {
         if (!match.MenuVisible) { confirmHeld = false; page = -1; }
         foreach (var previous in healthGroups)
-            if(previous.group) previous.group.alpha = match.MenuVisible ? 0 : previous.alpha;
+            if(previous.group) previous.group.alpha = 0; // Legacy sliders still receive HP events for compatibility.
     }
 
     private void OnDestroy()
@@ -154,8 +154,108 @@ public sealed class MatchMenuView : MonoBehaviour
     }
 
 
+    internal bool HudVisible => match && !match.MenuVisible && AudioSync.Instance &&
+        AudioSync.Instance.IsPlaying && !AudioSync.Instance.IsPaused;
+
+    internal static float LifeFraction(int hp,int maximum) =>
+        maximum>0 ? Mathf.Clamp01((float)hp/maximum) : 0;
+
+    void Life(Fighter fighter,CombatView view,bool right)
+    {
+        var hp=fighter.health;
+        float fraction=LifeFraction(hp.currentHealth,hp.maxHealth);
+        float x=right ? 590 : 20;
+        Color accent=right ? Gold : Mint;
+        Color paint=fraction<=.2f ? new Color32(255,114,94,255) : accent;
+        Fill(new Rect(x,14,350,48),Ink);
+        Fill(new Rect(right ? x+346 : x,14,4,48),accent);
+        string name=view && view.HasReplacementArt ? view.FighterName.ToUpperInvariant() : "";
+        string role=right ? "RIVAL" : "YOU";
+        string hpText=$"{hp.currentHealth} / {hp.maxHealth}";
+        Label(new Rect(x+12,15,174,24),right ? hpText : role+"   /   "+name,small,right ? Color.white : accent);
+        var align=small.alignment;
+        small.alignment=TextAnchor.MiddleRight;
+        Label(new Rect(x+164,15,174,24),right ? name+"   /   "+role : hpText,small,right ? accent : Color.white);
+        small.alignment=align;
+        float left=x+12, span=326, fill=span*fraction;
+        Fill(new Rect(left,41,span,13),new Color32(46,58,76,255));
+        if(fill>0)
+        {
+            float start=right ? left+span-fill : left;
+            Fill(new Rect(start,41,fill,13),paint);
+            Fill(new Rect(start,41,fill,3),new Color(1,1,1,.38f));
+        }
+        for(int i=1;i<10;i++) Fill(new Rect(left+span*i/10,41,1,13),Ink);
+    }
+
+    void DrawHud()
+    {
+        Life(match.player,hero,false);
+        Life(match.enemy,rival,true);
+        var clock=AudioSync.Instance;
+        var player=(PlayerController)match.player;
+        float interval=Mathf.Max(.2f,clock.BeatInterval);
+        float distance=Mathf.Clamp01((float)clock.SecondsToBeat/interval);
+        bool ready=clock.TryGetInputBeat(player.inputLeadSeconds,out _);
+        bool precise=clock.TryGetInputBeat(Fighter.PerfectWindow,out _);
+        Fill(new Rect(376,14,208,48),Ink);
+        Label(new Rect(376,14,208,25),clock.CurrentBeatIndex<0 ? "READY" :
+            Mathf.RoundToInt(clock.CurrentSongData.bpm)+" BPM",button,Color.white);
+        float valid=94*Mathf.Clamp01(player.inputLeadSeconds/interval);
+        float perfect=94*Mathf.Clamp01(Fighter.PerfectWindow/interval);
+        Fill(new Rect(386,42,188,10),Panel);
+        Fill(new Rect(480-valid,42,2*valid,10),new Color32(28,111,96,255));
+        Fill(new Rect(480-perfect,42,2*perfect,10),new Color32(163,115,42,255));
+        Fill(new Rect(479,38,2,18),Color.white);
+        float marker=precise ? 16 : ready ? 12 : 8;
+        for(int sign=-1;sign<=1;sign+=2)
+            Fill(new Rect(477+sign*distance*91,47-marker*.5f,6,marker),precise ? Gold : ready ? Mint : Color.white);
+        if(!match.Coaching) return;
+        string prompt=precise ? "TAP K   /   PERFECT" : ready ? "J   /   STRIKE       K   /   GUARD" : "WAIT FOR THE BEAT";
+        if(player.QueuedAction!=CombatAction.Idle)
+            prompt=player.QueuedAction==CombatAction.Attack ? "STRIKE QUEUED" : "GUARD QUEUED";
+        Fill(new Rect(328,494,304,30),Ink);
+        Label(new Rect(328,494,304,30),prompt,button,precise ? Gold : Mint);
+        var lesson=match.Lesson;
+        if(lesson==null) return;
+        bool reachable=match.LessonInRange;
+        Fill(new Rect(90,69,780,36),Ink);
+        Label(new Rect(98,69,72,36),((int)lesson.Current+1)+" / 7",button,Gold);
+        Label(new Rect(174,69,690,36),lesson.Hint(clock.CurrentBeatIndex,reachable),body,Color.white);
+    }
+
     void OnGUI()
     {
+        if(match && Visible(match.victoryPanel) && Time.unscaledTime<match.RevealResultAt)
+        {
+            if(Event.current.type==EventType.Repaint)
+            {
+                Styles();
+                float factor=Mathf.Min(Screen.width/960f,Screen.height/540f);
+                var matrix=GUI.matrix;
+                GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*factor)/2,0,0),
+                    Quaternion.identity,new Vector3(factor,factor,1));
+                try
+                {
+                    Life(match.player,hero,false);
+                    Life(match.enemy,rival,true);
+                    Fill(new Rect(376,14,208,48),Ink);
+                    Label(new Rect(376,14,208,48),"K.O.",button,Gold);
+                }
+                finally { GUI.matrix=matrix; }
+            }
+            return;
+        }
+        if(HudVisible && Event.current.type==EventType.Repaint)
+        {
+            Styles();
+            var prior=GUI.matrix;
+            float zoom=Mathf.Min(Screen.width/960f,Screen.height/540f);
+            GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*zoom)/2,0,0),
+                Quaternion.identity,new Vector3(zoom,zoom,1));
+            try { DrawHud(); } finally { GUI.matrix=prior; }
+            return;
+        }
         if(!match || !(Visible(match.startMenuPanel) || Visible(match.songMenuPanel) ||
             Visible(match.songPromptPanel) || Visible(match.victoryPanel))) { confirmHeld = false; return; }
         Styles();
@@ -170,7 +270,7 @@ public sealed class MatchMenuView : MonoBehaviour
         {
             int screen = Visible(match.victoryPanel) || Visible(match.songPromptPanel) ? 3 :
                 Visible(match.songMenuPanel) ? 2 : showGuide ? 1 : 0;
-            int count = screen == 1 ? 2 : 3;
+            int count = 3;
             if(screen==2)
             {
                 count=4+(SwapReady?1:0)+(arena && arena.Ready?1:0)+(HasFull?1:0);
@@ -238,7 +338,9 @@ public sealed class MatchMenuView : MonoBehaviour
         GuideRow(308,"PERFECT BLOCK","Release K, then tap it again in the gold window just before impact to take zero damage.");
         GuideRow(367,"COUNTER","After the rival swings, use its recovery window. Release K before pressing J.");
         if(Button(new Rect(85,438,180,34),"BACK")) showGuide=false;
-        if(Button(new Rect(638,438,235,34),"CHOOSE TRACK",true))
+        if(Button(new Rect(283,438,334,34),"START TRAINING",true) && match.StartTraining())
+        { showGuide=false; return; }
+        if(Button(new Rect(638,438,235,34),"CHOOSE TRACK"))
         { showGuide=false; match.OnClickStartGame(); }
     }
 
@@ -303,9 +405,9 @@ public sealed class MatchMenuView : MonoBehaviour
         Fill(new Rect(155,90,650,3),Gold);
         string result=match.victoryText ? match.victoryText.text.Replace("\n","  /  ") : "Round complete";
         Label(new Rect(185,120,590,65),result,heading,Mint);
-        string scores=$"PLAYER   {match.player.health.currentHealth} HP      /      RIVAL   {match.enemy.health.currentHealth} HP";
+        string scores=match.Lesson!=null ? "All seven lessons complete. Ready for a match?" : $"PLAYER   {match.player.health.currentHealth} HP      /      RIVAL   {match.enemy.health.currentHealth} HP";
         Label(new Rect(185,197,590,48),scores,body,Color.white);
-        if(Button(new Rect(185,267,590,48),"REMATCH",true)) match.ResetFight();
+        if(Button(new Rect(185,267,590,48),match.Lesson!=null ? "TRAIN AGAIN" : "REMATCH",true)) match.ResetFight();
         if(Button(new Rect(185,338,290,48),"CHANGE SETUP")) match.ReturnToTrackSelection();
         if(Button(new Rect(485,338,290,48),"TITLE")) match.ReturnToTitle();
     }

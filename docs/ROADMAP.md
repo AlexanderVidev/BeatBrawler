@@ -1,6 +1,6 @@
 # Beat Brawler — consolidated product roadmap V3.0
 
-**Updated:** 2026-12-28 · **Current:** Phase 5E source ready. Next 5F, then combined Phase 5 Windows verification.
+**Updated:** 2026-12-28 · **Current:** Phase 5F source ready. Next is combined Phase 5 Windows review, explicitly including 5C.
 **Source baseline:** `f93e391` (guard presentation and 720p verification).  
 This is the current, complete roadmap for the original Unity/C# rhythm fighter. It supersedes conflicting scope and sequencing in the historical V2.0 plan and V3.1 schedule; the V3.1 engineering workflow, test discipline, authorship and release-permission constraints stay in force.
 
@@ -26,7 +26,7 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 | 5C — Menu, movement, crossover & jump | Pending Unity acceptance | Better title, screen-edge travel, opponent-facing crossover and jumping | Codex medium/high for physics |
 | 5D — Combat feel & adaptive AI 2.0 | In progress, balance open | Fair range, readable defense, responsive combat, genuinely adaptive opponent; charge trial | Codex medium/high for AI |
 | 5E — Music, arenas & fighter choice | Implemented, pending Unity review | Longer cleared tracks, small map selection and selectable fighters | Codex medium / ChatGPT creative |
-| 5F — Final presentation & integration | Planned | Premium cohesive UI, clean HUD, effects, training and real whole-game playtest | Codex medium / ChatGPT review |
+| 5F — Final presentation & integration | Source ready, playtest pending | Premium cohesive UI, clean HUD, effects, training and real whole-game playtest | Codex medium / ChatGPT review |
 | 6 — QA, performance & release candidate | Planned | Regression/benchmarks, clean Windows build, accessibility and reproducibility | Codex medium |
 | 7A — Distribution | Planned, permission-gated | Authorized clean build/source release | Codex low/medium |
 | 7B — Portfolio | Planned | README, demo, case study, résumé and LinkedIn | ChatGPT low/medium |
@@ -93,4 +93,4 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charge mechanic is an experiment; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** Implement 5F, then run all Phase 5 Windows checks together. Include 5D repeated attacks and range baiting and all 5E stage, fighter and track combinations in TEST_MATRIX.md. Charge remains experimental.
+**Immediate task:** Run the combined Windows checklist in TEST_MATRIX.md, beginning gameplay review with 5C traversal, facing, edges, jumping and menu routes. Include 5D repeated attacks and range baiting and all 5E stage, fighter and track combinations in TEST_MATRIX.md. Charge remains experimental.

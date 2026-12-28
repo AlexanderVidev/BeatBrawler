@@ -314,6 +314,16 @@ public class MatchTests
         yield return AttackAndExpectDamage();
     }
 
+    [TestCase(-1,100,0f)]
+    [TestCase(0,100,0f)]
+    [TestCase(1,100,.01f)]
+    [TestCase(101,100,1f)]
+    [TestCase(1,0,0f)]
+    public void MirroredLifeBarsUseCurrentHealth(int hp,int max,float expected)
+    {
+        Assert.AreEqual(expected,MatchMenuView.LifeFraction(hp,max),.00001f);
+    }
+
     [TestCase(0,-1,3,2)]
     [TestCase(2,1,3,0)]
     [TestCase(0,1,2,1)]

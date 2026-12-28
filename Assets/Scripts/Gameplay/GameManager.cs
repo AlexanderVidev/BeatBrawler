@@ -30,6 +30,28 @@ public class GameManager : MonoBehaviour
         (songMenuPanel && songMenuPanel.activeInHierarchy) || (songPromptPanel && songPromptPanel.activeInHierarchy) ||
         (victoryPanel && victoryPanel.activeInHierarchy);
     private bool hasEnded;
+    internal float RevealResultAt {get; private set;}
+    internal TrainingLesson Lesson {get; private set;}
+    internal bool LessonInRange {get;private set;}
+    internal bool Coaching => Lesson!=null || PresentationSettings.Coaching;
+
+    internal bool StartTraining()
+    {
+        if (!player || !(enemy is ReactiveEnemyController) || songLibrary==null ||
+            songLibrary.Count==0 || (AudioSync.Instance && AudioSync.Instance.IsPlaying)) return false;
+        selectedSong=songLibrary[0];
+        Lesson=new TrainingLesson(player.MovementX,enemy.MovementX);
+        ResetFight();
+        return Lesson!=null;
+    }
+
+    internal void TrainingContact(Fighter attacker,Fighter target,bool blocked,bool perfect,int beat)
+    {
+        if(Lesson==null || hasEnded || !((attacker==player && target==enemy) ||
+            (attacker==enemy && target==player))) return;
+        Lesson.Contact(attacker==player,blocked,perfect,beat);
+        if(Lesson.Done) FinishRound("Training complete!");
+    }
     private MatchMenuView menuView;
     internal bool Swapped { get; private set; }
     internal int PracticeCount { get; private set; }
@@ -57,14 +79,15 @@ public class GameManager : MonoBehaviour
     void LoadFullSongs()
     {
         PracticeCount=songLibrary.Count;
-        foreach(var (key,title) in new[] { ("lantern-drift","Lantern Drift"),
-            ("prism-drive","Prism Drive"), ("voltage-rush","Voltage Rush") })
+        // Relative playback trims from integrated loudness, target about -19.2 LUFS before master.
+        foreach(var (key,title,gain) in new[] { ("lantern-drift","Lantern Drift",1.24f),
+            ("prism-drive","Prism Drive",.88f), ("voltage-rush","Voltage Rush",.68f) })
         {
             string path="Phase5E/"+key;
             var clip=Resources.Load<AudioClip>(path);
             var map=Resources.Load<TextAsset>(path+"-map");
             if(!clip || !map) { Debug.LogWarning("Missing full track or map: "+title); continue; }
-            songLibrary.Add(new SongChoice { songName=title,audioClip=clip,beatMapJson=map });
+            songLibrary.Add(new SongChoice { songName=title,playbackGain=gain,audioClip=clip,beatMapJson=map });
         }
     }
     private float? timeScaleBeforePause;
@@ -78,6 +101,11 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
+        if(Lesson!=null && !hasEnded && AudioSync.Instance && !AudioSync.Instance.IsPaused)
+        {
+            Lesson.Observe(player.MovementX,enemy.MovementX,player.Airborne);
+            LessonInRange=enemy is ReactiveEnemyController rival && rival.CanReachOpponent();
+        }
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
         if (timeScaleBeforePause.HasValue) ResumeFight();
         else PauseFight();
@@ -103,6 +131,7 @@ public class GameManager : MonoBehaviour
     private void RestoreTimeScale()
     {
         if (!timeScaleBeforePause.HasValue) return;
+        PresentationSettings.Save();
         Time.timeScale = timeScaleBeforePause.Value;
         timeScaleBeforePause = null;
     }
@@ -154,6 +183,7 @@ public class GameManager : MonoBehaviour
 
     void EnterMainMenuState()
     {
+        Lesson=null;
         if (startMenuPanel)   startMenuPanel.SetActive(true);
         if (songMenuPanel)    songMenuPanel.SetActive(false);
         if (songPromptPanel)  songPromptPanel.SetActive(false);
@@ -170,7 +200,9 @@ public class GameManager : MonoBehaviour
         ResetFight();
     }
 
-    public void ResetFight()
+    public void ResetFight() => BeginRound(false);
+
+    private void BeginRound(bool continuing)
     {
         RestoreTimeScale();
         CombatAudio.Silence();
@@ -187,6 +219,11 @@ public class GameManager : MonoBehaviour
         // Reset fighters
         if (player) player.ResetFighter();
         if (enemy)  enemy.ResetFighter();
+        if(Lesson!=null)
+        {
+            if(continuing) Lesson.Rebase(player.MovementX,enemy.MovementX);
+            else Lesson=new TrainingLesson(player.MovementX,enemy.MovementX);
+        }
         hasEnded = false;
 
         SetParallaxActive(true);   // start background motion now
@@ -202,6 +239,7 @@ public class GameManager : MonoBehaviour
 
     private void ReportSongEnd()
     {
+        if(Lesson!=null) { BeginRound(true); return; }
         int playerHP = player.health.currentHealth;
         int enemyHP = enemy.health.currentHealth;
         FinishRound(playerHP == enemyHP ? "Draw!" :
@@ -218,6 +256,9 @@ public class GameManager : MonoBehaviour
         if (player) player.SetCanAct(false);
         if (enemy)  enemy.SetCanAct(false);
 
+        bool knockout=(player && player.health && player.health.currentHealth<=0) ||
+            (enemy && enemy.health && enemy.health.currentHealth<=0);
+        RevealResultAt=Time.unscaledTime+(knockout && !PresentationSettings.ReducedEffects ? .52f : 0f);
         if (victoryText) victoryText.text = result;
         if (victoryPanel) victoryPanel.SetActive(true);
 
@@ -240,7 +281,7 @@ public class GameManager : MonoBehaviour
     private void DrawPause()
     {
         float scale = Mathf.Clamp(Mathf.Min(Screen.height/800f,Screen.width/720f),.55f,2.4f);
-        float w=460*scale,h=398*scale,x=(Screen.width-w)*.5f,y=(Screen.height-h)*.5f;
+        float w=460*scale,h=444*scale,x=(Screen.width-w)*.5f,y=(Screen.height-h)*.5f;
         var old = GUI.color;
         var background = GUI.backgroundColor;
         int depth = GUI.depth;
@@ -269,13 +310,16 @@ public class GameManager : MonoBehaviour
             "EFFECTS  "+Mathf.RoundToInt(PresentationSettings.Effects*100)+"%",pauseText);
         PresentationSettings.Effects=GUI.HorizontalSlider(new Rect(left,y+164*scale,inner,25*scale),PresentationSettings.Effects,0,1);
         if (GUI.Button(new Rect(left,y+202*scale,inner,36*scale),
-            "Reduced flashes  "+(PresentationSettings.ReducedEffects ? "ON" : "OFF"),pauseButton))
+            "Reduced motion and flashes  "+(PresentationSettings.ReducedEffects ? "ON" : "OFF"),pauseButton))
             PresentationSettings.ReducedEffects=!PresentationSettings.ReducedEffects;
+        if (GUI.Button(new Rect(left,y+248*scale,inner,36*scale),
+            "Match coaching  "+(PresentationSettings.Coaching ? "ON" : "OFF"),pauseButton))
+            PresentationSettings.Coaching=!PresentationSettings.Coaching;
         GUI.backgroundColor=new Color32(81,208,170,255);
-        if (GUI.Button(new Rect(left,y+255*scale,inner,46*scale),"RESUME  [ESC]",pauseButton)) ResumeFight();
+        if (GUI.Button(new Rect(left,y+301*scale,inner,46*scale),"RESUME  [ESC]",pauseButton)) ResumeFight();
         GUI.backgroundColor=background;
-        if (GUI.Button(new Rect(left,y+316*scale,(inner-10*scale)*.5f,42*scale),"RESTART",pauseButton)) ResetFight();
-        if (GUI.Button(new Rect(left+(inner+10*scale)*.5f,y+316*scale,(inner-10*scale)*.5f,42*scale),
+        if (GUI.Button(new Rect(left,y+362*scale,(inner-10*scale)*.5f,42*scale),"RESTART",pauseButton)) ResetFight();
+        if (GUI.Button(new Rect(left+(inner+10*scale)*.5f,y+362*scale,(inner-10*scale)*.5f,42*scale),
             "CHANGE SETUP",pauseButton)) ReturnToTrackSelection();
         GUI.backgroundColor = background;
         GUI.color = old;
@@ -303,6 +347,7 @@ public class GameManager : MonoBehaviour
     {
         if (track == null || songLibrary == null || !songLibrary.Contains(track) ||
             (AudioSync.Instance && AudioSync.Instance.IsPlaying)) return false;
+        Lesson=null;
         selectedSong = track;
         StartGameplay();
         return AudioSync.Instance && AudioSync.Instance.IsPlaying;

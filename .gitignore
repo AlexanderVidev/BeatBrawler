@@ -109,3 +109,7 @@ __pycache__/
 # Standalone AI benchmark
 /Tools/AICheck/bin/
 /Tools/AICheck/obj/
+
+# Derived from the verified Phase 5A archives by Tools/stage_echo.py
+/Assets/Resources/EchoGrove/
+/Assets/Resources/EchoGrove.meta

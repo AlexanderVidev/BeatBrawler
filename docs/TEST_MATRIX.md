@@ -1,5 +1,9 @@
 # Verification matrix
 
+## Echo Grove and perfect guard — 2026-12-27
+
+Windows Unity 6000.7.1f1 TestRunnerApi on the isolated asset-complete project. Selected 1 EditMode, 12 PlayMode and 4 supplemental Main cases. Includes 75 ms boundary, fresh perfect then held chip then reset, duplicate/expired windup, counter and reset, edge contact, pause, rematches, HUD and real replacement attack sprites. No complete song timing sweep or difficulty balance claim for this revision. Running `python Tools/stage_echo.py` with the verified archive folder twice produced 15 identical payloads. All 17 selected cases passed. QHD editor view showed correct floor contact and some cropping of the outer limb at the extreme boundaries.
+
 ## Combat feedback checkpoint — 2026-12-27
 
 Windows Unity 6000.7.1f1, isolated asset-complete project, TestRunnerApi. First pass passed 1 EditMode, 17 PlayMode and 3 local Main checks. After held guard and sprite adjustments, reran EditMode and selected PlayMode cases for same-frame priority, pause, scheduled impact and 20 rematches (5/5). All 4 local Main cases passed including both edges, HUD/KO and CombatFeedback. The latter injects guard across two beats, switches to attack, checks SamuraiBlock and SamuraiAttack, triggers SkeletonAttack directly through the view, then checks the disabled player fill at KO. Physical input and visual quality still require playtesting.

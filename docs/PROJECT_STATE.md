@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Echo Grove and perfect guard — 2026-12-27
+
+Phase 5B gameplay and presentation checkpoint. Before opening the project, run `python Tools/stage_echo.py` from the root to verify and stage the three CC0 archives from ThirdParty/Phase5A. The generated Resources files are local derivatives. Without them the older visuals remain. The adapters still depend on the asset-complete Main scene. Public release remains gated on removal of legacy dependencies and credits.
+
+Tap J for strike. Hold K for normal guard. A fresh K press in the last 75 ms before the scheduled strike beat gives zero damage on guard. This owner-approved change supersedes earlier deferral. Enemy attacks warn one beat early, swing on the next beat and leave the following beat open. Watch the timing bar for counter timing. Remaining work includes balance across difficulties, manual controls, menus, performance and multi-resolution acceptance.
+
 ## Combat feedback checkpoint — 2026-12-27
 
 Phase 5B is in progress. Tap J in the displayed beat window to attack. Hold K to queue guard each beat, then release K before tapping J. Guard takes priority when both are down. A guarded 10-point hit costs 2 HP. Damage, AI decisions and one action per beat are unchanged. The first presentation pass uses the existing local clips and does not clear them for redistribution. Remaining work includes full-round readability and cadence review, grounding and HUD review at 720p/1080p, and replacement art.

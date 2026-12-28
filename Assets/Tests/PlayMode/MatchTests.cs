@@ -108,6 +108,44 @@ public class MatchTests
     }
 
     [Test]
+    public void PerfectTimingHasAStrictDeadline()
+    {
+        var map = new BeatSchedule(new[] { 1f }, 120, 0, 0);
+        Assert.IsFalse(map.TryGetInputBeat(.924, Fighter.PerfectWindow, out _));
+        Assert.IsTrue(map.TryGetInputBeat(.925, Fighter.PerfectWindow, out _));
+        Assert.IsTrue(map.TryGetInputBeat(.999, Fighter.PerfectWindow, out _));
+        Assert.IsFalse(map.TryGetInputBeat(1, Fighter.PerfectWindow, out _));
+    }
+
+    [UnityTest]
+    public IEnumerator PerfectGuardStopsDamageOnceThenHeldGuardTakesChip()
+    {
+        StartSong(CreateSilentTrack("Precision", 4, .65f, 1.25f));
+        bool pressed = false;
+        player.ReadInput = () => (0f,false,pressed || audioSync.TryGetInputBeat(Fighter.PerfectWindow,out _));
+        player.GuardPressed = () =>
+        {
+            if (pressed) return false;
+            pressed = true;
+            return true;
+        };
+        float deadline = Time.realtimeSinceStartup + 5;
+        while (!player.GuardActive && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsTrue(player.GuardActive);
+        player.ReceiveHit(10);
+        Assert.AreEqual(100,player.health.currentHealth);
+        int first = audioSync.CurrentBeatIndex;
+        while ((!player.GuardActive || audioSync.CurrentBeatIndex == first) &&
+            Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.AreNotEqual(first,audioSync.CurrentBeatIndex);
+        player.ReceiveHit(10);
+        Assert.AreEqual(98,player.health.currentHealth);
+        match.ResetFight();
+        player.ReceiveHit(10);
+        Assert.AreEqual(90,player.health.currentHealth);
+    }
+
+    [Test]
     public void SameFrameGuardWinsAndEachInputIsConsumedOnce()
     {
         StartSong(CreateSilentTrack("Input", 8, 3f));

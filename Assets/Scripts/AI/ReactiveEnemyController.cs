@@ -17,9 +17,12 @@ public class ReactiveEnemyController : EnemyController
     [SerializeField, Range(0f, 1f)] private float slideBeatFraction = 0.90f;
     [SerializeField] private float slideMinDuration = 0.06f;
     [SerializeField] private bool cancelSlideOnBlock;
-    [SerializeField] private bool cancelSlideOnAttack;
 
     private int lastDecisionBeat = -1;
+    private int strikeBeat = -1;
+    private int recoveryBeat = -1;
+    internal bool WindingUp => strikeBeat >= 0;
+    internal bool CounterWindow => recoveryBeat >= 0;
     private Rigidbody2D rb2d;
     private float slideStart;
     private float slideTarget;
@@ -52,20 +55,60 @@ public class ReactiveEnemyController : EnemyController
     protected override void ClearRoundState()
     {
         StopSlide();
-        lastDecisionBeat = -1;
+        lastDecisionBeat = strikeBeat = recoveryBeat = -1;
         if (behavior != null) behavior.ResetRound();
+    }
+
+    // A predictable attempt every fourth beat. Never consult live player input.
+    void LateUpdate()
+    {
+        var clock = AudioSync.Instance;
+        if (!CanCommitAction || WindingUp || CounterWindow || !clock || clock.IsPaused) return;
+        if (clock.TryGetInputBeat(PerfectWindow, out int next) && next % 4 == 3 &&
+            !HasPrecisePress(next) && CanReachOpponent()) SampleGuardPress(clock);
     }
 
     internal void OnAIDecision(int beatIndex, OpponentDecision decision, double energy)
     {
         if (!CanCommitAction || beatIndex <= lastDecisionBeat) return;
         lastDecisionBeat = beatIndex;
-        bool cancel = decision.Action == CombatAction.Attack ? cancelSlideOnAttack : cancelSlideOnBlock;
+        bool precise = HasPrecisePress(beatIndex);
+        ClearPrecision();
+        // A missed beat cancels the warning instead of delivering a late hit.
+        bool strike = beatIndex == strikeBeat;
+        bool recovering = beatIndex == recoveryBeat;
+        strikeBeat = recoveryBeat = -1;
+        if (strike)
+        {
+            StopSlide();
+            Attack();
+            recoveryBeat = beatIndex + 1;
+            return;
+        }
+        if (recovering)
+        {
+            StopSlide();
+            return;
+        }
+        if (precise && decision.Action == CombatAction.Guard)
+        {
+            StopSlide();
+            StartCoroutine(GuardForBeat(.20f,true));
+            return;
+        }
+        if (decision.Action == CombatAction.Attack)
+        {
+            StopSlide();
+            var song = AudioSync.Instance?.CurrentSongData;
+            if (song?.beats == null || beatIndex + 1 < song.beats.Count)
+                strikeBeat = beatIndex + 1;
+            return;
+        }
+        bool cancel = decision.Action == CombatAction.Guard && cancelSlideOnBlock;
         if (cancel) StopSlide();
         else ApplyMovement(decision.Movement, (float)energy);
 
-        if (decision.Action == CombatAction.Attack) Attack();
-        else if (decision.Action == CombatAction.Guard) StartCoroutine(GuardForBeat(0.20f));
+        if (decision.Action == CombatAction.Guard) StartCoroutine(GuardForBeat(0.20f));
     }
 
     private void ApplyMovement(MoveIntent intent, float energy)

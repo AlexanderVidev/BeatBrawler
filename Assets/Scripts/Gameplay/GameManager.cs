@@ -47,6 +47,7 @@ public class GameManager : MonoBehaviour
     {
         if (AudioSync.Instance == null || !AudioSync.Instance.PauseSongPlayback()) return;
         if (player is PlayerController controller) controller.ClearBufferedInput();
+        if (enemy) enemy.ClearPrecision();
         timeScaleBeforePause = Time.timeScale;
         Time.timeScale = 0f;
     }
@@ -92,6 +93,8 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
+        if (player && enemy && player.spriteRoot && enemy.spriteRoot && GameObject.Find("BackgroundRoot"))
+            gameObject.AddComponent<EchoGrove>().Build(Camera.main);
         EnterMainMenuState();
     }
 

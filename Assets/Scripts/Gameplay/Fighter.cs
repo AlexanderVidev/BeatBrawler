@@ -18,6 +18,17 @@ public abstract class Fighter : MonoBehaviour
     public bool autoFaceOpponent = true;
 
     protected bool isBlocking;
+    internal const float PerfectWindow = .075f;
+    private bool perfectGuard;
+    private int? preciseBeat;
+
+    protected void SampleGuardPress(AudioSync clock)
+    {
+        if (clock && clock.TryGetInputBeat(PerfectWindow, out int beat)) preciseBeat = beat;
+    }
+
+    internal void ClearPrecision() => preciseBeat = null;
+    protected bool HasPrecisePress(int beat) => preciseBeat == beat;
     protected bool canAct = true;
     public bool CanAct => canAct;
     internal bool CanCommitAction => canAct && !isBlocking;
@@ -79,6 +90,8 @@ public abstract class Fighter : MonoBehaviour
     {
         canAct = state;
         if (state) return;
+        perfectGuard = false;
+        ClearPrecision();
         StopAllCoroutines();
         activeFlashCoroutine = null;
         isBlocking = false;
@@ -102,19 +115,21 @@ public abstract class Fighter : MonoBehaviour
     public virtual void ReceiveHit(int damage)
     {
         if (health == null || !canAct) return;
-        int final = isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
+        int final = isBlocking && perfectGuard ? 0 : isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
         int removed = Mathf.Min(final, health.currentHealth);
-        if (view) view.Impact(isBlocking, removed);
+        if (view) view.Impact(isBlocking, removed, isBlocking && perfectGuard);
         health.TAKE(final);
     }
 
-    protected IEnumerator GuardForBeat(float maximumDuration)
+    protected IEnumerator GuardForBeat(float maximumDuration, bool precise = false)
     {
+        perfectGuard = precise;
         isBlocking = true;
         if (view) view.Guard();
         float interval = AudioSync.Instance != null ? AudioSync.Instance.BeatInterval : 0f;
         float duration = interval > 0f ? Mathf.Min(maximumDuration, interval * 0.9f) : maximumDuration;
         yield return new WaitForSeconds(duration);
+        perfectGuard = false;
         isBlocking = false;
         if (spriteRenderer != null) spriteRenderer.color = originalColor;
     }

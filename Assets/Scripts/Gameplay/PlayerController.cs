@@ -23,6 +23,7 @@ public class PlayerController : Fighter
 
     internal System.Func<(float Horizontal, bool Attack, bool Guard)> ReadInput { get; set; } = ReadLiveInput;
 
+    internal System.Func<bool> GuardPressed { get; set; } = () => Input.GetKeyDown(KeyCode.K);
     private CombatAction bufferedAction;
     private int? bufferedBeatIndex;
 
@@ -43,16 +44,18 @@ public class PlayerController : Fighter
         int beat = AudioSync.Instance != null ? AudioSync.Instance.CurrentBeatIndex : -1;
         var action = bufferedAction;
         var target = bufferedBeatIndex;
+        bool precise = HasPrecisePress(beat);
         ClearBufferedInput();
         if (!CanCommitAction || (target.HasValue && beat != target.Value)) action = CombatAction.Idle;
 
         if (action == CombatAction.Attack) Attack();
-        else if (action == CombatAction.Guard) StartCoroutine(GuardForBeat(timingRange));
+        else if (action == CombatAction.Guard) StartCoroutine(GuardForBeat(timingRange, precise));
         if (playerModel != null) playerModel.ObserveBeat(beat, action);
     }
 
     internal void ClearBufferedInput()
     {
+        ClearPrecision();
         bufferedAction = CombatAction.Idle;
         bufferedBeatIndex = null;
     }
@@ -70,6 +73,7 @@ public class PlayerController : Fighter
 
         var (horizontal, attack, guard) = ReadInput();
         MoveHorizontally(horizontal, Time.deltaTime);
+        if (guard && GuardPressed()) SampleGuardPress(audio);
         if ((attack || guard) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
             BufferCombatInput(attack, guard, beatIndex);
         else if (attack && audio && audio.IsPlaying && view)
@@ -106,6 +110,7 @@ public class PlayerController : Fighter
     {
         if (!canAct || (!attackPressed && !blockPressed)) return;
         // Latest input wins; block wins if both are pressed in the same frame.
+        if (!blockPressed) ClearPrecision();
         bufferedAction = blockPressed ? CombatAction.Guard : CombatAction.Attack;
         bufferedBeatIndex = beatIndex;
     }

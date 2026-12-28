@@ -35,6 +35,8 @@ internal sealed class BeatSchedule
         singleBeatInterval = 60f / bpm;
     }
 
+    internal double UntilNext(double dsp) => nextIndex < beats.Count ?
+        PlannedDspTime(nextIndex)-dsp : double.PositiveInfinity;
     public float InitialInterval => IntervalAt(0);
     public float NextBeatTime => nextIndex < beats.Count ? beats[nextIndex] : 0f;
 

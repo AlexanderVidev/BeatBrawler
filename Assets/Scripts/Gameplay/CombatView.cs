@@ -10,8 +10,45 @@ public sealed class CombatView : MonoBehaviour
     Quaternion rest;
     float impactAt = -10, deathAt = -10, strikeAt = -10, cueUntil;
     string cue;
-    bool blocked, down, wasGuarding;
+    bool blocked, down, wasGuarding, wasPreparing;
     GUIStyle label;
+    Sprite[] idle, run, strike, hit, death;
+    float previousX;
+
+    void Start()
+    {
+        if (!art) return;
+        bool hero = fighter.team == Team.Player;
+        var sheets = gameObject.AddComponent<EchoGrove>();
+        Sprite[] Load(string action) => sheets.LoadFrames((hero ? "F0" : "F1")+action,
+            20*Mathf.Abs(art.transform.lossyScale.y),hero ? 82 : 86);
+        run = Load("Run");
+        strike = Load("Attack1");
+        hit = Load("Hit");
+        death = Load("Death");
+        if (run != null && strike != null && hit != null && death != null) idle = Load("Idle");
+        if (idle != null) home = Vector3.down * .86f;
+        previousX = transform.position.x;
+    }
+
+    void DrawFrame(bool preparing)
+    {
+        bool walking = Mathf.Abs(transform.position.x-previousX) > .0001f;
+        previousX = transform.position.x;
+        var loop = walking ? run : idle;
+        float age = Time.time-strikeAt;
+        float sinceHit = Time.time-impactAt;
+        if (down) art.sprite = death[Mathf.Min(death.Length-1,(int)((Time.time-deathAt)*16))];
+        else if (sinceHit < .16f && !blocked) art.sprite = hit[Mathf.Min(hit.Length-1,(int)(sinceHit*18))];
+        else if (preparing) art.sprite = strike[1];
+        else if (fighter.GuardActive) art.sprite = idle[0];
+        else if (age < .27f)
+        {
+            int contact = fighter.team == Team.Player ? 4 : 2;
+            art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
+        }
+        else art.sprite = loop[(int)(Time.time*(walking ? 14 : 9))%loop.Length];
+    }
     static readonly Color Mint = new Color32(105,255,220,255);
     static readonly Color Gold = new Color32(255,210,103,255);
 
@@ -35,7 +72,7 @@ public sealed class CombatView : MonoBehaviour
 
     public void ResetView()
     {
-        down = wasGuarding = false;
+        down = wasGuarding = wasPreparing = false;
         impactAt = deathAt = strikeAt = -10;
         cueUntil = 0;
         art.transform.localPosition = home;
@@ -69,11 +106,11 @@ public sealed class CombatView : MonoBehaviour
         cueUntil = Time.time + .26f;
     }
 
-    public void Impact(bool guarded, int amount)
+    public void Impact(bool guarded, int amount, bool precise)
     {
         blocked = guarded;
         impactAt = Time.time;
-        cue = (guarded ? "BLOCK  CHIP  -" : "HIT  -") + amount;
+        cue = precise ? "PERFECT BLOCK" : (guarded ? "BLOCK  CHIP  -" : "HIT  -") + amount;
         cueUntil = Time.time + .43f;
     }
 
@@ -92,17 +129,28 @@ public sealed class CombatView : MonoBehaviour
         float reaction = Mathf.Clamp01((Time.time-impactAt)/.19f);
         float kick = Mathf.Sin(reaction * Mathf.PI) * (blocked ? .045f : .13f);
         float fall = down ? Mathf.SmoothStep(0,1,(Time.time-deathAt)/.32f) : 0;
-        art.transform.localPosition = home + new Vector3(-side*kick,-fall*.47f,0);
+        bool preparing = fighter.CanAct && fighter is ReactiveEnemyController enemy && enemy.WindingUp;
+        float thrust = Mathf.Sin(Mathf.Clamp01((Time.time-strikeAt)/.25f)*Mathf.PI);
+        float lean = preparing ? -.08f : .12f*thrust;
+        art.transform.localPosition = home + new Vector3(side*(lean-kick),-fall*.47f,0);
         art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(kick*75+fall*82));
+        if (idle != null)
+        {
+            DrawFrame(preparing);
+            art.transform.localPosition = home + Vector3.right*side*(lean-kick);
+            art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(kick*50-(fighter.GuardActive ? 7 : 0)));
+        }
         if (down) return;
         float age = Time.time-strikeAt;
-        if (fighter.GuardActive) Play("Block",blocked && reaction < 1 ? .72f : .52f);
+        if (preparing) Play("Attack",.18f);
+        else if (fighter.GuardActive) Play("Block",blocked && reaction < 1 ? .72f : .52f);
         else if (age < .27f) Play("Attack",Mathf.Lerp(.32f,.98f,age/.27f));
-        else if (strikeAt > -9 || wasGuarding)
+        else if (strikeAt > -9 || wasGuarding || wasPreparing)
         {
             Play("Stand",0);
             strikeAt = -10;
         }
+        wasPreparing = preparing;
         wasGuarding = fighter.GuardActive;
         if (anim && anim.runtimeAnimatorController && anim.isActiveAndEnabled)
             anim.SetBool("isBlocking",fighter.GuardActive);
@@ -136,14 +184,71 @@ public sealed class CombatView : MonoBehaviour
         Vector3 point = cam.WorldToScreenPoint(transform.position + Vector3.up*1.45f);
         float y = Screen.height-point.y;
         if (fighter.team == Team.Enemy) y -= 36*scale;
+        if (fighter.CanAct && fighter is ReactiveEnemyController enemy)
+        {
+            if (enemy.WindingUp)
+                Tag(point.x,y-37*scale,"INCOMING   /   HOLD K",Gold,222*scale,scale);
+            else if (enemy.CounterWindow && Time.time-strikeAt > .12f)
+                Tag(point.x,y-37*scale,"COUNTER   /   J",Mint,182*scale,scale);
+        }
+        if (fighter.GuardActive)
+        {
+            Vector3 shield = cam.WorldToScreenPoint(transform.position + Vector3.right*Mathf.Sign(art.transform.localScale.x)*.56f);
+            var tint = GUI.color;
+            GUI.color = Mint;
+            for (int i=-4; i<=4; i++)
+            {
+                float curve = Mathf.Sign(art.transform.localScale.x)*(16-i*i);
+                GUI.DrawTexture(new Rect(shield.x+curve*scale,Screen.height-shield.y+i*9*scale,5*scale,10*scale),Texture2D.whiteTexture);
+            }
+            GUI.color = tint;
+        }
+        float burst = (Time.time-impactAt)/.16f;
+        if (burst >= 0 && burst < 1)
+        {
+            Vector3 center = cam.WorldToScreenPoint(transform.position + Vector3.right * Mathf.Sign(art.transform.localScale.x)*.35f);
+            Vector2 pivot = new Vector2(center.x,Screen.height-center.y);
+            var matrix = GUI.matrix;
+            var saved = GUI.color;
+            Color spark = blocked ? Mint : Gold;
+            spark.a = 1-burst;
+            GUI.color = spark;
+            for (int i=0; i<8; i++)
+            {
+                GUIUtility.RotateAroundPivot(45,pivot);
+                GUI.DrawTexture(new Rect(pivot.x+(6+24*burst)*scale,pivot.y-2*scale,
+                    (i%2==0 ? 18 : 10)*scale,4*scale),Texture2D.whiteTexture);
+            }
+            GUI.matrix = matrix;
+            GUI.color = saved;
+        }
         if (Time.time < cueUntil)
-            Tag(point.x,y,cue,blocked && !down && cue.StartsWith("BLOCK") ? Mint : Gold,182*scale,scale);
+            Tag(point.x,y,cue,blocked && !down && (cue.StartsWith("BLOCK") || cue == "PERFECT BLOCK") ? Mint : Gold,182*scale,scale);
         else if (fighter.GuardActive)
             Tag(point.x,y,"GUARD",Mint,106*scale,scale);
         if (fighter is PlayerController player && clock && clock.IsPlaying && !clock.IsPaused)
         {
+            float cx = Screen.width*.5f;
+            label.normal.textColor = Color.white;
+            GUI.Label(new Rect(Screen.width*.03f,0,120*scale,Screen.height*.05f),"PLAYER",label);
+            GUI.Label(new Rect(Screen.width*.97f-120*scale,0,120*scale,Screen.height*.05f),"RIVAL",label);
+            GUI.Label(new Rect(cx-64*scale,Screen.height*.035f,128*scale,Screen.height*.06f),
+                clock.CurrentBeatIndex < 0 ? "READY" : "BEAT  " + (clock.CurrentBeatIndex+1),label);
+            float top = Screen.height*.12f;
+            float distance = Mathf.Clamp01((float)clock.SecondsToBeat / Mathf.Max(.2f,clock.BeatInterval));
+            var saved = GUI.color;
+            GUI.color = new Color32(16,24,39,225);
+            GUI.DrawTexture(new Rect(cx-136*scale,top,272*scale,14*scale),Texture2D.whiteTexture);
+            GUI.color = Gold;
+            GUI.DrawTexture(new Rect(cx-2*scale,top-4*scale,4*scale,22*scale),Texture2D.whiteTexture);
+            GUI.color = Mint;
+            for (int sign=-1;sign<=1;sign+=2)
+                GUI.DrawTexture(new Rect(cx+(sign*distance*126-4)*scale,top+2*scale,8*scale,10*scale),Texture2D.whiteTexture);
+            GUI.color = saved;
             bool ready = clock.TryGetInputBeat(player.inputLeadSeconds,out _);
+            bool precise = clock.TryGetInputBeat(Fighter.PerfectWindow,out _);
             Tag(Screen.width*.5f,Screen.height-54*scale,
+                precise ? "J  STRIKE    /    TAP K  PERFECT BLOCK" :
                 ready ? "NOW    J  STRIKE     HOLD K  GUARD" : "WAIT FOR BEAT   /   HOLD K TO GUARD",
                 ready ? Mint : Color.white,380*scale,scale);
         }

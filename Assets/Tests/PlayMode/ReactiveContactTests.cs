@@ -148,6 +148,38 @@ public class ReactiveContactTests
         Assert.That(observed.Prediction.Attack, Is.EqualTo(1d / 3d).Within(0.0001));
     }
 
+    [UnityTest]
+    public IEnumerator EnemyWarnsSwingsAndLeavesOneBeatOpen()
+    {
+        arena = new GameObject("Telegraph fixture");
+        var enemy = CreateFighter<ReactiveEnemyController>("Enemy", 0);
+        enemy.attackOrigin = enemy.transform;
+        yield return null;
+        var attack = new OpponentDecision(CombatAction.Attack, OpponentState.Aggressive,
+            MoveIntent.Hold, 1, default, "windup");
+        var guard = new OpponentDecision(CombatAction.Guard, OpponentState.Neutral,
+            MoveIntent.Hold, 0, default, "guard");
+        enemy.OnAIDecision(0, attack, 0);
+        Assert.IsTrue(enemy.WindingUp);
+        Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
+        enemy.OnAIDecision(1, guard, 0);
+        enemy.OnAIDecision(1, attack, 0);
+        Assert.AreEqual(1, enemy.GetComponentsInChildren<AttackHitbox>().Length);
+        Assert.IsTrue(enemy.CounterWindow);
+        yield return new WaitForSeconds(.18f);
+        enemy.OnAIDecision(2, guard, 0);
+        Assert.IsFalse(enemy.GuardActive || enemy.WindingUp || enemy.CounterWindow);
+        enemy.OnAIDecision(3, attack, 0);
+        enemy.OnAIDecision(5, attack, 0);
+        Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
+        Assert.IsTrue(enemy.WindingUp);
+        enemy.ResetFighter();
+        Assert.IsFalse(enemy.WindingUp || enemy.CounterWindow);
+        enemy.OnAIDecision(6, guard, 0);
+        Assert.IsTrue(enemy.GuardActive);
+        Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
+    }
+
     private T CreateFighter<T>(string name, float x) where T : Fighter
     {
         var obj = new GameObject(name);

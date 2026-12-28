@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Echo Grove and perfect guard — 2026-12-27
+
+BB-015/018/019/021/022/023 update. AI policy samples remain unchanged but execution now reserves the swing and recovery beats. Enemy precision attempts are limited to every fourth beat, in reach and only on a guard decision. The player and enemy use the same 75 ms DSP window. A skipped strike expires. Guard uses a braced pose and shield overlay since neither replacement pack has a guard sheet. Open visual issue: outer limbs clip near the extreme camera edges in the QHD Game view. Keep camera and neutral movement regression coverage when addressing framing. Existing benchmark results describe the policy, not the new execution cadence.
+
 ## Combat feedback checkpoint — 2026-12-27
 
 BB-015/018/019/021 remain open for visual acceptance. Observed red fill at 0/100 in the old Main victory screen. The HUD now disables the fill at zero and restores it on heal. Players can hold K across beat windows. Strike, guard, recoil, KO, miss and chip cues use combat events. The sprite offset leaves colliders untouched. Check feet in motion, cue overlap and the damage popup on both sides. No perfect guard or damage change.

@@ -23,6 +23,8 @@ public class AudioSync : MonoBehaviour
     public int CurrentBeatIndex => CurrentBeat?.Index ?? -1;
     public SongData CurrentSongData { get; private set; }
     public bool IsPlaying => schedule != null;
+    internal double SecondsToBeat => schedule?.UntilNext(IsPaused ? pausedAt : AudioSettings.dspTime)
+        ?? double.PositiveInfinity;
     public bool IsPaused { get; private set; }
 
     private AudioSource audioSource;

@@ -1,5 +1,18 @@
 # Beat Brawler - V3.1 execution schedule
 
+## Phase 5B work packages — 2026-12-27
+
+The combat, gameplay, and visual tasks below belong to Phase 5B; Phase 6 starts after the integration gate.
+
+| Work package | Status | Acceptance |
+|---|---|---|
+| 5B.1 Combat refinement & difficulty | Current — source and offline checks passed; Unity rerun pending | Distinct easy/standard/hard pacing, telegraph and counter, responsive strike/guard/precise block, edge framing, actual playtest fairness. |
+| 5B.2 Character/arena/HUD/audio polish | Partially integrated; remaining | Complete readable animations and dedicated guard treatment, coherent stage/HUD, contact effects, original combat sounds, volume and reduced flash; inspect 720p/1080p. |
+| 5B.3 Menus, tutorial & match flow | Upcoming (difficulty selection first pass implemented) | Cohesive title/song/difficulty selection, tutorial, pause/settings, victory and replay; no broken menu routes. |
+| 5B.4 Integration acceptance | Upcoming | Complete playthroughs and rematches, visual and physical control checks, full song and contact regressions; document outstanding noncritical issues. |
+
+Phase 6 remains full QA/optimization and release-candidate build; Phase 7 remains release and portfolio. Use Codex medium for implementation and Unity verification, ChatGPT for design/playtest review.
+
 ## Owner playtest follow-up — 2026-12-27
 
 The owner reports controls generally seem to work, but combat feels like continuous attacks without understandable defense; guard animations do not distinguish success/failure, a hit can deal 2 damage even when blocking, both fighters lack readable attack/action animations, and a small red health-fill segment remains at 0/100 HP. Treat the latter and unclear feedback as owner-reported visual issues, not independently reproduced causes. The owner has not explicitly confirmed sustained physical held input/neutral positioning at both edges; do not upgrade that manual gate on this report alone.
@@ -23,7 +36,7 @@ Historical checkpoints below are retained for traceability and superseded where 
 | 3. Rhythm engine & music analysis | Runtime timing gate passed | Coding agent / Codex | Medium to high for clock diagnosis | Three supported tracks; synthetic timing/hitch tests; observed p95 timing and error counts. |
 | 4. Adaptive AI & evaluation | Windows 21/21 passed; manual held-key check pending | Coding agent / Codex; reasoning assistant for benchmark design | Medium to high for algorithm design | Seeded policy/profile comparisons, legal and fair actions, measured effects. |
 | 5A. Asset research & visual direction | Complete — all 4 source archives and licenses verified; design finalized | Research/creative assistant / ChatGPT | Medium | Verified licenses, cohesive art direction and compatible animation sets. |
-| 5B. Animation & arena/UI integration | Offline art staging ready; runtime integration awaits manual held-key acceptance | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
+| 5B. Animation & arena/UI integration | Art and combat integrated; refinement/Unity verification ongoing | Coding agent / Codex | Medium | Complete polished fight/replay, readable animations and responsive UI. |
 | 6. QA, benchmarks & release candidate | Upcoming | Coding agent / Codex | Medium | Clean Windows build, CI evidence, performance and regression suite. |
 | 7A. Release/distribution | Upcoming | Coding agent / Codex | Low to medium | Clean approved public source/build, documented credits and licenses. |
 | 7B. Portfolio materials | Upcoming | General-purpose writing/reasoning assistant / ChatGPT | Low to medium | Evidence-based README, demo, resume and LinkedIn project entry. |

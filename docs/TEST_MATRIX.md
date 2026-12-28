@@ -1,5 +1,13 @@
 # Verification matrix
 
+## Phase 5B combat refinement — 2026-12-27
+
+- `dotnet run --project Tools/CombatCadenceCheck/CombatCadenceCheck.csproj --configuration Release` using the installed Unity .NET SDK: passed (30 seeds × 2,000 beats for each level). Counts: Easy 9,792; Standard 14,911; Hard 16,592 attack preparations. Reserved beats never sample actions; both camera contraction invariants pass. This is a pure policy and bounds check, not actual Unity match simulation.
+- `python -m unittest discover -s Tools -p "test_*.py"`: 11 cases, 9 passed, 2 skipped.
+- C# gameplay, PlayMode test and supplemental Main test compilation passed using Unity 6000.7.1f1 installed Roslyn SDK and generated reference projects. Includes new DifficultyReservesActualRecoveryBeats (three levels), PolicyAttackRatesIncreaseWithDifficulty, QueuedActionReflectsLatestAcceptedInputAndClearsOnPause and ReplacementArtHasSafeMovementMargin. Existing compiler warnings remain.
+- Full Unity suite **pending**. Separate copied project launched with `-batchmode -nographics -runTests -testPlatform EditMode` but failed to initialize licensing (IPC refused; com.unity.editor.headless not found). Interactive Verification project unavailable to automation. Do not combine earlier 17/17 results with this revision.
+- The local supplemental fixture is preserved at [Phase5BMainSceneChecks.cs.txt](evidence/Phase5BMainSceneChecks.cs.txt), using the existing Phase4LocalMainChecks assembly name and Gameplay reference. The edge fixture uses EffectiveClampPadding while retaining 0.035 drift tolerance and injected neutral input. Target 16:9 framing and actual difficulty menu are still to be inspected at 720p/1080p.
+
 ## Echo Grove and perfect guard — 2026-12-27
 
 Windows Unity 6000.7.1f1 TestRunnerApi on the isolated asset-complete project. Selected 1 EditMode, 12 PlayMode and 4 supplemental Main cases. Includes 75 ms boundary, fresh perfect then held chip then reset, duplicate/expired windup, counter and reset, edge contact, pause, rematches, HUD and real replacement attack sprites. No complete song timing sweep or difficulty balance claim for this revision. Running `python Tools/stage_echo.py` with the verified archive folder twice produced 15 identical payloads. All 17 selected cases passed. QHD editor view showed correct floor contact and some cropping of the outer limb at the extreme boundaries.

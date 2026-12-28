@@ -173,6 +173,47 @@ public class GameManager : MonoBehaviour
 
     // --------------- UI Buttons ---------------
 
+    internal bool SelectDifficulty(OpponentDifficulty value)
+    {
+        if (!enemy || (AudioSync.Instance && AudioSync.Instance.IsPlaying)) return false;
+        if (!enemy.TryGetComponent<BehaviorController>(out var brain)) return false;
+        brain.SetDifficulty(value);
+        return true;
+    }
+
+    private GUIStyle difficultyButton;
+    private GUIStyle difficultyTitle;
+    void OnGUI()
+    {
+        if (!songMenuPanel || !songMenuPanel.activeInHierarchy || !enemy ||
+            !enemy.TryGetComponent<BehaviorController>(out var brain)) return;
+        float scale = Mathf.Clamp(Screen.height/800f,.65f,2.4f);
+        if (difficultyButton == null)
+        {
+            difficultyButton = new GUIStyle(GUI.skin.button) {fontStyle=FontStyle.Bold};
+            difficultyTitle = new GUIStyle(GUI.skin.label) {alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
+        }
+        difficultyButton.fontSize = Mathf.RoundToInt(16*scale);
+        difficultyTitle.fontSize = Mathf.RoundToInt(17*scale);
+        float x = Screen.width*.5f, y = Screen.height*.82f;
+        var old = GUI.color;
+        var oldBackground = GUI.backgroundColor;
+        GUI.color = new Color32(16,24,39,245);
+        GUI.DrawTexture(new Rect(x-237*scale,y-29*scale,474*scale,94*scale),Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(new Rect(x-220*scale,y-28*scale,440*scale,30*scale),"SELECT DIFFICULTY",difficultyTitle);
+        for(int i=0;i<3;i++)
+        {
+            var choice = (OpponentDifficulty)i;
+            GUI.backgroundColor = brain.Difficulty == choice ? new Color32(73,198,166,255) : new Color32(75,93,124,255);
+            if (GUI.Button(new Rect(x+(-216+i*146)*scale,y+5*scale,140*scale,40*scale),
+                (brain.Difficulty == choice ? "? " : "")+choice,difficultyButton))
+                SelectDifficulty(choice);
+        }
+        GUI.backgroundColor = oldBackground;
+        GUI.color = old;
+    }
+
     public void OnClickStartGame()
     {
         if (startMenuPanel) startMenuPanel.SetActive(false);

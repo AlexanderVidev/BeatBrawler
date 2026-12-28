@@ -113,3 +113,7 @@ __pycache__/
 # Derived from the verified Phase 5A archives by Tools/stage_echo.py
 /Assets/Resources/EchoGrove/
 /Assets/Resources/EchoGrove.meta
+
+# Standalone combat cadence check
+/Tools/CombatCadenceCheck/bin/
+/Tools/CombatCadenceCheck/obj/

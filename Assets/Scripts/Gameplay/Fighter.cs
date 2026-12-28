@@ -43,6 +43,8 @@ public abstract class Fighter : MonoBehaviour
     private Vector3 startPosition;
     protected CombatView view;
     internal bool GuardActive => isBlocking;
+    // The full replacement attack silhouettes extend beyond the body colliders.
+    internal float VisualMargin => view && view.HasReplacementArt ? 4f : 0f;
     internal void ShowMiss() { if (canAct && view) view.Miss(); }
 
     protected virtual void Awake()

@@ -14,6 +14,9 @@ public sealed class CombatView : MonoBehaviour
     GUIStyle label;
     Sprite[] idle, run, strike, hit, death;
     float previousX;
+    float guardBlend;
+    internal bool HasReplacementArt => idle != null;
+    bool QueuedStrike => fighter is PlayerController p && p.QueuedAction == CombatAction.Attack;
 
     void Start()
     {
@@ -39,8 +42,19 @@ public sealed class CombatView : MonoBehaviour
         float age = Time.time-strikeAt;
         float sinceHit = Time.time-impactAt;
         if (down) art.sprite = death[Mathf.Min(death.Length-1,(int)((Time.time-deathAt)*16))];
+        else if (age >= 0 && age < .12f)
+        {
+            int contact = fighter.team == Team.Player ? 4 : 2;
+            art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
+        }
         else if (sinceHit < .16f && !blocked) art.sprite = hit[Mathf.Min(hit.Length-1,(int)(sinceHit*18))];
-        else if (preparing) art.sprite = strike[1];
+        else if (preparing || QueuedStrike)
+        {
+            int contact = fighter.team == Team.Player ? 4 : 2;
+            float lead = (float)(AudioSync.Instance?.SecondsToBeat ?? .2);
+            float progress = 1-Mathf.Clamp01(lead/.2f);
+            art.sprite = strike[Mathf.Min(contact-1,Mathf.FloorToInt(progress*contact))];
+        }
         else if (fighter.GuardActive) art.sprite = idle[0];
         else if (age < .27f)
         {
@@ -75,6 +89,7 @@ public sealed class CombatView : MonoBehaviour
         down = wasGuarding = wasPreparing = false;
         impactAt = deathAt = strikeAt = -10;
         cueUntil = 0;
+        guardBlend = 0;
         art.transform.localPosition = home;
         art.transform.localRotation = rest;
         Play("Stand",0);
@@ -131,14 +146,15 @@ public sealed class CombatView : MonoBehaviour
         float fall = down ? Mathf.SmoothStep(0,1,(Time.time-deathAt)/.32f) : 0;
         bool preparing = fighter.CanAct && fighter is ReactiveEnemyController enemy && enemy.WindingUp;
         float thrust = Mathf.Sin(Mathf.Clamp01((Time.time-strikeAt)/.25f)*Mathf.PI);
-        float lean = preparing ? -.08f : .12f*thrust;
+        guardBlend = Mathf.MoveTowards(guardBlend,fighter.GuardActive ? 1 : 0,Time.deltaTime*24);
+        float lean = preparing || QueuedStrike ? -.08f : .12f*thrust;
         art.transform.localPosition = home + new Vector3(side*(lean-kick),-fall*.47f,0);
         art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(kick*75+fall*82));
         if (idle != null)
         {
             DrawFrame(preparing);
-            art.transform.localPosition = home + Vector3.right*side*(lean-kick);
-            art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(kick*50-(fighter.GuardActive ? 7 : 0)));
+            art.transform.localPosition = home + new Vector3(side*(lean-kick-.06f*guardBlend),-.045f*guardBlend,0);
+            art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(kick*50-7*guardBlend));
         }
         if (down) return;
         float age = Time.time-strikeAt;
@@ -191,11 +207,11 @@ public sealed class CombatView : MonoBehaviour
             else if (enemy.CounterWindow && Time.time-strikeAt > .12f)
                 Tag(point.x,y-37*scale,"COUNTER   /   J",Mint,182*scale,scale);
         }
-        if (fighter.GuardActive)
+        if (guardBlend > .01f)
         {
             Vector3 shield = cam.WorldToScreenPoint(transform.position + Vector3.right*Mathf.Sign(art.transform.localScale.x)*.56f);
             var tint = GUI.color;
-            GUI.color = Mint;
+            GUI.color = new Color(Mint.r,Mint.g,Mint.b,guardBlend);
             for (int i=-4; i<=4; i++)
             {
                 float curve = Mathf.Sign(art.transform.localScale.x)*(16-i*i);
@@ -247,6 +263,10 @@ public sealed class CombatView : MonoBehaviour
             GUI.color = saved;
             bool ready = clock.TryGetInputBeat(player.inputLeadSeconds,out _);
             bool precise = clock.TryGetInputBeat(Fighter.PerfectWindow,out _);
+            string queued = player.QueuedAction == CombatAction.Attack ? "STRIKE QUEUED" :
+                player.QueuedAction == CombatAction.Guard ? "GUARD QUEUED" : null;
+            if (queued != null)
+                Tag(cx,Screen.height-90*scale,queued,Mint,190*scale,scale);
             Tag(Screen.width*.5f,Screen.height-54*scale,
                 precise ? "J  STRIKE    /    TAP K  PERFECT BLOCK" :
                 ready ? "NOW    J  STRIKE     HOLD K  GUARD" : "WAIT FOR BEAT   /   HOLD K TO GUARD",

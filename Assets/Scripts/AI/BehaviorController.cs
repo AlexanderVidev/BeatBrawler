@@ -9,6 +9,14 @@ public class BehaviorController : MonoBehaviour
     [SerializeField] private int seed = 42;
     [SerializeField] private bool logDecisions;
 
+    internal OpponentDifficulty Difficulty => difficulty;
+    // Apply difficulty between rounds; ResetRound rebuilds the seeded policy.
+    internal void SetDifficulty(OpponentDifficulty value)
+    {
+        difficulty = value;
+        ResetRound();
+    }
+
     private EnemyController fighter;
     private SongData song;
     private SongBeatContext context;
@@ -48,7 +56,9 @@ public class BehaviorController : MonoBehaviour
 
         var (energy, sectionBias) = context.At(beat);
         bool inRange = fighter.CanReachOpponent();
-        var decision = policy.Decide(beat, energy, sectionBias, inRange, fighter.CanCommitAction,
+        bool available = fighter.CanCommitAction &&
+            (!(fighter is ReactiveEnemyController reactive) || !reactive.HasReservedBeat(beat));
+        var decision = policy.Decide(beat, energy, sectionBias, inRange, available,
             !inRange && fighter.IsInsideAttackCenter());
         if (logDecisions)
         {

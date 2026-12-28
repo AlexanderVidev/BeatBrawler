@@ -1,5 +1,13 @@
 # Issue backlog — baseline static findings
 
+## Phase 5B combat refinement checkpoint — 2026-12-27
+
+BB-015/019/020/022/023: implemented difficulty-specific attack preparation probability, actual reserved recovery, difficulty-select controls in the song menu, precise-guard cadence, queued action feedback and animated anticipation/guard bracing. The previous policy could sample ignored actions in reserved beats; the revised behavior sends actionAvailable=false for reserved beats. Tests cover reserved beats, reset, difficulty ordering and queued cue state.
+
+BB-020 visual clipping: the previous QHD edge screenshot showed the replacement hero partly cropped. Added a shared conservative 4-world-unit sprite inset (capped for narrow views) using art presence rather than collider size; targeted 16:9 only for full silhouette clearance. The hero archive's largest measured opacity extent including an 8-degree tilt is about 3.66 units before recoil/lean. Do not claim resolved until both edges are visually inspected, and review the reduced play area. No collider dimensions or player neutral-clamp tolerance changed.
+
+Live scene and menu acceptance remain open due to desktop/editor and batch licensing availability. The reserved-beat simulation, sources and tests compile; no runtime acceptance claim.
+
 ## Echo Grove and perfect guard — 2026-12-27
 
 BB-015/018/019/021/022/023 update. AI policy samples remain unchanged but execution now reserves the swing and recovery beats. Enemy precision attempts are limited to every fourth beat, in reach and only on a guard decision. The player and enemy use the same 75 ms DSP window. A skipped strike expires. Guard uses a braced pose and shield overlay since neither replacement pack has a guard sheet. Open visual issue: outer limbs clip near the extreme camera edges in the QHD Game view. Keep camera and neutral movement regression coverage when addressing framing. Existing benchmark results describe the policy, not the new execution cadence.

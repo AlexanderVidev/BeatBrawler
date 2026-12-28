@@ -1,5 +1,15 @@
 # Project state — 2026-12-25
 
+## Phase 5B combat refinement checkpoint — 2026-12-27
+
+Implemented difficulty selection in the existing song menu, distinct AI pacing, reserved windup/strike/recovery scheduling, a queued-input cue with anticipation frames, smoothly blended guard bracing, and a conservative visual-safe arena inset. At 16:9 the 4-unit inset gives the replacement sprites room for their full attack silhouettes; it reduces traversable width and must be visually verified in complete rounds. Narrower viewports cap the inset to preserve traversable space. Neutral input and inward movement after camera contraction remain protected. The original collider sizes, beat timing, hit values and 75 ms perfect window are unchanged.
+
+Easy reserves two unguarded recovery beats and does not attempt precise guards. Standard reserves one recovery beat and may attempt precise guard every sixth beat. Hard reserves one recovery beat, samples attacks more frequently and may attempt precise guard every third beat. Attempts use the same existing clock window and only resolve on guard decisions. The fixed-seed simulation measures policy preparations, not player win rate or live fight balance.
+
+**Verification checkpoint:** gameplay and PlayMode/supplemental Main test assemblies compile against the existing Unity references. Standalone cadence check passed across 30 seeds × 2,000 beats per difficulty (Easy 9,792, Standard 14,911, Hard 16,592 preparations). Python suite: 9 passed, 2 skipped. The separate Unity batch test copy could not initialize licensing (refused IPC and missing headless entitlement); no live tests passed for this revision. The interactive editor is not accessible in this session. The full Unity suite and five supplemental Main cases are queued in the isolated verification project for the next accessible editor session.
+
+**Next:** execute the queued Windows regression and inspect all difficulties and both extremes in a live round. Then proceed to the remaining Phase 5B presentation, audio/accessibility, menus and tutorial work packages. Phase 6 remains upcoming.
+
 ## Echo Grove and perfect guard — 2026-12-27
 
 Phase 5B gameplay and presentation checkpoint. Before opening the project, run `python Tools/stage_echo.py` from the root to verify and stage the three CC0 archives from ThirdParty/Phase5A. The generated Resources files are local derivatives. Without them the older visuals remain. The adapters still depend on the asset-complete Main scene. Public release remains gated on removal of legacy dependencies and credits.

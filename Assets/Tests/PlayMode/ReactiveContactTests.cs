@@ -180,6 +180,67 @@ public class ReactiveContactTests
         Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
     }
 
+    private static readonly int[] Difficulties = {0, 1, 2};
+
+    [UnityTest]
+    public IEnumerator DifficultyReservesActualRecoveryBeats(
+        [ValueSource(nameof(Difficulties))] int difficultyIndex)
+    {
+        var difficulty = (OpponentDifficulty)difficultyIndex;
+        arena = new GameObject("Difficulty fixture");
+        var enemy = CreateFighter<ReactiveEnemyController>("Enemy", 0);
+        enemy.attackOrigin = enemy.transform;
+        var brain = enemy.GetComponent<BehaviorController>();
+        brain.SetDifficulty(difficulty);
+        yield return null;
+        var attack = new OpponentDecision(CombatAction.Attack, OpponentState.Aggressive,
+            MoveIntent.Hold, 1, default, "windup");
+        enemy.OnAIDecision(0, attack, 0);
+        Assert.IsTrue(enemy.HasReservedBeat(1));
+        enemy.OnAIDecision(1, attack, 0);
+        Assert.AreEqual(1,enemy.GetComponentsInChildren<AttackHitbox>().Length);
+        yield return new WaitForSeconds(.18f);
+        int lastOpen = difficulty == OpponentDifficulty.Easy ? 3 : 2;
+        for (int beat=2;beat<=lastOpen;beat++)
+        {
+            Assert.IsTrue(enemy.HasReservedBeat(beat));
+            enemy.OnAIDecision(beat, attack, 0);
+            Assert.IsFalse(enemy.WindingUp || enemy.GuardActive);
+            Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
+        }
+        Assert.IsFalse(enemy.HasReservedBeat(lastOpen+1));
+        enemy.OnAIDecision(lastOpen+1, attack, 0);
+        Assert.IsTrue(enemy.WindingUp);
+        enemy.ResetFighter();
+        Assert.IsFalse(enemy.HasReservedBeat(0) || enemy.WindingUp);
+    }
+
+    [Test]
+    public void PolicyAttackRatesIncreaseWithDifficulty()
+    {
+        int Count(OpponentDifficulty level)
+        {
+            var policy = new OpponentPolicy(OpponentMode.Adaptive,level,42);
+            int count = 0, reservedUntil = -1;
+            for(int beat=0;beat<2000;beat++)
+            {
+                var decision = policy.Decide(beat,.5,0,true,beat>reservedUntil);
+                if(decision.Action == CombatAction.Attack)
+                {
+                    count++;
+                    reservedUntil=beat+(level==OpponentDifficulty.Easy ? 3 : 2);
+                }
+            }
+            return count;
+        }
+        int easy=Count(OpponentDifficulty.Easy);
+        int standard=Count(OpponentDifficulty.Standard);
+        int hard=Count(OpponentDifficulty.Hard);
+        Debug.Log($"Difficulty 2000 beats: easy={easy}, standard={standard}, hard={hard}");
+        Assert.That(easy,Is.LessThan(standard));
+        Assert.That(standard,Is.LessThan(hard));
+    }
+
     private T CreateFighter<T>(string name, float x) where T : Fighter
     {
         var obj = new GameObject(name);

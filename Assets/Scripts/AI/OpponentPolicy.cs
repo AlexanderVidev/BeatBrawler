@@ -140,7 +140,9 @@ internal sealed class OpponentPolicy
             return new OpponentDecision(CombatAction.Guard, state, movement, 0, prediction,
                 tooClose ? "opening attack distance" : !inRange ? "closing distance" : "attack recovery", aggression);
 
-        bool attack = mode == OpponentMode.Scripted ? beat % 2 == 0 : random.NextDouble() < aggression;
+        double attackChance = Math.Clamp(aggression *
+            (difficulty == OpponentDifficulty.Easy ? .65 : difficulty == OpponentDifficulty.Hard ? 1.25 : 1), .03, .95);
+        bool attack = mode == OpponentMode.Scripted ? beat % 2 == 0 : random.NextDouble() < attackChance;
         if (attack)
         {
             int recovery = difficulty == OpponentDifficulty.Easy ? 2 :
@@ -148,7 +150,7 @@ internal sealed class OpponentPolicy
             nextAttackBeat = beat + recovery + 1;
         }
         return new OpponentDecision(attack ? CombatAction.Attack : CombatAction.Guard,
-            state, movement, mode == OpponentMode.Scripted ? (attack ? 1 : 0) : aggression, prediction,
+            state, movement, mode == OpponentMode.Scripted ? (attack ? 1 : 0) : attackChance, prediction,
             mode == OpponentMode.Scripted ? "scripted cadence" : "strategy sample", aggression);
     }
 }

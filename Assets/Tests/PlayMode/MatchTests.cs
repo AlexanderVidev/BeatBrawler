@@ -146,6 +146,20 @@ public class MatchTests
     }
 
     [Test]
+    public void QueuedActionReflectsLatestAcceptedInputAndClearsOnPause()
+    {
+        StartSong(CreateSilentTrack("Queued cue", 4, 2f));
+        Assert.AreEqual(CombatAction.Idle, player.QueuedAction);
+        player.BufferCombatInput(true,false,0);
+        Assert.AreEqual(CombatAction.Attack, player.QueuedAction);
+        player.BufferCombatInput(true,true,0);
+        Assert.AreEqual(CombatAction.Guard, player.QueuedAction);
+        match.PauseFight();
+        Assert.AreEqual(CombatAction.Idle, player.QueuedAction);
+        match.ResumeFight();
+    }
+
+    [Test]
     public void SameFrameGuardWinsAndEachInputIsConsumedOnce()
     {
         StartSong(CreateSilentTrack("Input", 8, 3f));

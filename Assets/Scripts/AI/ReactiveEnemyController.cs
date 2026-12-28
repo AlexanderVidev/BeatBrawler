@@ -22,7 +22,13 @@ public class ReactiveEnemyController : EnemyController
     private int strikeBeat = -1;
     private int recoveryBeat = -1;
     internal bool WindingUp => strikeBeat >= 0;
+    // recoveryBeat is the last reserved, unguarded beat.
     internal bool CounterWindow => recoveryBeat >= 0;
+    internal bool HasReservedBeat(int beat) => beat == strikeBeat ||
+        (recoveryBeat >= 0 && beat > lastDecisionBeat && beat <= recoveryBeat);
+    internal float EffectiveEdgePadding(Camera cam) => Mathf.Max(GetHalfWidth()+boundsPaddingX,
+        cam && cam.orthographic ? Mathf.Min(VisualMargin,cam.orthographicSize*cam.aspect*.48f) : 0f);
+    private OpponentDifficulty Difficulty => behavior ? behavior.Difficulty : OpponentDifficulty.Standard;
     private Rigidbody2D rb2d;
     private float slideStart;
     private float slideTarget;
@@ -59,12 +65,14 @@ public class ReactiveEnemyController : EnemyController
         if (behavior != null) behavior.ResetRound();
     }
 
-    // A predictable attempt every fourth beat. Never consult live player input.
+    // Difficulty sets a predictable precision-attempt cadence. Never consult live player input.
     void LateUpdate()
     {
         var clock = AudioSync.Instance;
         if (!CanCommitAction || WindingUp || CounterWindow || !clock || clock.IsPaused) return;
-        if (clock.TryGetInputBeat(PerfectWindow, out int next) && next % 4 == 3 &&
+        int cadence = Difficulty == OpponentDifficulty.Hard ? 3 :
+            Difficulty == OpponentDifficulty.Standard ? 6 : 0;
+        if (cadence > 0 && clock.TryGetInputBeat(PerfectWindow, out int next) && next % cadence == cadence-1 &&
             !HasPrecisePress(next) && CanReachOpponent()) SampleGuardPress(clock);
     }
 
@@ -76,13 +84,14 @@ public class ReactiveEnemyController : EnemyController
         ClearPrecision();
         // A missed beat cancels the warning instead of delivering a late hit.
         bool strike = beatIndex == strikeBeat;
-        bool recovering = beatIndex == recoveryBeat;
-        strikeBeat = recoveryBeat = -1;
+        bool recovering = recoveryBeat >= 0 && beatIndex <= recoveryBeat;
+        strikeBeat = -1;
+        if (!recovering || beatIndex == recoveryBeat) recoveryBeat = -1;
         if (strike)
         {
             StopSlide();
             Attack();
-            recoveryBeat = beatIndex + 1;
+            recoveryBeat = beatIndex + (Difficulty == OpponentDifficulty.Easy ? 2 : 1);
             return;
         }
         if (recovering)
@@ -133,7 +142,7 @@ public class ReactiveEnemyController : EnemyController
             direction = -direction;
 
         ComputeHorizontalBounds(out float minX, out float maxX);
-        float destination = ClampAgainstOpponent(Mathf.Clamp(selfX + direction * step, minX, maxX));
+        float destination = ClampAgainstOpponent(HorizontalContact.ClampToArena(selfX,selfX + direction * step, minX, maxX));
         BeginBeatSlide(destination);
     }
 
@@ -146,7 +155,7 @@ public class ReactiveEnemyController : EnemyController
         {
             float halfHeight = cam.orthographicSize;
             float halfWidth = halfHeight * cam.aspect;
-            float radius = GetHalfWidth() + boundsPaddingX;
+            float radius = EffectiveEdgePadding(cam);
             float cx = cam.transform.position.x;
             minX = cx - halfWidth + radius;
             maxX = cx + halfWidth - radius;
@@ -194,7 +203,7 @@ public class ReactiveEnemyController : EnemyController
         float eased = fraction * fraction * (3f - 2f * fraction);
         ComputeHorizontalBounds(out float min, out float max);
         float proposed = Mathf.Lerp(slideStart, slideTarget, eased);
-        float x = ClampAgainstOpponent(Mathf.Clamp(proposed, min, max));
+        float x = ClampAgainstOpponent(HorizontalContact.ClampToArena(MovementX,proposed, min, max));
 
         if (rb2d != null) rb2d.MovePosition(new Vector2(x, rb2d.position.y));
         else transform.position = new Vector3(x, transform.position.y, transform.position.z);

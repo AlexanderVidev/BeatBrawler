@@ -28,6 +28,9 @@ public class PlayerController : Fighter
     private int? bufferedBeatIndex;
 
     private Camera cam;
+    internal CombatAction QueuedAction => bufferedBeatIndex.HasValue ? bufferedAction : CombatAction.Idle;
+    internal float EffectiveClampPadding => Mathf.Max(clampPadding,
+        cam && cam.orthographic ? Mathf.Min(VisualMargin,cam.orthographicSize*cam.aspect*.48f) : 0f);
 
     protected override void Awake()
     {
@@ -95,8 +98,8 @@ public class PlayerController : Fighter
         if (clampToCamera && cam != null)
         {
             float halfW = cam.orthographicSize * cam.aspect;
-            left = cam.transform.position.x - halfW + clampPadding;
-            right = cam.transform.position.x + halfW - clampPadding;
+            left = cam.transform.position.x - halfW + EffectiveClampPadding;
+            right = cam.transform.position.x + halfW - EffectiveClampPadding;
         }
         float currentX = transform.position.x;
         float nextX = ClampAgainstOpponent(HorizontalContact.ClampToArena(currentX, currentX + dx, left, right));

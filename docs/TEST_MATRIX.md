@@ -1,5 +1,9 @@
 # Verification matrix
 
+**Latest checkpoint (2026-12-27):** Actual Windows Unity 6000.7.1f1 verification of `07f3c48` passed all 18 checked-in and 3 supplemental Main tests (21/21). Both stationary edge checks recorded 0.00000 drift with verified neutral samples; both camera contraction cases passed. All 210 track beats and the 33 ms p95 target passed. Live menu/round and keyboard taps were smoke-tested; sustained physical held-key controls at both edges remain unverified because desktop automation cannot hold keys. Keep that separate manual check open before formally closing Phase 4 and starting Phase 5B. [Final Windows evidence](evidence/PHASE_4_WINDOWS_FINAL_2026-12-27.md).
+
+Historical checkpoints below are retained for traceability and superseded where applicable.
+
 | Test ID | Scope | Required checks | Status |
 |---|---|---|---|
 | T001 | Baseline | Exact Unity version, packages, C# file list, scene exists and builds; no missing project scripts | Static inventory and fallback compiler passed; normal editor opened Main and entered Play Mode; standalone build pending |

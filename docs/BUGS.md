@@ -1,5 +1,24 @@
 # Issue backlog — baseline static findings
 
+## Latest owner playtest — Phase 5G (2026-12-28)
+
+Reviewed build: `aa5b3de`. See [Phase 5G roadmap](ROADMAP.md#phase-5g--owner-playtest-corrections-current-execution-plan). All items are open. Owner reports are direct playtest feedback; code observations are identified separately. No new fix or runtime verification is claimed.
+
+| Issue | Priority / work package | Current finding | Acceptance summary |
+|---|---|---|---|
+| BB-016 reopened | P0 / 5G.1 | Space jump can leave the player fighting higher in the air, repeated takeoffs may accumulate height. Code samples current transform Y as floor; cause unconfirmed. | Ground reference and RB/transform agree; bounded jump returns to original floor repeatedly, both fighters, maps, edge/crossover, pause, KO and rematch. |
+| BB-026 reopened | P0 / 5G.2 | Long enemy windup allows repeated step-back dodge and counter; opponent attack feel slower than player's. Owner can avoid almost all attacks this way. | Measure real timing/range and make normal offense responsive and visibly counterable; no guaranteed retreat exploit, no unavoidable hits. |
+| BB-027 reopened | P0 / 5G.2 | Owner reports button mashing beats all difficulties and songs. Previously confirmed Standard pursuit loss in Main. | Verify input timing/bindings and legal committed strikes; causal adaptive anti-spam/spacing/defense, seeded and real-match evidence across tiers. |
+| BB-028 adopted target | P1 / 5G.3 | Expected heavy attack is absent; reviewed build never shipped offline charge prototype. | Implement and playtest balanced heavy attack with clear control, telegraph, charge/release, guard, recovery, AI and tutorial; explicit agreement needed if deferred. |
+| BB-024/023 reopened | P1 / 5G.4 | Crowded title, extra Choose Track in how-to-play; training wording and flow unclear. | Simple title/Play/How to Play, Back/Tutorial only in guide, no direct song selection from tutorial, return to title/guide. |
+| BB-031 | P1 / 5G.4 | Stage terminology and separate practice/full toggles confuse match setup. | Label Map; display only full tracks; keep short tracks for internal tutorial/tests; correct keyboard/mouse routes. |
+| BB-030 reopened | P1 / 5G.5 | Player cannot identify Ember/Frost from label or swap toggle; owner wants visual character selection. | Dedicated visual choice with large fighter previews and a clear selected role, rival default, confirm/back. |
+| BB-032 | P1 / 5G.5 | Both maps share the same floor, visually just swapping backgrounds. Code confirms SelectStage switches background sprites only. | Distinct map-specific floor and matching preview, no physics regression. |
+| BB-033 | P0 / 5G.6 | Owner dislikes automatic Time Up at song end; ReportSongEnd currently decides winner/draw using HP. | Normal round continues across music loops without reset; only KO or explicit player exit/restart, complete redesigned result flow. |
+| BB-034 | P1 / 5G.7 | Hit damage attribution inadequate; owner wants clear side-specific floating damage numbers. | Actual HP delta on damaged fighter, once per confirmed impact, both roles, crossover and edges; 10/2/0 distinct feedback; empty zero bar. |
+
+Do not mark an issue closed based on prior fixture results. Retest within the actual Main scene and deliver a playable checkpoint after combined acceptance.
+
 ## Phase 5 Windows findings — 2026-12-28
 
 - BB-027 remains open. Standard lost both Main pursuit probes with the player at 70 HP after 16 taps. One input per beat was enough while walking to maintain either a 1.15 or 2.35 target gap. Keep these cases in regression testing and separate outcome metrics from test execution.

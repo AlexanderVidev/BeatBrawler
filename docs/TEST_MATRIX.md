@@ -1,5 +1,18 @@
 # Verification matrix
 
+## Phase 5G owner playtest regression additions — pending (2026-12-28)
+
+The following acceptance cases supersede conflicting previous practice-menu, charge-deferral and Time Up expectations. Do not erase historical test reports. No new game run was performed for this plan.
+
+- [ ] 5G.1 Reproduce physical Space tapping/holding, repeated jumps and crossover on both maps, both roles and edges. Record fixed/frame positions, ground, flight flags and Y before every takeoff/landing; assert no accumulation, legal air state, neutral/edge invariants and pause/hit/KO/reset.
+- [ ] 5G.2 Preserve exact actual Main Standard pursuit probes (1.15, 2.35 target gap, previously 16 taps and 70/0 HP). Extend to off-beat taps, every-beat attacks, holds, varied mash rate, retreat at windup/active frame, edge bait, guards, alternate and mixed profiles across all difficulties and full tracks. Trace accepted vs attempted inputs, actual guard and strike/contact timing, range and recovery; compare fixed seeds and human rounds. Don't make diagnostic execution pass an assertion that AI balance is good.
+- [ ] 5G.3 Heavy attack tests for tap/hold/release, legal beat queue, duration bounds, interruption/cancel, guard/perfect/chip/whiff, jump, AI parity, visual/audio feedback, rematch and tutorial.
+- [ ] 5G.4 Keyboard and mouse screenshot/playtest of simplified title, guide and tutorial Back/Replay/return routes; no Choose Track in guide or practice toggle/tracks in ordinary setup. Label Map. Test focus/wrap and both resolutions.
+- [ ] 5G.5 Switch to each map and ensure preview and rendered floor both change, same stable collider/ground/spawn/edges. Select either fighter by visual card, confirm player/rival, return/rematch. All 2 maps × 2 roles × 3 full songs × 3 difficulties launch/reset.
+- [ ] 5G.6 Play a live match through multiple song ends with both HP positive and unequal; no Time Up, no reset pieces or history, clock rebase and monotonic match actions, no duplicate/skipped beat/contact or stale inputs; KO at boundary and both directions/simultaneous KO; pause/change setup/restart/rematch; retain standalone six-map scheduler tests and independent tutorial loop. Explicitly replace obsolete Time Up winner expectations in Unity match fixtures.
+- [ ] 5G.7 Confirm rendered actual damage -10/-2/0 and remaining-HP delta for both roles/sides, edge/crossover/overlap, trades, whiffs, no duplicate or wrong-side number, no residual fill at zero, cues match real contacts, readable motion/contrast at 720p/1080p without debug clutter.
+- [ ] 5G.8 Full Windows suite and actual keyboard/mouse/audio acceptance, including all previous outstanding 5C items. Test settings persistence, audio loop transitions, mask/clipping and timing outliers; preserve p95 <=33 ms and no skipped/duplicate beat gates. Record source SHA, exact counts, failures and screenshots. Owner reviews updated playable copy before closing Phase 5.
+
 ## Combined Phase 5 Windows review — 2026-12-28
 
 Windows, Unity 6000.7.1f1 DX12, asset-complete isolated Phase5Windows project. Source baseline a06a4765642e1e42c67938e5d4f6d9ae39fd0915. Compared all gameplay and checked-in test scripts with the branch, allowing Windows line endings. The only runtime change in this review adjusts the fighter selector caption and previews. Keep the manual checklist below open.

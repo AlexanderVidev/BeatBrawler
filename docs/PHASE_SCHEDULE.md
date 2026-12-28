@@ -1,5 +1,24 @@
 # Beat Brawler - V3.1 execution schedule
 
+## Current execution order — Phase 5G owner playtest corrections (2026-12-28)
+
+[ROADMAP.md V3.1](ROADMAP.md) is the current scope; the older schedule below is historical. 5A–5F were implemented and combined automated checks yielded 63/63 passes in the final Windows run. Owner's physical test reopened the following gates.
+
+| Package | Status | Focus | Capability |
+|---|---|---|---|
+| 5G.1 | **Next** | Elevated/infinite jump, shared grounding | Codex high |
+| 5G.2 | Pending | Responsive, beat-bound normal combat, anti-spam, fair adaptive AI and retreat counterplay | Codex high |
+| 5G.3 | Pending | Working balanced charge/heavy attack | Codex medium/high |
+| 5G.4 | Pending | Minimal title, Tutorial route, Map label and full songs only in Play | Codex medium |
+| 5G.5 | Pending | Distinct floors and visual role selection | Codex medium |
+| 5G.6 | Pending | Continue round across song boundaries, KO/results redesign | Codex medium/high |
+| 5G.7 | Pending | Attributable damage, hit/guard/KO presentation | Codex medium |
+| 5G.8 | Pending gate | Updated full regression, physical play and owner feedback | Codex medium/high |
+| 6 | Gated | QA, performance and release candidate | Codex medium |
+| 7A/7B | Planned | Permission-gated distribution and portfolio | Codex / ChatGPT low–medium |
+
+All eight packages must meet the 5G exit criteria before Phase 6.
+
 ## Current scope and execution order — 2026-12-28
 
 The [complete consolidated roadmap V3.0](ROADMAP.md) governs scope, detailed work packages and acceptance; preserve V3.1 execution principles. Phase 5B implemented the baseline and passed the final 7 supplemental Main checks after narrow presentation corrections (30 checked-in before those corrections). Unfinished 5B.4 manual/whole-round acceptance is carried into 5C–5F and Phase 6 rather than falsely closed. The owner expanded the product scope before QA:

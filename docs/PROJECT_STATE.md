@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Latest owner playtest — Phase 5G pending (2026-12-28)
+
+All 5A–5F received combined Windows review, with 63/63 Unity checks in the final run at `aa5b3de`. Owner then played that build on Windows and reported issues documented in [Phase 5G](ROADMAP.md#phase-5g--owner-playtest-corrections-current-execution-plan) and BUGS.md. Phase 5 remains open. The prior automated pass is valid evidence for those fixtures; the reported infinite/elevated jump, universal repeated-attack win and retreat-punish weakness reopen acceptance.
+
+Execution order: 5G.1 ground/jump fix, 5G.2 combat/AI rebalancing, 5G.3 heavy attack, 5G.4 simplified title/tutorial/setup, 5G.5 complete map floors/visual character choice, 5G.6 KO-only match flow/results, 5G.7 damage presentation, 5G.8 full verification and owner review. No new implementation or test result in this planning checkpoint. Short practice tracks remain internal. Normal fights should continue across track ends until KO; music continuity design is proposed and must be validated. Next task is 5G.1 using Codex high reasoning and real-controller Windows reproduction. Earlier entries below are historical.
+
 ## Phase 5 Windows review — 2026-12-28
 
 Phase 5 remains open. See TEST_MATRIX.md for Windows results, timing outlier, selector correction and remaining hands-on checks. 5C is included. Tested movement, crossover, camera, guard, jump, KO, six songs, 24 launch/rematch combinations and training in the actual editor. The updated supplemental fixture includes range, training, HUD and repeated-attack diagnostics.

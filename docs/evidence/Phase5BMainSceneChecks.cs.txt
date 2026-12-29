@@ -98,8 +98,12 @@ public class Phase4MainSceneChecks
         Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
         gm.ReturnToTrackSelection();
         Assert.IsNull(gm.Lesson);
+        Assert.IsTrue(gm.GetComponent<MatchMenuView>().GuideVisible);
+        Assert.IsFalse(gm.songMenuPanel.activeSelf);
         Assert.AreEqual(coaching,gm.Coaching);
-        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[1]));
+        gm.ReturnToTitle();
+        gm.OnClickStartGame();
+        Assert.IsTrue(gm.LaunchFullTrack(gm.songLibrary[3]));
         Assert.IsNull(gm.Lesson);
         yield return null;
         Assert.IsTrue(gm.GetComponent<MatchMenuView>().HudVisible);
@@ -297,6 +301,113 @@ public class Phase4MainSceneChecks
             yield return null;
         }
         Assert.IsFalse(gm.SelectDifficulty(OpponentDifficulty.Easy));
+    }
+
+    static void CheckOptions(MatchMenuView view,params string[] expected)
+    {
+        view.RefreshMenuOptions();
+        CollectionAssert.AreEqual(expected,view.Options.Select(o=>o.Text).ToArray());
+        for(int i=0;i<view.Options.Count;i++)
+        {
+            var a=view.Options[i].Bounds;
+            Assert.IsTrue(a.xMin>=0 && a.yMin>=0 && a.xMax<=960 && a.yMax<=540);
+            for(int j=i+1;j<view.Options.Count;j++)
+                Assert.IsFalse(a.Overlaps(view.Options[j].Bounds),"Overlapping action bounds");
+        }
+    }
+
+    static void ClickOption(MatchMenuView view,string label)
+    {
+        view.RefreshMenuOptions();
+        var option=view.Options.First(o=>o.Text==label);
+        Assert.IsTrue(view.HandleMenuPointer(option.Bounds.center,EventType.MouseDown));
+        Assert.IsTrue(view.HandleMenuPointer(option.Bounds.center,EventType.MouseUp));
+    }
+
+    [UnityTest]
+    public IEnumerator SimplifiedMenuKeyboardPointerAndFullTrackRoutes()
+    {
+        gm.ReturnToTitle();
+        var view=gm.GetComponent<MatchMenuView>();
+        CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+        CaptureVisual("5g4-title");
+        yield return null;
+        gm.ReturnToTitle();
+        CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+        Assert.AreEqual(0,view.FocusedOption);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.UpArrow,true));
+        Assert.AreEqual(2,view.FocusedOption);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
+        Assert.AreEqual(0,view.FocusedOption);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.Return,true));
+        Assert.IsTrue(view.GuideVisible);
+        // Held Enter must not activate the first button on the next page.
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.Return,true));
+        Assert.IsTrue(view.GuideVisible);
+        view.HandleMenuKey(KeyCode.Return,false);
+        CheckOptions(view,"BACK","TUTORIAL");
+        yield return null;
+        CaptureVisual("5g4-guide");
+        yield return null;
+        view.SetGuide(true);
+        CheckOptions(view,"BACK","TUTORIAL");
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.UpArrow,true));
+        Assert.AreEqual(1,view.FocusedOption);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
+        Assert.AreEqual(0,view.FocusedOption);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
+        CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+        // Drag away from Play: no accidental activation.
+        var play=view.Options[0].Bounds.center;
+        Assert.IsTrue(view.HandleMenuPointer(play,EventType.MouseDown));
+        Assert.IsTrue(view.HandleMenuPointer(new Vector2(500,500),EventType.MouseUp));
+        Assert.IsTrue(gm.startMenuPanel.activeSelf);
+        ClickOption(view,"HOW TO PLAY");
+        ClickOption(view,"TUTORIAL");
+        Assert.IsNotNull(gm.Lesson);
+        Assert.IsTrue(AudioSync.Instance.IsPlaying);
+        Assert.IsFalse(gm.LaunchFullTrack(gm.songLibrary[3]));
+        gm.PauseFight();
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(view.GuideVisible);
+        Assert.IsFalse(gm.songMenuPanel.activeSelf || AudioSync.Instance.IsPlaying || AudioSync.Instance.IsPaused);
+        Assert.IsNull(gm.Lesson);
+        CheckOptions(view,"BACK","TUTORIAL");
+        ClickOption(view,"BACK");
+        ClickOption(view,"PLAY");
+        var arena=gm.GetComponent<EchoGrove>();
+        Assert.IsTrue(gm.SelectArena(false));
+        Assert.AreEqual(6,gm.songLibrary.Count);
+        CollectionAssert.AreEqual(gm.songLibrary.Skip(3).ToArray(),gm.FullTracks.ToArray());
+        Assert.IsFalse(gm.LaunchFullTrack(gm.songLibrary[0]));
+        CheckOptions(view,"ECHO GROVE  >","SWAP FIGHTERS","EASY","STANDARD","HARD","FIGHT","FIGHT","FIGHT","BACK");
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.UpArrow,true));
+        Assert.AreEqual(8,view.FocusedOption);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
+        Assert.AreEqual(0,view.FocusedOption);
+        yield return null;
+        CaptureVisual("5g4-setup-grove");
+        yield return null;
+        ClickOption(view,"ECHO GROVE  >");
+        Assert.IsTrue(arena.Rooftop);
+        ClickOption(view,"HARD");
+        Assert.AreEqual(OpponentDifficulty.Hard,gm.enemy.GetComponent<BehaviorController>().Difficulty);
+        yield return null;
+        CaptureVisual("5g4-setup-rooftop");
+        yield return null;
+        view.RefreshMenuOptions();
+        var second=view.Options.Where(o=>o.Text=="FIGHT").ElementAt(1).Bounds.center;
+        Assert.IsTrue(view.HandleMenuPointer(second,EventType.MouseDown));
+        Assert.IsTrue(view.HandleMenuPointer(second,EventType.MouseUp));
+        Assert.AreSame(gm.songLibrary[4],GameManager.selectedSong);
+        Assert.IsTrue(AudioSync.Instance.IsPlaying && gm.player.CanAct);
+        Assert.IsNull(gm.Lesson);
+        gm.PauseFight();
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.songMenuPanel.activeSelf);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
+        Assert.IsTrue(gm.startMenuPanel.activeSelf && !view.GuideVisible);
     }
 
     [UnityTest]
@@ -534,10 +645,20 @@ public class Phase4MainSceneChecks
         yield return new WaitForSecondsRealtime(1);
         CaptureVisual($"trained-{side}");
         yield return null;
-        gm.ResetFight();
-        Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
-        gm.ReturnToTrackSelection();
-        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[1]));
+        var menu=gm.GetComponent<MatchMenuView>();
+        CheckOptions(menu,"REPLAY TUTORIAL","HOW TO PLAY");
+        if(side<0)
+        {
+            ClickOption(menu,"REPLAY TUTORIAL");
+            Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
+            gm.PauseFight();
+            gm.ReturnToTrackSelection();
+        }
+        else ClickOption(menu,"HOW TO PLAY");
+        Assert.IsTrue(menu.GuideVisible);
+        ClickOption(menu,"BACK");
+        ClickOption(menu,"PLAY");
+        Assert.IsTrue(gm.LaunchFullTrack(gm.songLibrary[3]));
         Assert.IsNull(gm.Lesson);
     }
 

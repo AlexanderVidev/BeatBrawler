@@ -373,3 +373,7 @@ H hold through a legal beat to charge; release H in the green 200 ms lead window
 Windows Unity 6000.7.1f1: first targeted run 1 EditMode + 44 PlayMode + 24 Main = 69/69; after correcting tutorial counter and adding defense/timeout/adaptive charge cases, 1 EditMode + 46 PlayMode + 4 focused Main = 51/51. Across both runs, 72 distinct targeted cases passed (1 EditMode, 46 PlayMode, 25 Main); six long soundtrack sweeps remain excluded. Actual adaptive guard-heavy probe: rival started at beat 1, released at beat 2, player HP 97. Both real tutorial paths completed; 1080p charge and release captures and corrected 8/8 lesson label reviewed. Cadence and lesson CLI benchmark passed (old charge probe explicitly historical); Python 9 passed, 2 asset-dependent skips in review copy. Physical keyboard/mouse/audio, remaining heavy balance and integrated content acceptance remain at 5G.8.
 
 See [5G.3 verification summary](evidence/Phase5G3HeavyVerification.md). The remaining 5G.3 checklist includes K/jump physical priority, full-song/difficulty balance, heavy whiff/edge/crossover and reduced-effects/audio/720p review; retain at 5G.8.
+
+### Phase 5G.4 targeted verification (Windows)
+
+Unity 6000.7.1f1: 1/1 EditMode, 46/46 PlayMode and 8/8 supplemental Main checks passed. Both real tutorial sides and new `SimplifiedMenuKeyboardPointerAndFullTrackRoutes` passed. 1080p rendered title, guide and both map setup snapshots reviewed; 720p and physical keyboard/mouse remain in the acceptance gate. See `docs/evidence/Phase5G4MenuVerification.md`.

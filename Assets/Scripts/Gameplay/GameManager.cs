@@ -39,7 +39,9 @@ public class GameManager : MonoBehaviour
     {
         if (!player || !(enemy is ReactiveEnemyController) || songLibrary==null ||
             songLibrary.Count==0 || (AudioSync.Instance && AudioSync.Instance.IsPlaying)) return false;
-        selectedSong=songLibrary[0];
+        var tutorialTrack=songLibrary.Take(PracticeCount).FirstOrDefault(t=>t!=null && t.audioClip && t.beatMapJson);
+        if(tutorialTrack==null) return false;
+        selectedSong=tutorialTrack;
         Lesson=new TrainingLesson(player.MovementX,enemy.MovementX);
         ResetFight();
         return Lesson!=null;
@@ -55,6 +57,12 @@ public class GameManager : MonoBehaviour
     private MatchMenuView menuView;
     internal bool Swapped { get; private set; }
     internal int PracticeCount { get; private set; }
+    internal IEnumerable<SongChoice> FullTracks => songLibrary == null
+        ? Enumerable.Empty<SongChoice>()
+        : songLibrary.Skip(PracticeCount).Where(track => track != null && track.audioClip && track.beatMapJson);
+    internal bool LaunchFullTrack(SongChoice track) =>
+        Lesson == null && songMenuPanel && songMenuPanel.activeInHierarchy &&
+        FullTracks.Contains(track) && LaunchTrack(track);
 
     internal bool SelectFighters(bool swap)
     {
@@ -320,7 +328,7 @@ public class GameManager : MonoBehaviour
         GUI.backgroundColor=background;
         if (GUI.Button(new Rect(left,y+362*scale,(inner-10*scale)*.5f,42*scale),"RESTART",pauseButton)) ResetFight();
         if (GUI.Button(new Rect(left+(inner+10*scale)*.5f,y+362*scale,(inner-10*scale)*.5f,42*scale),
-            "CHANGE SETUP",pauseButton)) ReturnToTrackSelection();
+            Lesson!=null ? "HOW TO PLAY" : "CHANGE SETUP",pauseButton)) ReturnToTrackSelection();
         GUI.backgroundColor = background;
         GUI.color = old;
         GUI.depth = depth;
@@ -328,11 +336,18 @@ public class GameManager : MonoBehaviour
 
     internal void ReturnToTrackSelection()
     {
+        if(Lesson!=null) { ReturnToGuide(); return; }
         RestoreTimeScale();
         if (AudioSync.Instance) AudioSync.Instance.StopSongPlayback();
         CombatAudio.Silence();
         EnterMainMenuState();
         OnClickStartGame();
+    }
+
+    internal void ReturnToGuide()
+    {
+        ReturnToTitle();
+        if (menuView) menuView.SetGuide(true);
     }
 
     internal void ReturnToTitle()
@@ -341,6 +356,7 @@ public class GameManager : MonoBehaviour
         if (AudioSync.Instance) AudioSync.Instance.StopSongPlayback();
         CombatAudio.Silence();
         EnterMainMenuState();
+        if(menuView) menuView.SetGuide(false);
     }
 
     internal bool LaunchTrack(SongChoice track)
@@ -387,12 +403,15 @@ public class GameManager : MonoBehaviour
 
     public void OnClickStartGame()
     {
+        if(Lesson!=null) { ReturnToGuide(); return; }
+        if(menuView) menuView.SetGuide(false);
         if (startMenuPanel) startMenuPanel.SetActive(false);
         if (songMenuPanel)  songMenuPanel.SetActive(true);
     }
 
     public void OnClickPlayAgain()
     {
+        if(Lesson!=null) { ResetFight(); return; }
         if (victoryPanel)    victoryPanel.SetActive(false);
         if (songPromptPanel) songPromptPanel.SetActive(true);
     }
@@ -401,6 +420,7 @@ public class GameManager : MonoBehaviour
 
     public void OnClickChangeSong()
     {
+        if(Lesson!=null) { ReturnToGuide(); return; }
         if (songPromptPanel) songPromptPanel.SetActive(false);
         if (songMenuPanel)   songMenuPanel.SetActive(true);
     }

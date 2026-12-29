@@ -89,7 +89,7 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 
 ## Phase 5G — Owner playtest corrections (current execution plan)
 
-The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. 5G.1–3 have implemented, Windows-tested changes; physical and full integration acceptance remain in 5G.8. Work packages 5G.4–8 are pending.
+The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. 5G.1–4 have implemented, Windows-tested changes; physical and full integration acceptance remain in 5G.8. Work packages 5G.5–8 are pending.
 
 | Order | Work package | Priority | Recommended capability |
 |---|---|---|---|
@@ -177,4 +177,4 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charged strike is an adopted feature target subject to balanced implementation or explicit owner-approved deferral; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** Phase 5G.4. Simplify title, guide/tutorial and match setup; retain the 5G.3 heavy control and tutorial. Carry 5G.1–3 physical and full-content acceptance forward to 5G.8. Do not advance to Phase 6 before the new exit gate passes.
+**Immediate task:** Phase 5G.5. Complete map floors and visual fighter selection. Carry 5G.1–4 physical and full-content acceptance forward to 5G.8. Do not advance to Phase 6 before the new exit gate passes.

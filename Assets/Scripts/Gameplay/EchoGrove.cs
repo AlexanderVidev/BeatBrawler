@@ -123,6 +123,17 @@ public sealed class EchoGrove : MonoBehaviour
             GUI.DrawTexture(new Rect(-32+4*i*Mathf.Sin(time*.22f),-90,1024,720),forest[i].texture);
     }
 
+    // Show the selected scenery using the same textures as the actual map.
+    internal void DrawMapPreview(Rect bounds)
+    {
+        if (!Ready || Event.current.type != EventType.Repaint) return;
+        GUI.BeginGroup(bounds);
+        var area = new Rect(0,0,bounds.width,bounds.height);
+        if (Rooftop) GUI.DrawTexture(area,skyline.sprite.texture,ScaleMode.ScaleAndCrop);
+        else foreach (var layer in forest) GUI.DrawTexture(area,layer.texture,ScaleMode.ScaleAndCrop);
+        GUI.EndGroup();
+    }
+
     public void Build(Camera cam)
     {
         if (!cam || !cam.orthographic) return;

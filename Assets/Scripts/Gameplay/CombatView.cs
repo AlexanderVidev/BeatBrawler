@@ -425,7 +425,7 @@ public sealed class CombatView : MonoBehaviour
         {
             bool ready=clock && clock.TryGetInputBeat(.20f,out int next) && next>fighter.ChargeBeat;
             Tag(point.x,y,ready ? "HEAVY READY" : "CHARGING",HitTint,180*scale,scale);
-            if (ready && fighter.team==Team.Player) Tag(point.x,y+34*scale,"RELEASE H",Gold,116*scale,scale);
+            if (ready && fighter.team==Team.Player) Tag(point.x,y+34*scale,fighter is PlayerController p && p.UnifiedAttack ? "RELEASE J" : "RELEASE H",Gold,116*scale,scale);
             return;
         }
         if (heavyStrike && Time.time-strikeAt>=0 && Time.time-strikeAt<.18f)

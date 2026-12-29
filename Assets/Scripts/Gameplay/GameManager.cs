@@ -160,6 +160,13 @@ public class GameManager : MonoBehaviour
         return track!=null && track.audioClip ? track.audioClip.length : 0;
     }
     private float? timeScaleBeforePause;
+    internal bool ExperimentalAttackNextRound { get; private set; }
+    internal bool SetExperimentalAttackControls(bool value)
+    {
+        if(Lesson!=null || (!MenuVisible && !timeScaleBeforePause.HasValue)) return false;
+        ExperimentalAttackNextRound=value;
+        return true;
+    }
 
     private void OnEnable() { AudioSync.OnSongEnded += ReportSongEnd; }
     private void OnDisable()
@@ -298,6 +305,7 @@ public class GameManager : MonoBehaviour
         if (victoryPanel)     victoryPanel.SetActive(false);
 
         // Reset fighters
+        if (player is PlayerController controlled) controlled.ConfigureAttackControls(Lesson==null && ExperimentalAttackNextRound);
         if (player) player.ResetFighter();
         if (enemy)  enemy.ResetFighter();
         if(Lesson!=null)
@@ -364,7 +372,9 @@ public class GameManager : MonoBehaviour
     private void DrawPause()
     {
         float scale = Mathf.Clamp(Mathf.Min(Screen.height/800f,Screen.width/720f),.55f,2.4f);
-        float w=460*scale,h=444*scale,x=(Screen.width-w)*.5f,y=(Screen.height-h)*.5f;
+        bool experiment=Lesson==null && player is PlayerController;
+        float extra=experiment ? 86 : 0;
+        float w=460*scale,h=(444+extra)*scale,x=(Screen.width-w)*.5f,y=(Screen.height-h)*.5f;
         var old = GUI.color;
         var background = GUI.backgroundColor;
         int depth = GUI.depth;
@@ -398,11 +408,23 @@ public class GameManager : MonoBehaviour
         if (GUI.Button(new Rect(left,y+248*scale,inner,36*scale),
             "Match coaching  "+(PresentationSettings.Coaching ? "ON" : "OFF"),pauseButton))
             PresentationSettings.Coaching=!PresentationSettings.Coaching;
+        if(experiment)
+        {
+            var controlled=(PlayerController)player;
+            GUI.Label(new Rect(left,y+290*scale,inner,22*scale),
+                "Controls now: "+(controlled.UnifiedAttack ? "J tap / hold" : "J + H")+"   (restart to apply)",pauseText);
+            if(GUI.Button(new Rect(left,y+316*scale,inner,36*scale),
+                "Next fight: "+(ExperimentalAttackNextRound ? "J tap / hold [TEST]" : "J + H [DEFAULT]"),pauseButton))
+                SetExperimentalAttackControls(!ExperimentalAttackNextRound);
+            if(ExperimentalAttackNextRound || controlled.UnifiedAttack)
+                GUI.Label(new Rect(left,y+354*scale,inner,22*scale),
+                    "Tap in green; hold through beat; release in green.",pauseText);
+        }
         GUI.backgroundColor=new Color32(81,208,170,255);
-        if (GUI.Button(new Rect(left,y+301*scale,inner,46*scale),"RESUME  [ESC]",pauseButton)) ResumeFight();
+        if (GUI.Button(new Rect(left,y+(301+extra)*scale,inner,46*scale),"RESUME  [ESC]",pauseButton)) ResumeFight();
         GUI.backgroundColor=background;
-        if (GUI.Button(new Rect(left,y+362*scale,(inner-10*scale)*.5f,42*scale),"RESTART",pauseButton)) ResetFight();
-        if (GUI.Button(new Rect(left+(inner+10*scale)*.5f,y+362*scale,(inner-10*scale)*.5f,42*scale),
+        if (GUI.Button(new Rect(left,y+(362+extra)*scale,(inner-10*scale)*.5f,42*scale),"RESTART",pauseButton)) ResetFight();
+        if (GUI.Button(new Rect(left+(inner+10*scale)*.5f,y+(362+extra)*scale,(inner-10*scale)*.5f,42*scale),
             Lesson!=null ? "HOW TO PLAY" : "CHANGE SETUP",pauseButton)) ReturnToTrackSelection();
         GUI.backgroundColor = background;
         GUI.color = old;

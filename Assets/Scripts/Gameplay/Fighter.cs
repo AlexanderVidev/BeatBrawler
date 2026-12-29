@@ -109,7 +109,7 @@ public abstract class Fighter : MonoBehaviour
         flightHeight = 0;
         SetHorizontalPosition(MovementX);
         ClearPrecision();
-        if (this is PlayerController player) player.ClearBufferedInput();
+        if (this is PlayerController player) { player.ClearBufferedInput(); player.CancelCharge(); }
         return true;
     }
 

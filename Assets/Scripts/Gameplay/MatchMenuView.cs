@@ -434,7 +434,7 @@ public sealed class MatchMenuView : MonoBehaviour
             Fill(new Rect(477+sign*distance*91,47-marker*.5f,6,marker),precise ? Gold : ready ? Mint : Color.white);
         DrawImpacts();
         if(!match.Coaching) return;
-        string prompt=precise ? "TAP K   /   PERFECT" : ready ? "J   /   STRIKE       K   /   GUARD" : "WAIT FOR THE BEAT";
+        string prompt=precise ? "TAP K   /   PERFECT" : ready ? (player.UnifiedAttack ? "TAP J   /   STRIKE     K   /   GUARD" : "J   /   STRIKE       K   /   GUARD") : "WAIT FOR THE BEAT";
         if(player.QueuedAction!=CombatAction.Idle)
             prompt=player.QueuedAction==CombatAction.Attack ? "STRIKE QUEUED" : "GUARD QUEUED";
         Fill(new Rect(328,494,304,30),Ink);

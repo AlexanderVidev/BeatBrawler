@@ -107,6 +107,198 @@ public class MatchTests
         }
     }
 
+    private static readonly float[] AttackTempos={95.703125f,120f,151.99908f};
+    private static readonly bool[] ControlModes={false,true};
+
+    [Test]
+    public void UnifiedGestureRequiresSameWindowAndConsumesEachHoldOnce()
+    {
+        var g=new UnifiedAttackGesture();
+        var none=UnifiedAttackGesture.Intent.None;
+        Assert.AreEqual(none,g.Sample(false,false,0,-1,false,false,-1));
+        Assert.AreEqual(none,g.Sample(true,true,.81,0,true,false,-1));
+        Assert.AreEqual(UnifiedAttackGesture.Intent.Light,g.Sample(false,false,.87,0,true,false,-1));
+        Assert.AreEqual(none,g.Sample(false,false,.9,0,true,false,-1));
+        // Press too close to a beat: a late short release is not a strike or a charge.
+        g.Sample(true,true,.98,0,true,false,-1);
+        Assert.AreEqual(none,g.Sample(false,false,1.02,-1,false,false,-1));
+        // Offbeat press may become a deliberate hold, but may not become a tap.
+        g.Sample(true,true,1.1,-1,false,false,-1);
+        Assert.AreEqual(none,g.Sample(false,false,1.16,1,true,false,-1));
+        g.Sample(true,true,1.20,-1,false,false,-1);
+        Assert.AreEqual(UnifiedAttackGesture.Intent.StartCharge,g.Sample(true,false,1.42,1,true,false,-1));
+        Assert.AreEqual(none,g.Sample(true,false,1.45,1,true,false,-1));
+        Assert.AreEqual(UnifiedAttackGesture.Intent.ReleaseHeavy,g.Sample(false,false,1.88,2,false,true,1));
+        // Releasing a reserved hold before it starts cancels, not downgrades.
+        g.Sample(true,true,2.1,-1,false,false,-1);
+        Assert.AreEqual(UnifiedAttackGesture.Intent.StartCharge,g.Sample(true,false,2.23,3,true,false,-1));
+        Assert.AreEqual(UnifiedAttackGesture.Intent.CancelCharge,g.Sample(false,false,2.24,3,true,false,-1));
+        // Paused/interrupted held input cannot rearm until a release is observed.
+        g.Reset();
+        Assert.AreEqual(none,g.Sample(true,true,3.0,4,true,false,-1));
+        Assert.AreEqual(none,g.Sample(true,false,3.5,5,true,false,-1));
+        Assert.AreEqual(none,g.Sample(false,false,3.6,5,true,false,-1));
+        g.Sample(true,true,3.65,5,true,false,-1);
+        Assert.AreEqual(UnifiedAttackGesture.Intent.Light,g.Sample(false,false,3.7,5,true,false,-1));
+        g.Sample(true,true,4.0,-1,false,false,-1);
+        Assert.AreEqual(UnifiedAttackGesture.Intent.StartCharge,g.Sample(true,false,4.2,6,true,false,-1));
+        Assert.AreEqual(UnifiedAttackGesture.Intent.CancelCharge,g.Sample(false,false,4.4,-1,false,true,6));
+        g.Sample(true,true,5.0,-1,false,false,-1);
+        Assert.AreEqual(UnifiedAttackGesture.Intent.StartCharge,g.Sample(true,false,5.2,7,true,false,-1));
+        Assert.AreEqual(UnifiedAttackGesture.Intent.CancelCharge,g.Sample(false,false,6.8,10,false,true,7));
+        // Same-frame down/up is a tap, not a fabricated hold.
+        Assert.AreEqual(UnifiedAttackGesture.Intent.Light,g.Sample(false,true,7.0,11,true,false,-1));
+    }
+
+    [TestCase(30)]
+    [TestCase(60)]
+    [TestCase(120)]
+    public void UnifiedTapAcceptanceComparisonAtFrameRates(int fps)
+    {
+        foreach(float bpm in AttackTempos)
+        {
+            int baseline=0, unified=0, accidental=0, attempts=0;
+            double totalExtra=0;
+            double dt=1.0/fps;
+            float due=.75f+180f/bpm;
+            foreach(double duration in new[]{.040,.080,.110})
+            for(int offset=10;offset<=200;offset+=10)
+            for(int phase=0;phase<3;phase++)
+            {
+                attempts++;
+                var clock=new BeatSchedule(new[]{due},bpm,0,0);
+                var gesture=new UnifiedAttackGesture();
+                bool wasHeld=false, baselineAccepted=false;
+                double sampledPress=0;
+                for(double t=due-.32+phase*dt/3;t<due+.20;t+=dt)
+                {
+                    clock.TryDispatch(t,out _);
+                    bool window=clock.TryGetInputBeat(t,.20f,out int id);
+                    bool held=t>=due-offset*.001 && t<due-offset*.001+duration;
+                    bool pressed=held && !wasHeld;
+                    if(pressed) { sampledPress=t; if(window) { baseline++; baselineAccepted=true; } }
+                    var intent=gesture.Sample(held,pressed,t,window?id:-1,window,false,-1);
+                    if(intent==UnifiedAttackGesture.Intent.Light)
+                    {
+                        Assert.IsTrue(baselineAccepted);
+                        unified++;
+                        totalExtra+=t-sampledPress;
+                    }
+                    if(intent==UnifiedAttackGesture.Intent.StartCharge) accidental++;
+                    wasHeld=held;
+                }
+            }
+            Assert.Less(unified,baseline,"Release-before-beat limits the available tap window.");
+            Assert.Greater(unified,0);
+            // A nominal 110 ms hold may quantize across the 120 ms threshold at low FPS;
+            // count this cost rather than pretending threshold classification is frame-exact.
+            TestContext.WriteLine($"AB bpm={bpm:F3} fps={fps} attempts={attempts} baseline={baseline} unified={unified} accidentalCharge={accidental} extraMs={totalExtra*1000/unified:F1}");
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator BothControlModesLandLightAndHeavyAtAllTempos(
+        [ValueSource(nameof(AttackTempos))] float bpm,[ValueSource(nameof(ControlModes))] bool unified)
+    {
+        Assert.IsTrue(match.SetExperimentalAttackControls(unified));
+        var song=CreateSilentTrack("A/B controls",8,.75f);
+        song.beatMapJson=new TextAsset(JsonUtility.ToJson(new SongData
+        {
+            bpm=bpm,beats=Enumerable.Range(0,10).Select(i=>.75f+i*60f/bpm).ToList()
+        }));
+        trackAssets.Add(song.beatMapJson);
+        bool j=false,h=false,press=false;
+        player.ReadAttackHeld=()=>j;
+        player.ReadChargeHeld=()=>h;
+        player.ReadInput=()=>(0f,press,false);
+        player.JumpPressed=()=>false;
+        StartSong(song);
+        Assert.AreEqual(unified,player.UnifiedAttack);
+        float deadline=Time.realtimeSinceStartup+6;
+        while(!audioSync.TryGetInputBeat(.19f,out _) && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.AreEqual(-1,audioSync.CurrentBeatIndex);
+        j=true; press=true;
+        yield return null;
+        press=false;
+        yield return null;
+        j=false;
+        while(audioSync.CurrentBeatIndex<0 && Time.realtimeSinceStartup<deadline) yield return null;
+        yield return new WaitForSeconds(.16f);
+        Assert.AreEqual(90,enemy.health.currentHealth,"Light must resolve once on beat 0.");
+        Assert.IsFalse(player.Charging);
+        Assert.IsFalse(player.StrikeRecoveredForBeat(1));
+        // Deliberate long hold through recovery; earliest eligible charge beat is 2.
+        if(unified) j=true; else h=true;
+        while(!player.Charging && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.Charging);
+        Assert.AreEqual(2,player.ChargeBeat);
+        while(!audioSync.TryGetInputBeat(.16f,out _) && Time.realtimeSinceStartup<deadline) yield return null;
+        j=h=false;
+        while(audioSync.CurrentBeatIndex<3 && Time.realtimeSinceStartup<deadline) yield return null;
+        yield return new WaitForSeconds(.16f);
+        Assert.AreEqual(74,enemy.health.currentHealth,"Heavy release must resolve once on beat 3.");
+        Assert.IsFalse(player.Charging);
+        Assert.IsFalse(player.StrikeRecoveredForBeat(4));
+        Assert.IsFalse(player.StrikeRecoveredForBeat(5));
+        Assert.IsTrue(player.StrikeRecoveredForBeat(6));
+        TestContext.WriteLine($"AB live bpm={bpm:F3} unified={unified} lightBeat=0 heavyStart=2 heavyRelease=3 hp=74");
+    }
+
+    [UnityTest]
+    public IEnumerator UnifiedAttackCancelsOnGuardPauseJumpHitAndRoundReset()
+    {
+        Assert.IsTrue(match.SetExperimentalAttackControls(true));
+        var song=CreateSilentTrack("Unified cancellation",8,.75f);
+        song.beatMapJson=new TextAsset(JsonUtility.ToJson(new SongData
+        {
+            bpm=120,beats=Enumerable.Range(0,12).Select(i=>.75f+i*.5f).ToList()
+        }));
+        trackAssets.Add(song.beatMapJson);
+        bool held=false,guard=false,jump=false;
+        player.ReadInput=()=>(0f,false,guard);
+        player.ReadAttackHeld=()=>held;
+        player.ReadChargeHeld=()=>true; // H must be ignored in experimental mode.
+        player.JumpPressed=()=>jump;
+        StartSong(song);
+        yield return null;
+        held=true;
+        float deadline=Time.realtimeSinceStartup+7;
+        while(!player.Charging && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.Charging);
+        guard=true;
+        yield return null;
+        Assert.IsFalse(player.Charging);
+        guard=false;
+        while(audioSync.CurrentBeatIndex<1 && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsFalse(player.Charging || player.SwingActive);
+        held=false; yield return null; yield return null;
+        held=true;
+        while(!player.Charging && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.Charging);
+        player.ReceiveHit(10);
+        Assert.IsFalse(player.Charging);
+        match.PauseFight();
+        Assert.IsTrue(match.SetExperimentalAttackControls(false));
+        Assert.IsTrue(player.UnifiedAttack,"Changing next-round preference must not remap a live fight.");
+        match.ResumeFight();
+        while(audioSync.CurrentBeatIndex<4 && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsFalse(player.Charging || player.SwingActive);
+        Assert.AreEqual(100,enemy.health.currentHealth);
+        held=false; yield return null; yield return null;
+        held=true; jump=true;
+        yield return null;
+        jump=false;
+        Assert.IsTrue(player.Airborne);
+        while(player.Airborne && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsFalse(player.Charging || player.SwingActive);
+        player.ReceiveHit(100);
+        Assert.IsFalse(player.CanAct);
+        match.ResetFight();
+        Assert.IsFalse(player.UnifiedAttack);
+        Assert.IsTrue(player.CanAct);
+        Assert.AreEqual(100,enemy.health.currentHealth);
+    }
+
     [UnityTest]
     public IEnumerator HeavyInputReleaseHitsAndReservesTwoBeats()
     {

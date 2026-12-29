@@ -25,6 +25,14 @@ public class PlayerController : Fighter
 
     internal System.Func<bool> GuardPressed { get; set; } = () => Input.GetKeyDown(KeyCode.K);
     internal System.Func<bool> ReadChargeHeld { get; set; } = () => Input.GetKey(KeyCode.H);
+    internal System.Func<bool> ReadAttackHeld { get; set; } = () => Input.GetKey(KeyCode.J);
+    readonly UnifiedAttackGesture unifiedGesture=new();
+    internal bool UnifiedAttack { get; private set; }
+    internal void ConfigureAttackControls(bool unified)
+    {
+        UnifiedAttack=unified;
+        unifiedGesture.Reset();
+    }
     bool chargeConsumed, wasChargeHeld;
     int pendingChargeStart = -1, pendingChargeRelease = -1;
     private CombatAction bufferedAction;
@@ -91,6 +99,7 @@ public class PlayerController : Fighter
     {
         base.CancelCharge();
         pendingChargeStart = pendingChargeRelease = -1;
+        unifiedGesture.Reset();
     }
     protected override void ClearRoundState()
     {
@@ -98,6 +107,7 @@ public class PlayerController : Fighter
         pendingChargeStart = pendingChargeRelease = -1;
         wasChargeHeld = false;
         chargeConsumed = true;
+        unifiedGesture.Reset();
         if (playerModel != null) playerModel.ClearHistory();
     }
 
@@ -107,6 +117,7 @@ public class PlayerController : Fighter
         if (!canAct || (audio != null && audio.IsPaused)) return;
 
         var (horizontal, attack, guard) = ReadInput();
+        if(UnifiedAttack) { UpdateUnified(audio,horizontal,attack,guard); return; }
         bool held = ReadChargeHeld();
         int chargeTarget = -1;
         bool window = audio && audio.TryGetInputBeat(inputLeadSeconds,out chargeTarget);
@@ -145,6 +156,45 @@ public class PlayerController : Fighter
             BufferCombatInput(attack, guard, beatIndex);
         else if (attack && audio && audio.IsPlaying && view)
             view.OffBeat();
+    }
+
+    void UpdateUnified(AudioSync audio,float horizontal,bool pressed,bool guard)
+    {
+        MoveHorizontally(horizontal,Time.deltaTime);
+        if(JumpPressed() && TryJump()) { CancelCharge(); return; }
+        if(Airborne || guard || GuardActive)
+        {
+            CancelCharge();
+            if(!Airborne && guard)
+            {
+                if(GuardPressed()) SampleGuardPress(audio);
+                if(audio && audio.TryGetInputBeat(inputLeadSeconds,out int target))
+                    BufferCombatInput(false,true,target);
+            }
+            return;
+        }
+        // Release already queued for this beat; guard can still cancel it above.
+        if(pendingChargeRelease>=0) return;
+        int beat=-1;
+        if(!audio || !audio.TryGetInputBeat(inputLeadSeconds,out beat)) beat=-1;
+        bool legal=beat>=0 && CanStrikeOnBeat(beat);
+        var intent=unifiedGesture.Sample(ReadAttackHeld(),pressed,Time.unscaledTimeAsDouble,beat,legal,Charging,ChargeBeat);
+        switch(intent)
+        {
+            case UnifiedAttackGesture.Intent.Light:
+                BufferCombatInput(true,false,beat);
+                break;
+            case UnifiedAttackGesture.Intent.StartCharge:
+                pendingChargeStart=beat;
+                ClearBufferedInput();
+                break;
+            case UnifiedAttackGesture.Intent.ReleaseHeavy:
+                pendingChargeRelease=beat;
+                break;
+            case UnifiedAttackGesture.Intent.CancelCharge:
+                CancelCharge();
+                break;
+        }
     }
 
     private static (float Horizontal, bool Attack, bool Guard) ReadLiveInput() =>

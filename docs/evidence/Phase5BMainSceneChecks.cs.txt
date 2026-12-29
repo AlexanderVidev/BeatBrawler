@@ -740,6 +740,38 @@ public class Phase4MainSceneChecks
         finally { p.ReadInput = old; }
     }
     [UnityTest]
+    public IEnumerator ExperimentalControlSelectionAppliesOnRestartAndKeepsTutorial()
+    {
+        var p=(PlayerController)gm.player;
+        Assert.IsFalse(p.UnifiedAttack);
+        Assert.IsFalse(gm.SetExperimentalAttackControls(true));
+        gm.PauseFight();
+        Assert.IsTrue(gm.SetExperimentalAttackControls(true));
+        Assert.IsFalse(p.UnifiedAttack);
+        CaptureVisual("control-experiment-selected");
+        yield return null;
+        gm.ResumeFight();
+        Assert.IsFalse(p.UnifiedAttack);
+        gm.ResetFight();
+        Assert.IsTrue(p.UnifiedAttack);
+        gm.PauseFight();
+        CaptureVisual("control-experiment-active");
+        yield return null;
+        gm.ReturnToGuide();
+        Assert.IsTrue(gm.StartTraining());
+        Assert.IsFalse(p.UnifiedAttack);
+        Assert.IsFalse(gm.SetExperimentalAttackControls(false));
+        gm.ReturnToGuide();
+        gm.OnClickStartGame();
+        Assert.IsTrue(gm.LaunchFullTrack(gm.FullTracks.First()));
+        Assert.IsTrue(p.UnifiedAttack);
+        gm.PauseFight();
+        Assert.IsTrue(gm.SetExperimentalAttackControls(false));
+        gm.ResetFight();
+        Assert.IsFalse(p.UnifiedAttack);
+    }
+
+    [UnityTest]
     public IEnumerator ImpactFeedbackDistinguishesPerfectAndHeldGuard()
     {
         var menu=gm.GetComponent<MatchMenuView>();
@@ -1237,4 +1269,3 @@ public class Phase4MainSceneChecks
     }
 
 }
-

@@ -740,6 +740,90 @@ public class Phase4MainSceneChecks
         finally { p.ReadInput = old; }
     }
     [UnityTest]
+    public IEnumerator MenuThemeLayoutsAndPauseKeyboardPointer()
+    {
+        var view=gm.GetComponent<MatchMenuView>();
+        float music=PresentationSettings.Music,effects=PresentationSettings.Effects;
+        bool reduced=PresentationSettings.ReducedEffects,coaching=PresentationSettings.Coaching;
+        try
+        {
+            gm.ReturnToTitle();
+            CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+            yield return null;
+            CaptureVisual("5g7b-title");
+            yield return null;
+            ClickOption(view,"HOW TO PLAY");
+            CheckOptions(view,"BACK","TUTORIAL");
+            yield return null;
+            CaptureVisual("5g7b-guide");
+            yield return null;
+            ClickOption(view,"BACK");
+            ClickOption(view,"PLAY");
+            yield return null;
+            CaptureVisual("5g7b-setup");
+            yield return null;
+            ClickOption(view,"CHOOSE FIGHTER");
+            CheckOptions(view,"EMBER","FROST","BACK","CONFIRM");
+            yield return null;
+            CaptureVisual("5g7b-chooser");
+            yield return null;
+            ClickOption(view,"BACK");
+            ClickOption(view,"FIGHT");
+            gm.PauseFight();
+            Assert.IsTrue(gm.PauseVisible);
+            CheckOptions(view,"RESUME  [ESC]","MUSIC","EFFECTS",
+                "REDUCED MOTION & FLASHES   "+(reduced?"ON":"OFF"),
+                "MATCH COACHING   "+(coaching?"ON":"OFF"),
+                "NEXT FIGHT: J + H [DEFAULT]","RESTART","CHANGE SETUP");
+            PresentationSettings.Music=.5f;
+            view.HandleMenuPointer(view.Options[1].Bounds.center,EventType.MouseMove);
+            Assert.IsTrue(view.HandleMenuKey(KeyCode.RightArrow,true));
+            Assert.AreEqual(.55f,PresentationSettings.Music,.001f);
+            Assert.IsTrue(view.HandleMenuKey(KeyCode.LeftArrow,true));
+            Assert.AreEqual(.5f,PresentationSettings.Music,.001f);
+            var slider=view.Options[2].Bounds;
+            Assert.IsTrue(view.HandleMenuPointer(slider.center,EventType.MouseDown));
+            Assert.IsTrue(view.HandleMenuPointer(new Vector2(slider.xMax+20,slider.center.y),EventType.MouseDrag));
+            Assert.AreEqual(1f,PresentationSettings.Effects,.001f);
+            Assert.IsTrue(view.HandleMenuPointer(new Vector2(slider.x-20,slider.center.y),EventType.MouseDrag));
+            Assert.AreEqual(0f,PresentationSettings.Effects,.001f);
+            Assert.IsTrue(view.HandleMenuPointer(slider.center,EventType.MouseUp));
+            ClickOption(view,"REDUCED MOTION & FLASHES   "+(reduced?"ON":"OFF"));
+            Assert.AreEqual(!reduced,PresentationSettings.ReducedEffects);
+            ClickOption(view,"MATCH COACHING   "+(coaching?"ON":"OFF"));
+            Assert.AreEqual(!coaching,PresentationSettings.Coaching);
+            PresentationSettings.Music=music; PresentationSettings.Effects=effects;
+            yield return null;
+            CaptureVisual("5g7b-pause");
+            yield return null;
+            ClickOption(view,"RESUME  [ESC]");
+            Assert.IsFalse(gm.PauseVisible);
+            Assert.IsTrue(AudioSync.Instance.IsPlaying && !AudioSync.Instance.IsPaused);
+            gm.PauseFight();
+            ClickOption(view,"RESTART");
+            Assert.IsFalse(gm.PauseVisible);
+            gm.PauseFight();
+            ClickOption(view,"CHANGE SETUP");
+            Assert.IsTrue(gm.songMenuPanel.activeSelf && !gm.PauseVisible);
+            ClickOption(view,"BACK");
+            ClickOption(view,"HOW TO PLAY");
+            ClickOption(view,"TUTORIAL");
+            gm.PauseFight();
+            Assert.IsTrue(gm.PauseVisible);
+            view.RefreshMenuOptions();
+            Assert.IsFalse(view.Options.Any(o=>o.Text.StartsWith("NEXT FIGHT")));
+            ClickOption(view,"HOW TO PLAY");
+            Assert.IsTrue(view.GuideVisible && !gm.PauseVisible);
+        }
+        finally
+        {
+            PresentationSettings.Music=music; PresentationSettings.Effects=effects;
+            PresentationSettings.ReducedEffects=reduced; PresentationSettings.Coaching=coaching;
+            PresentationSettings.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator ExperimentalControlSelectionAppliesOnRestartAndKeepsTutorial()
     {
         var p=(PlayerController)gm.player;

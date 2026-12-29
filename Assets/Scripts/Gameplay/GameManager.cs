@@ -160,6 +160,7 @@ public class GameManager : MonoBehaviour
         return track!=null && track.audioClip ? track.audioClip.length : 0;
     }
     private float? timeScaleBeforePause;
+    internal bool PauseVisible => timeScaleBeforePause.HasValue;
     internal bool ExperimentalAttackNextRound { get; private set; }
     internal bool SetExperimentalAttackControls(bool value)
     {
@@ -468,7 +469,7 @@ public class GameManager : MonoBehaviour
 
     void OnGUI()
     {
-        if (timeScaleBeforePause.HasValue) { DrawPause(); return; }
+        if (timeScaleBeforePause.HasValue) { if(!menuView) DrawPause(); return; }
         if (menuView || !songMenuPanel || !songMenuPanel.activeInHierarchy || !enemy ||
             !enemy.TryGetComponent<BehaviorController>(out var brain)) return;
         float scale = Mathf.Clamp(Screen.height/800f,.65f,2.4f);

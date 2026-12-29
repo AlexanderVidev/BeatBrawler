@@ -215,3 +215,8 @@ Owner observed a raised monochrome block beneath the title fighters and requeste
 ## BB-041 — Full UI redesign and removal of hit descriptions (5G.10)
 
 Owner requested a distinctly different visual design across every menu and button, including pause and results; redesigned health and beat meter; actual HP-loss numbers instead of text hit descriptions, retaining existing visual block and attack feedback. Implemented consistently across the existing menu routes and ordinary fights. Tutorial coaching stays instructional. Focused 720p checks passed; owner visual acceptance remains open. No new combat, physics, music or control rules.
+
+
+### BB-041 owner follow-up — 5G.9R
+
+5G.10 full redesign rejected. Restore the 5G.9 menu, HUD and beat-meter styling while preserving only compact title arrangement, Rival naming, numeric impact feedback and label-free normal combat effects. Remove arrow icons and small selected square. Implemented and verified by the focused Windows cases and captures; owner acceptance pending.

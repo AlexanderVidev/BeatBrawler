@@ -104,7 +104,8 @@ The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 a
 | 5G.7b | Cohesive menu art direction and rhythm onboarding | P1 | Codex medium |
 | 5G.8 | Full playtest and integration acceptance | Gate | Codex medium/high + owner playtest |
 | 5G.9 | Owner menu redesign and ground alignment | P1 | Codex medium + owner visual review |
-| 5G.10 | Complete menu, HUD, beat indicator and numeric feedback redesign | P1 | Codex medium + owner visual review |
+| 5G.10 | Complete menu, HUD, beat indicator and numeric feedback redesign (owner rejected; superseded by 5G.9R) | P1 | Codex medium + owner visual review |
+| 5G.9R | Restore approved 5G.9 design with selected 5G.10 improvements | P1 | Codex medium + owner visual review |
 
 ### 5G.1 — Fix infinite jumping / elevated fighting (BB-016)
 
@@ -192,6 +193,8 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 **5G.10 — Full interface redesign (2026-12-29):** Replaced the prior chamfered button/panel style with rounded cream primary actions, outlined secondary actions, violet selection/focus, consistent type and spacing across title, fight setup, fighter chooser, guide/tutorial, pause and every result route. Setup has side-by-side map and fighter selectors and a dedicated music row. Preserved map-floor alignment, menu routes, settings and existing combat/audio rules. Rebuilt the combat HUD with mirrored continuous HP fills, portraits, actual HP, elapsed timer and an advancing rhythm marker with real green input/gold perfect-block timing windows. Ordinary fights show actual signed HP loss over the affected fighter (including gold `0` for a perfect block) and existing hit/guard effects rather than event-description cards or above-fighter action text. Visual windup/recovery chevrons and charge diamond replace routine labels; instructional tutorial and optional coaching remain. Windows Unity 6000.7.1f1: 15/15 focused supplemental Main tests at 1280×720, followed by 2/2 menu checks after shortening a guide sentence that wrapped in the captures. Fresh captures reviewed at 720p, including both map titles, setup, guide, fighter chooser, pause, result variants, tutorial completion, mirrored HP at zero/one/full and simultaneous impacts. No new 1080p or unfiltered run for 5G.10; prior 5G.8 full regression is historical. Owner preference, physical controls and audible seam acceptance still open; Phase 6 remains blocked.
 
+**5G.9R — Owner-selected refinement (2026-12-29):** Owner rejected the 5G.10 full menu/HUD redesign and selected only its compact title action arrangement, Rival naming, and numeric-only combat feedback. Restored the 5G.9 navy/amber/mint menu design, setup arrangement, all other menu treatments, segmented HP bars and two-marker beat meter. Play has centered text with no arrow; How to Play and Exit share the row beneath it, without arrows. Difficulty buttons no longer show the small selected square; existing selected fill and focus border remain. Setup identifies the other fighter as Rival (name follows selected skin). Kept numeric damage only above fighters, including mint chip and gold zero for perfect block, and retained the 5G.10 ordinary-fight visual cues in lieu of text tags. Tutorial instructions and optional bottom coaching remain. No gameplay, control, music or timing changes. 5G.10 is superseded as the design direction, with its commit/build preserved for comparison. 11/11 fresh focused Main checks passed in Windows Unity 6000.7.1f1 at 1280×720 (0 failures/skips/inconclusive); inspected actual title, all three difficulty states, Rival label, perfect-block and simultaneous hit captures. Owner visual/physical/audio acceptance still open; Phase 6 remains blocked.
+
 **Exit gate:** owner-confirmed responsive and fair combat with no repeat-attack or retreat exploit, no elevated-floor jump bug, working heavy attack or explicit owner-approved deferral, clean cohesive menus including pause/results and clear rhythm onboarding, owner-reviewed heavy-control decision, distinct map floors, seamless repeats with measured beat continuity and accurate elapsed timer, no automatic Time Up, clear damage and KO feedback, full regression and physical acceptance. Phase 6 remains blocked by this gate.
 
 ## Phase 6 — QA, optimization and release candidate
@@ -211,10 +214,13 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charged strike is an adopted feature target subject to balanced implementation or explicit owner-approved deferral; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** 5G.10 owner visual review and 5G.8 physical playtest/actual audio-device acceptance; repair confirmed issues. Keep default J/H unless the owner approves a change. Do not advance to Phase 6 before the new exit gate passes.
+**Immediate task:** 5G.9R owner visual review and 5G.8 physical playtest/actual audio-device acceptance; repair confirmed issues. Keep default J/H unless the owner approves a change. Do not advance to Phase 6 before the new exit gate passes.
 
 
 Windows standalone player build succeeded: 0 errors, 9 warnings, 118,703,685 bytes; `outputs/BeatBrawler-5G9/BeatBrawler.exe` in the local verification workspace. Previous 5G.8 build preserved. Executable startup is not independently smoke-tested in this revision; prior 5G.8 startup passed. No build binaries committed.
 
 
 Windows standalone player build succeeded: 0 errors, 9 warnings, 118,703,173 bytes; `outputs/BeatBrawler-5G10/BeatBrawler.exe` in the local verification workspace. Previous 5G.9 build preserved. Executable startup is not independently smoke-tested for 5G.10. No build binaries committed.
+
+
+Windows standalone player build succeeded: 0 errors, 9 warnings, 118,703,685 bytes; `outputs/BeatBrawler-5G9-Refined/BeatBrawler.exe`. Previous 5G.9 and 5G.10 builds preserved. New executable startup not independently smoke-tested. No build binaries committed.

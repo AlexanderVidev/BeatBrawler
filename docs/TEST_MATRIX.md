@@ -344,3 +344,12 @@ The supplemental edge fixture now supplies zero horizontal, attack and guard inp
 Use the [updated supplemental diagnostic](evidence/Phase4MainSceneChecks-diagnostic.cs.txt) in the temporary Unity test assembly named `Phase4LocalMainChecks`. Run all 18 checked-in tests and the three supplemental Main cases on Unity 6000.7.1f1. Export `MAIN edge` lines with a nonzero `neutralSamples` count and any drift trace. Keep the separate live-controls check near both edges to verify real hardware input.
 
 Cloud verification compiled the gameplay and both test assemblies plus the supplemental test against the available Unity references. A headless controller replay supplied nonzero raw axes, held position through 60 injected neutral Updates on each side, and moved again after restoring the live source. All 11 Python tests passed. Windows runtime verification remains pending.
+
+
+## Phase 5G.1 grounding regression
+
+Windows Unity 6000.7.1f1, asset-complete local Main at 1080p. Baseline three added tests failed: 15/16 repeated moving jumps never rose; the controlled +0.75 elevated starting body landed at -1.650 instead of -2.400 (first fighter). The precise input sequence behind the owner's floating report is unconfirmed. After the shared spawn-ground/synchronized coordinate repair, all 16 moving jumps reached -0.2522 and landed at -2.4000, with Transform and Rigidbody agreeing to 0.002. Both fighters also recovered from an injected elevation; simultaneous moving player/AI jumps with pause/resume/rematch passed at requested 30 and 120 FPS caps. Existing KO, hit/guard, jump evasion, contact, edge, and rematch checks passed. Rigidbody interpolation is disabled to avoid competing pose writers; check visual smoothness in owner playtest.
+
+Final targeted run: **1/1 EditMode, 40/40 PlayMode, 21/21 supplemental Main = 62/62**. Six `SupportedTrackCompletesAt60Fps` long cases were excluded from the final filtered run; two short tracks passed before intentionally stopping the initial full rerun. Do not claim full timing acceptance. Full suite, physical Space holds/taps, edge/crossover and visual acceptance remain at 5G.8. The Main repeated-attack probes still produced player/enemy HP 70/0 after 16 taps at target gaps 1.15 and 2.35; the combat issue is not fixed in this patch.
+
+Re-run the [supplemental Main test source](evidence/Phase5BMainSceneChecks.cs.txt) in `Phase4LocalMainChecks`; install fixture in the asset-complete copy as before. [Run summary and source XML hashes](evidence/PHASE_5G1_WINDOWS_2026-12-28.json).

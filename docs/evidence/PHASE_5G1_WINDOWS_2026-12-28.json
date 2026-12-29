@@ -1,0 +1,366 @@
+{
+  "date": "2026-12-28",
+  "unity": "6000.7.1f1",
+  "platform": "Windows, Main scene at 1920x1080 Game view",
+  "baseline": "aa5b3de",
+  "scope": "5G.1 ground and jump repair",
+  "before": {
+    "movingJumpsWithoutRise": "15/16",
+    "controlledElevatedTakeoff": {
+      "expectedGround": -2.4,
+      "actualLanding": -1.65
+    }
+  },
+  "after": {
+    "movingJumps": "16/16",
+    "ground": -2.4,
+    "peak": -0.2522
+  },
+  "results": [
+    {
+      "name": "before.xml",
+      "total": "3",
+      "passed": "0",
+      "failed": "3",
+      "sha256": "ea8da0195c2542178a8a23ec6a265e12103f156c2ef7c5b55648b6a22e913484",
+      "tests": [
+        {
+          "name": "Phase4MainSceneChecks.GroundReferenceDoesNotRebaseToElevatedBody",
+          "result": "Failed"
+        },
+        {
+          "name": "Phase4MainSceneChecks.RepeatedMovingJumpsReturnToSpawnGround(-1.0f)",
+          "result": "Failed"
+        },
+        {
+          "name": "Phase4MainSceneChecks.RepeatedMovingJumpsReturnToSpawnGround(1.0f)",
+          "result": "Failed"
+        }
+      ]
+    },
+    {
+      "name": "after-focused.xml",
+      "total": "3",
+      "passed": "3",
+      "failed": "0",
+      "sha256": "f60fc0c8275b1ee7dc1c66f748253b41a748b4f26a2bb52c9daf60cfb8427e70",
+      "tests": [
+        {
+          "name": "Phase4MainSceneChecks.GroundReferenceDoesNotRebaseToElevatedBody",
+          "result": "Passed"
+        },
+        {
+          "name": "Phase4MainSceneChecks.RepeatedMovingJumpsReturnToSpawnGround(-1.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "Phase4MainSceneChecks.RepeatedMovingJumpsReturnToSpawnGround(1.0f)",
+          "result": "Passed"
+        }
+      ]
+    },
+    {
+      "name": "editmode.xml",
+      "total": "1",
+      "passed": "1",
+      "failed": "0",
+      "sha256": "9be19ae8d6dc17daf3af3479cb7d240b867c350ea97fe03d20317941e06a14fd",
+      "tests": [
+        {
+          "name": "HealthTests.LethalDamageNotifiesOnceAndFullHealMakesAnotherKoPossible",
+          "result": "Passed"
+        }
+      ]
+    },
+    {
+      "name": "playmode.xml",
+      "total": "40",
+      "passed": "40",
+      "failed": "0",
+      "sha256": "f9045f171f16213a88549adce088f8c50a0e4fb0fa56f090f4a499d7c358eeed",
+      "tests": [
+        {
+          "name": "MatchTests.CombatCuesAndPauseTrackSelectionFollowRealEvents",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.CombatSoundWavesAreDeterministicDistinctAndBounded",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.GroundedHitBrieflyStopsMovementButPreservesQueuedGuard",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.GroundStrikeMissesAtApexAndHitsAfterLanding",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.HealthDisplayReachesZeroBeforeKoAndResets(False)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.HealthDisplayReachesZeroBeforeKoAndResets(True)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.HeldMovementRespectsBoundsAndAttackHitsWhenFacingEitherWay",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.JumpCrossesPausesLandsAndResetsBothFighters",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MainDimensionsHitAtCrossoverButDoNotExtendOuterRange",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MenuNavigationWraps(0,-1,3,2)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MenuNavigationWraps(2,1,3,0)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MenuNavigationWraps(0,1,2,1)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MenuRoutesStartOnlyKnownTrackAndReturnSafelyFromPauseAndResult",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MirroredLifeBarsUseCurrentHealth(-1,100,0.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MirroredLifeBarsUseCurrentHealth(0,100,0.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MirroredLifeBarsUseCurrentHealth(1,100,0.01f)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MirroredLifeBarsUseCurrentHealth(101,100,1.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.MirroredLifeBarsUseCurrentHealth(1,0,0.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.PausedCountInResumesWithoutReplayingBufferedInput",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.PerfectGuardStopsDamageOnceThenHeldGuardTakesChip",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.PerfectTimingHasAStrictDeadline",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.PositiveHpAtTrackEndIsReportedAsTimeUp",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.QueuedActionReflectsLatestAcceptedInputAndClearsOnPause",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.SameFrameGuardWinsAndEachInputIsConsumedOnce",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.ScheduledBeatPublishesTimingBeforePhysicsImpact",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.TrackSwitchUsesNewBeatMapAndNaturalEndReportsDraw",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.TwentyRematchesClearActionsAndReportBothWinners",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.VolumeChangesDoNotStopTheBeatSchedule",
+          "result": "Passed"
+        },
+        {
+          "name": "MatchTests.WalkThroughBothDirectionsAndStrikeWithoutPushing",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.CameraContractionDoesNotMoveAStationaryFighter(-1.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.CameraContractionDoesNotMoveAStationaryFighter(1.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.DecisionUsesOnlyCompletedOlderActionsAndClearsOnTrackChange",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.DifficultyReservesActualRecoveryBeats(0)",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.DifficultyReservesActualRecoveryBeats(1)",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.DifficultyReservesActualRecoveryBeats(2)",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.EnemyWarnsSwingsAndLeavesOneBeatOpen",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.PolicyAttackRatesIncreaseWithDifficulty",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.RepeatedApproachLeavesPlayerInPlaceAndStopsAtContact(-1.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.RepeatedApproachLeavesPlayerInPlaceAndStopsAtContact(1.0f)",
+          "result": "Passed"
+        },
+        {
+          "name": "ReactiveContactTests.RivalJumpUsesCompletedPredictionAndDoesNotAlsoGuard",
+          "result": "Passed"
+        }
+      ]
+    },
+    {
+      "name": "main-scene.xml",
+      "total": "21",
+      "passed": "21",
+      "failed": "0",
+      "sha256": "07433cce9e4d16268fa92dcc355df95401849c1cbce3bcc4871d33803291a9a9",
+      "tests": [
+        {
+          "name": "Phase4MainSceneChecks.ActualHealthHudAndKo",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.AdaptiveContactAtMainEdge(-1.0f)",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.AdaptiveContactAtMainEdge(1.0f)",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.BothBodiesJumpWhileMovingAndPauseAtFrameCaps(-1.0f)",
+          "result": "Passed",
+          "output": "JUMP both cap=30 floors=-2.4/-2.4"
+        },
+        {
+          "name": "Phase4MainSceneChecks.BothBodiesJumpWhileMovingAndPauseAtFrameCaps(1.0f)",
+          "result": "Passed",
+          "output": "JUMP both cap=120 floors=-2.4/-2.4"
+        },
+        {
+          "name": "Phase4MainSceneChecks.BothFightersReachVisibleEdges",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.CombatFeedback",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.EveryStageAndSideSupportsBothSongLengthsAndRematch",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.GroundReferenceDoesNotRebaseToElevatedBody",
+          "result": "Passed",
+          "output": "JUMP stale floor=-2.400 start=-1.650\nJUMP stale floor=-2.400 start=-1.650"
+        },
+        {
+          "name": "Phase4MainSceneChecks.GuardPresentationFollowsActualOutcomes",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.MenuPresentationAttachedAndRoutes",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.RepeatedMovingJumpsReturnToSpawnGround(-1.0f)",
+          "result": "Passed",
+          "output": "JUMP side=-1 n=0 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-6.8102\nJUMP side=-1 n=1 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-7.8389\nJUMP side=-1 n=2 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-4.0207\nJUMP side=-1 n=3 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-0.2311\nJUMP side=-1 n=4 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-4.0227\nJUMP side=-1 n=5 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-7.8339\nJUMP side=-1 n=6 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-4.0288\nJUMP side=-1 n=7 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-0.2304"
+        },
+        {
+          "name": "Phase4MainSceneChecks.RepeatedMovingJumpsReturnToSpawnGround(1.0f)",
+          "result": "Passed",
+          "output": "JUMP side=1 n=0 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=0.7411\nJUMP side=1 n=1 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=4.5417\nJUMP side=1 n=2 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=0.7389\nJUMP side=1 n=3 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-3.0615\nJUMP side=1 n=4 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=0.7348\nJUMP side=1 n=5 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=4.5374\nJUMP side=1 n=6 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=0.7399\nJUMP side=1 n=7 floor=-2.4000 peak=-0.2522 body=-2.4000 transform=-2.4000 x=-3.0630"
+        },
+        {
+          "name": "Phase4MainSceneChecks.ReviewHudStates",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.ReviewMainContactDistances",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.ReviewRealTraining(-1.0f)",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.ReviewRealTraining(1.0f)",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.ReviewRepeatedAttack(-1.0f)",
+          "result": "Passed",
+          "output": "Repeated attack gap=1.15 taps=16 HP=70/0 ended=True"
+        },
+        {
+          "name": "Phase4MainSceneChecks.ReviewRepeatedAttack(1.0f)",
+          "result": "Passed",
+          "output": "Repeated attack gap=2.35 taps=16 HP=70/0 ended=True"
+        },
+        {
+          "name": "Phase4MainSceneChecks.ReviewTrainingLoop",
+          "result": "Passed",
+          "output": ""
+        },
+        {
+          "name": "Phase4MainSceneChecks.TrainingLifecycleRestoresMatchControls",
+          "result": "Passed",
+          "output": ""
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "The specific physical sequence reported by owner was not reproduced; elevated ground model deliberately offsets body.",
+    "Frame caps are requested settings, not measured actual FPS.",
+    "Six long full-track timing cases excluded from final filtered PlayMode run; earlier aborted run recorded two short track sweeps passing. Full rerun required at 5G.8.",
+    "Physical Space holds/taps and animation smoothness pending owner playtest. Python 11 discovered, 9 passed and 2 skipped on separate Phase5Review tools copy. Not evidence of runtime movement.",
+    "Repeated attack probes confirm Standard still loses twice with player 70 HP; not balance acceptance."
+  ]
+}

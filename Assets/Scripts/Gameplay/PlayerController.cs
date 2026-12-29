@@ -107,7 +107,7 @@ public class PlayerController : Fighter
         float currentX = transform.position.x;
         float nextX = HorizontalContact.ClampToArena(currentX, currentX + dx, left, right);
         dx = nextX - currentX;
-        if (dx != 0f) transform.Translate(Vector3.right * dx, Space.World);
+        if (dx != 0f) SetHorizontalPosition(nextX);
 
         AutoFaceToOpponent();
     }

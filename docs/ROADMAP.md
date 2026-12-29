@@ -89,11 +89,11 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 
 ## Phase 5G — Owner playtest corrections (current execution plan)
 
-The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. All tasks below are pending.
+The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. 5G.1 has an implemented, Windows-tested repair; physical acceptance remains in 5G.8. The other work packages are pending.
 
 | Order | Work package | Priority | Recommended capability |
 |---|---|---|---|
-| 5G.1 | Reliable jumping and landing | P0 | Codex high for physics/debugging |
+| 5G.1 | Reliable jumping and landing — implemented, automated pass; physical acceptance pending | P0 | Codex high for physics/debugging |
 | 5G.2 | Skill-based combat and adaptive AI | P0 | Codex high for timing and AI |
 | 5G.3 | Working heavy/charged attack | P1, after 5G.2 | Codex medium/high |
 | 5G.4 | Simplified title, tutorial and match setup | P1 | Codex medium |
@@ -108,6 +108,8 @@ The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 a
 - Code inspection shows TryJump captures current transform Y as the floor on each takeoff. A stale/elevated transform could rebase the arc; investigate that hypothesis, including transform/rigidbody synchronization, rather than assume it is the root cause.
 - Use an authoritative arena-ground/spawn reference and a single consistent position update path. Require a grounded takeoff, bounded rise/fall, landing at the original floor on every jump, no accumulated elevation and no unintended double jump. Airborne eligibility, facing, crossover and full edge travel remain fair.
 - Acceptance: repeated real-controller jumps (including rapid and held Space), grounded strikes and guards after landing, hit/KO/pause/rematch safety at multiple frame rates; test both fighters. Reproduce the owner symptom first or document why it cannot be reproduced; add the regression before closure.
+
+**5G.1 implementation and Windows automated verification:** authoritative spawn Y + deterministic flight height, synchronized two-axis Rigidbody/Transform writes for player footwork and enemy beat slides; grounded correction and round-stop restoration. Baseline: 15/16 walking jumps never rose and an injected elevated body landed 0.75 units above spawn on the first tested fighter. The elevated-body scenario is controlled; the exact original physical input sequence is not established. Corrected: all 16 moving jumps landed at -2.4000 with measured peak -0.2522; both fighters recovered from injected elevation. Simultaneous moving jumps, pause and rematch passed at 30/120 FPS target settings. Real hardware taps/holds and visual smoothness (rigidbody interpolation disabled to avoid competing writers) remain for the combined 5G.8 owner playtest. See [test evidence](TEST_MATRIX.md#phase-5g1-grounding-regression).
 
 ### 5G.2 — Stop attack spam and make enemy attacks fair and responsive (BB-026/027)
 
@@ -169,4 +171,4 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charged strike is an adopted feature target subject to balanced implementation or explicit owner-approved deferral; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** Phase 5G.1. Reproduce and correct the physical jump/grounding defect, then proceed through 5G.2–8. Do not advance to Phase 6 before the new exit gate passes.
+**Immediate task:** Phase 5G.2. Address attack-spam and enemy windup/spacing using measured, causal combat rules. Carry 5G.1 physical acceptance forward to 5G.8. Do not advance to Phase 6 before the new exit gate passes.

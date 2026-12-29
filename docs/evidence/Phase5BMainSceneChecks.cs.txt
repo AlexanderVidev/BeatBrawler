@@ -616,4 +616,128 @@ public class Phase4MainSceneChecks
         gm.ResetFight();
         Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
     }
+    [UnityTest]
+    public IEnumerator RepeatedMovingJumpsReturnToSpawnGround([ValueSource(nameof(Sides))] float side)
+    {
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.SelectArena(side>0));
+        Assert.IsTrue(gm.SelectFighters(side>0));
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[3]));
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        e.GetComponent<BehaviorController>().enabled=false;
+        var body=p.GetComponent<Rigidbody2D>();
+        float floor=body.position.y;
+        float direction=side;
+        bool jump=false;
+        p.ReadInput=()=>(direction,false,false);
+        p.JumpPressed=()=>{bool value=jump;jump=false;return value;};
+        var failures=new List<string>();
+        for(int i=0;i<8;i++)
+        {
+            direction = i%4<2?side:-side;
+            jump=true;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(p.Airborne,"jump "+i);
+            float peak=floor;
+            float deadline=Time.realtimeSinceStartup+2f;
+            while(p.Airborne && Time.realtimeSinceStartup<deadline)
+            {
+                Assert.IsFalse(p.TryJump(),"No midair restart");
+                peak=Mathf.Max(peak,body.position.y);
+                yield return null;
+            }
+            Assert.IsFalse(p.Airborne,"Jump timed out");
+            yield return new WaitForSeconds(.12f);
+            Debug.Log($"JUMP side={side} n={i} floor={floor:F4} peak={peak:F4} body={body.position.y:F4} transform={p.transform.position.y:F4} x={body.position.x:F4}");
+            if(Mathf.Abs(body.position.y-floor)>.002f || Mathf.Abs(p.transform.position.y-floor)>.002f ||
+                peak>floor+JumpArc.Apex+.02f || peak<floor+1.8f)
+                failures.Add($"jump {i} peak {peak} end {body.position.y}/{p.transform.position.y}");
+        }
+        Assert.IsEmpty(failures,string.Join("; ",failures));
+    }
+
+    [UnityTest]
+    public IEnumerator GroundReferenceDoesNotRebaseToElevatedBody()
+    {
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        e.GetComponent<BehaviorController>().enabled=false;
+        p.ReadInput=()=>(0,false,false);
+        foreach(var fighter in new Fighter[]{p,e})
+        {
+            var body=fighter.GetComponent<Rigidbody2D>();
+            float floor=body.position.y;
+            // Model the reported stale/elevated grounded position, independent of its trigger.
+            body.position+=Vector2.up*.75f;
+            fighter.transform.position+=new Vector3(0,floor+.75f-fighter.transform.position.y,0);
+            Physics2D.SyncTransforms();
+            Debug.Log($"JUMP stale floor={floor:F3} start={body.position.y:F3}");
+            bool began=fighter.TryJump();
+            yield return new WaitForSeconds(.85f);
+            Assert.IsFalse(fighter.Airborne);
+            Assert.AreEqual(floor,body.position.y,.002f,"Rigidbody ground");
+            Assert.AreEqual(floor,fighter.transform.position.y,.002f,"Visible ground");
+            if(!began)
+            {
+                Assert.IsTrue(fighter.TryJump());
+                yield return new WaitForSeconds(.85f);
+                Assert.AreEqual(floor,body.position.y,.002f);
+            }
+        }
+    }
+
+
+    [UnityTest]
+    public IEnumerator BothBodiesJumpWhileMovingAndPauseAtFrameCaps([ValueSource(nameof(Sides))] float side)
+    {
+        int oldCap=Application.targetFrameRate, oldVsync=QualitySettings.vSyncCount;
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        var pb=p.GetComponent<Rigidbody2D>();
+        var eb=e.GetComponent<Rigidbody2D>();
+        e.GetComponent<BehaviorController>().enabled=false;
+        float floor=pb.position.y, enemyFloor=eb.position.y;
+        try
+        {
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=side<0?30:120;
+            Place(p,-side*2); Place(e,side*2);
+            p.ReadInput=()=>(side,false,false);
+            float ex=e.MovementX;
+            e.OnAIDecision(100,new OpponentDecision(CombatAction.Idle,OpponentState.Defensive,
+                MoveIntent.Retreat,0,default,"jump retreat fixture"),1);
+            Assert.IsTrue(p.TryJump()); Assert.IsTrue(e.TryJump());
+            yield return new WaitForSeconds(.16f);
+            Assert.Greater(pb.position.y,floor+.8f);
+            Assert.Greater(eb.position.y,enemyFloor+.8f);
+            Assert.Greater(Mathf.Abs(e.MovementX-ex),.05f);
+            gm.PauseFight();
+            float py=pb.position.y, ey=eb.position.y;
+            yield return new WaitForSecondsRealtime(.15f);
+            Assert.AreEqual(py,pb.position.y,.002f);
+            Assert.AreEqual(ey,eb.position.y,.002f);
+            gm.ResumeFight();
+            yield return new WaitForSeconds(.75f);
+            Assert.IsFalse(p.Airborne || e.Airborne);
+            Assert.AreEqual(floor,pb.position.y,.002f);
+            Assert.AreEqual(floor,p.transform.position.y,.002f);
+            Assert.AreEqual(enemyFloor,eb.position.y,.002f);
+            Assert.AreEqual(enemyFloor,e.transform.position.y,.002f);
+            Assert.IsTrue(p.TryJump()); Assert.IsTrue(e.TryJump());
+            yield return new WaitForSeconds(.12f);
+            gm.ResetFight();
+            Assert.IsFalse(p.Airborne || e.Airborne);
+            Assert.AreEqual(floor,pb.position.y,.002f);
+            Assert.AreEqual(enemyFloor,eb.position.y,.002f);
+            Debug.Log($"JUMP both cap={Application.targetFrameRate} floors={floor}/{enemyFloor}");
+        }
+        finally
+        {
+            gm.ResumeFight();
+            Application.targetFrameRate=oldCap; QualitySettings.vSyncCount=oldVsync;
+        }
+    }
+
 }

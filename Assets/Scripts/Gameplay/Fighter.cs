@@ -44,7 +44,8 @@ public abstract class Fighter : MonoBehaviour
     protected CombatView view;
     internal bool GuardActive => isBlocking;
     JumpArc flight;
-    float floorY, landingUntil, jumpReadyAt, reactionUntil;
+    float flightHeight, landingUntil, jumpReadyAt, reactionUntil;
+    Rigidbody2D movementBody;
     internal bool HitReaction => Time.time < reactionUntil;
     AttackHitbox activeStrike;
     internal bool Airborne => flight.Airborne;
@@ -62,7 +63,8 @@ public abstract class Fighter : MonoBehaviour
             (AudioSync.Instance && AudioSync.Instance.IsPaused) ||
             (this is ReactiveEnemyController ai && (ai.WindingUp || ai.CounterWindow))) return false;
         if (!flight.Begin()) return false;
-        floorY = transform.position.y;
+        flightHeight = 0;
+        SetHorizontalPosition(MovementX);
         ClearPrecision();
         if (this is PlayerController player) player.ClearBufferedInput();
         return true;
@@ -70,21 +72,27 @@ public abstract class Fighter : MonoBehaviour
 
     protected virtual void FixedUpdate()
     {
-        if (!canAct || !Airborne || Time.timeScale <= 0) return;
-        SetElevation(floorY + flight.Advance(Time.fixedDeltaTime));
-        if (!Airborne) landingUntil = Time.time + .08f;
+        if (!canAct || Time.timeScale <= 0) return;
+        if (Airborne)
+        {
+            flightHeight = flight.Advance(Time.fixedDeltaTime);
+            if (!Airborne) landingUntil = Time.time + .08f;
+        }
+        // One height reference for movement, flight, and landing. Never sample
+        // a potentially stale transform as a new floor when starting a jump.
+        float y = startPosition.y + flightHeight;
+        if (Mathf.Abs(transform.position.y - y) > .0001f ||
+            (movementBody && Mathf.Abs(movementBody.position.y - y) > .0001f))
+            SetHorizontalPosition(MovementX);
     }
 
-    void SetElevation(float y)
+    protected void SetHorizontalPosition(float x)
     {
-        if (TryGetComponent<Rigidbody2D>(out var body))
-            body.position = new Vector2(body.position.x,y);
-        else
-        {
-            Vector3 position = transform.position;
-            position.y = y;
-            transform.position = position;
-        }
+        // Both axes are committed together; frame-based footwork must not
+        // overwrite the height written by a fixed physics update.
+        Vector3 position = new Vector3(x, startPosition.y + flightHeight, transform.position.z);
+        if (movementBody) movementBody.position = position;
+        transform.position = position;
     }
 
     protected virtual void LateUpdate()
@@ -106,6 +114,8 @@ public abstract class Fighter : MonoBehaviour
             if (spriteRenderer != null) originalColor = spriteRenderer.color;
         }
         bodyCollider = GetComponent<Collider2D>();
+        movementBody = GetComponent<Rigidbody2D>();
+        if (movementBody) movementBody.interpolation = RigidbodyInterpolation2D.None;
         startPosition = transform.position;
         if (spriteRenderer && spriteRoot != transform)
         {
@@ -145,8 +155,9 @@ public abstract class Fighter : MonoBehaviour
                 Physics2D.IgnoreCollision(bodyCollider,otherBody,true);
             return;
         }
-        if (Airborne) SetElevation(floorY);
         flight = default;
+        flightHeight = 0;
+        SetHorizontalPosition(MovementX);
         landingUntil = 0;
         activeStrike = null;
         jumpReadyAt = reactionUntil = 0;

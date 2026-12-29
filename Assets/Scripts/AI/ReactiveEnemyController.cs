@@ -54,7 +54,6 @@ public class ReactiveEnemyController : EnemyController
         if (rb2d != null)
         {
             rb2d.constraints = RigidbodyConstraints2D.FreezeRotation;
-            rb2d.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
     }
 
@@ -228,8 +227,7 @@ public class ReactiveEnemyController : EnemyController
         float proposed = Mathf.Lerp(slideStart, slideTarget, eased);
         float x = HorizontalContact.ClampToArena(MovementX,proposed, min, max);
 
-        if (rb2d != null) rb2d.MovePosition(new Vector2(x, rb2d.position.y));
-        else transform.position = new Vector3(x, transform.position.y, transform.position.z);
+        SetHorizontalPosition(x);
 
         if (fraction >= 1f) StopSlide();
     }

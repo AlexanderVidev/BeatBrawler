@@ -21,7 +21,7 @@ internal static class HorizontalContact
         System.Math.Abs(delta) <= .0001f ? previous : delta > 0 ? 1 : -1;
 }
 
-// A deterministic flight curve. Height is always relative to the take-off floor.
+// A deterministic flight curve. Height is always relative to the fighter's spawn floor.
 internal struct JumpArc
 {
     internal const float Duration = .62f;

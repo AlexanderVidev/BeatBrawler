@@ -2,11 +2,11 @@
 
 ## Latest owner playtest — Phase 5G (2026-12-28)
 
-Reviewed build: `aa5b3de`. See [Phase 5G roadmap](ROADMAP.md#phase-5g--owner-playtest-corrections-current-execution-plan). All items are open. Owner reports are direct playtest feedback; code observations are identified separately. No new fix or runtime verification is claimed.
+Reviewed build: `aa5b3de`. See [Phase 5G roadmap](ROADMAP.md#phase-5g--owner-playtest-corrections-current-execution-plan). All owner-reported items remain subject to the combined acceptance gate. BB-016 has an implemented and Windows-verified automated repair; the original physical trigger remains unconfirmed.
 
 | Issue | Priority / work package | Current finding | Acceptance summary |
 |---|---|---|---|
-| BB-016 reopened | P0 / 5G.1 | Space jump can leave the player fighting higher in the air, repeated takeoffs may accumulate height. Code samples current transform Y as floor; cause unconfirmed. | Ground reference and RB/transform agree; bounded jump returns to original floor repeatedly, both fighters, maps, edge/crossover, pause, KO and rematch. |
+| BB-016 repair verified; physical acceptance pending | P0 / 5G.1 | Space jump can leave the player fighting higher in the air, repeated takeoffs may accumulate height. Old code sampled current transform Y as floor and mixed Rigidbody/Transform writes. Reproduced lost moving jumps and controlled stale-floor rebasing; now uses immutable spawn Y and synchronized position writes. See TEST_MATRIX.md. | Ground reference and RB/transform agree; bounded jump returns to original floor repeatedly, both fighters, maps, edge/crossover, pause, KO and rematch. |
 | BB-026 reopened | P0 / 5G.2 | Long enemy windup allows repeated step-back dodge and counter; opponent attack feel slower than player's. Owner can avoid almost all attacks this way. | Measure real timing/range and make normal offense responsive and visibly counterable; no guaranteed retreat exploit, no unavoidable hits. |
 | BB-027 reopened | P0 / 5G.2 | Owner reports button mashing beats all difficulties and songs. Previously confirmed Standard pursuit loss in Main. | Verify input timing/bindings and legal committed strikes; causal adaptive anti-spam/spacing/defense, seeded and real-match evidence across tiers. |
 | BB-028 adopted target | P1 / 5G.3 | Expected heavy attack is absent; reviewed build never shipped offline charge prototype. | Implement and playtest balanced heavy attack with clear control, telegraph, charge/release, guard, recovery, AI and tutorial; explicit agreement needed if deferred. |

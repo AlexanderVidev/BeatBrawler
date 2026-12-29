@@ -388,3 +388,10 @@ Unity 6000.7.1f1 6/6 supplemental Main cases passed: MapSurfaceAndVisualFighterS
 ### Phase 5G.6 targeted Windows verification
 
 Unity 6000.7.1f1: 1/1 EditMode + 48/48 PlayMode + 7/7 supplemental Main = 56/56. Six long one-shot soundtrack tests excluded. Main used real full-track PCM construction and checked each sample seam; live repeats used temporary shortened four-beat regions, not full authored periods. Offline real-map cyclic-clock probes exercised 2,160 unique beats in three simulated cycles per track plus multi-cycle hitch/pause. HUD and KO result observed at 1080p. Full-length live loops/listening, 720p/physical acceptance and same-step reciprocal lethal hit handling remain open. See `docs/evidence/Phase5G6LoopVerification.md`.
+
+
+### Phase 5G.7 damage and reciprocal-contact verification
+
+5G.7 implemented: recipient-anchored, role-labelled actual HP deltas, distinct normal/held/perfect feedback, bounded and separated marker layout, and same-physics-step contact batching for reciprocal lethal draws (sequential KO still wins). Existing sprites and impact sound assets retained; recoil and landing pose tuned. Windows Unity 6000.7.1f1: 1 EditMode + 51 PlayMode + 8 supplemental Main = 60/60, then 2/2 focused Main checks after the final label/capture edit (61 distinct passing cases). 1080p hit, block, perfect, overkill and zero HP captures inspected. Full hardware, 720p, animation/audio feel and six long standalone soundtrack sweeps remain open at 5G.8.
+
+See [5G.7 evidence](evidence/Phase5G7ImpactVerification.md). Keep the 5G.7 acceptance checklist open until integrated owner review; no full-length listening or new authored animation sheets are claimed.

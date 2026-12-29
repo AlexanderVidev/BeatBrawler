@@ -66,6 +66,7 @@ public class AttackHitbox : MonoBehaviour
         var match=GameManager.Instance;
         bool training=match && match.Lesson!=null;
         bool guard=f.GuardActive, perfect=f.PerfectActive;
+        if(!training && match && match.QueueContact(owner,f,damage)) return;
         if(training && f.health && f.health.currentHealth<=damage) f.health.HealFull();
         f.ReceiveHit(damage);
         if(training) match.TrainingContact(owner,f,guard,perfect,onsetBeat,heavy);

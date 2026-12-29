@@ -20,7 +20,8 @@ public class Health : MonoBehaviour
         onHealthChanged?.Invoke(currentHealth, maxHealth);
         if (currentHealth == 0) onDeath?.Invoke();
 
-        if (DamagePopupManager.instance != null)
+        var match=GameManager.Instance;
+        if (DamagePopupManager.instance != null && !(match && match.HasImpactFeedback(GetComponent<Fighter>())))
             DamagePopupManager.instance.ShowDamage(transform, damage);
     }
 

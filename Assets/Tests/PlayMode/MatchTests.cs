@@ -782,6 +782,68 @@ public class MatchTests
     }
 
     [UnityTest]
+    public IEnumerator ReciprocalRealContactsTradeAndDrawInEitherCreationOrder()
+    {
+        StartSong(CreateSilentTrack("Reciprocal",8,4f));
+        for(int order=0;order<2;order++)
+        {
+            match.ResetFight();
+            player.health.TAKE(90);
+            enemy.health.TAKE(90);
+            Fighter first=order==0 ? player : enemy;
+            Fighter second=order==0 ? enemy : player;
+            SpawnTrade(first);
+            SpawnTrade(second);
+            Physics2D.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(0,player.health.currentHealth);
+            Assert.AreEqual(0,enemy.health.currentHealth);
+            Assert.AreEqual("Double K.O. - Draw!",match.victoryText.text);
+            Assert.IsFalse(player.CanAct || enemy.CanAct);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator SeparatePhysicsStepsDoNotTradeAfterKnockout()
+    {
+        StartSong(CreateSilentTrack("Separate",8,4f));
+        player.health.TAKE(90);
+        enemy.health.TAKE(90);
+        SpawnTrade(player);
+        Physics2D.SyncTransforms();
+        yield return new WaitForFixedUpdate();
+        yield return new WaitForFixedUpdate();
+        Assert.AreEqual("Player Wins!",match.victoryText.text);
+        SpawnTrade(enemy);
+        Physics2D.SyncTransforms();
+        yield return new WaitForFixedUpdate();
+        yield return new WaitForFixedUpdate();
+        Assert.AreEqual(10,player.health.currentHealth);
+        Assert.AreEqual(0,enemy.health.currentHealth);
+    }
+
+    void SpawnTrade(Fighter owner)
+    {
+        new GameObject("Confirmed contact").AddComponent<AttackHitbox>()
+            .Initialize(owner,10,.15f,new Vector2(5,2),Vector2.zero);
+    }
+
+    [Test]
+    public void ImpactCentersStaySeparatedAtEdgesAndCrossovers()
+    {
+        foreach(var pair in new[]{new Vector2(0,0),new Vector2(960,960),new Vector2(500,460),
+            new Vector2(460,500),new Vector2(80,800),new Vector2(800,80)})
+        {
+            var separated=MatchMenuView.SeparateImpactCenters(pair.x,pair.y);
+            Assert.That(separated.x,Is.InRange(72,888));
+            Assert.That(separated.y,Is.InRange(72,888));
+            Assert.GreaterOrEqual(Mathf.Abs(separated.x-separated.y),144);
+            if(pair.x!=pair.y) Assert.AreEqual(Mathf.Sign(pair.x-pair.y),Mathf.Sign(separated.x-separated.y));
+        }
+    }
+
+    [UnityTest]
     public IEnumerator AlreadySimultaneousZeroHealthReportsDraw()
     {
         StartSong(CreateSilentTrack("Double KO",3,1));

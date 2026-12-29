@@ -262,7 +262,7 @@ public sealed class CombatView : MonoBehaviour
         float side = Mathf.Sign(art.transform.localScale.x);
         if (wasGuarding && !fighter.GuardActive) guardExitAt = Time.time;
         float reaction = Mathf.Clamp01((Time.time-impactAt)/.19f);
-        float kick = PresentationSettings.ReducedEffects ? 0 : Mathf.Sin(reaction * Mathf.PI) * (blocked ? .045f : .13f);
+        float kick = PresentationSettings.ReducedEffects ? 0 : Mathf.Sin(reaction * Mathf.PI) * (blocked ? .075f : .19f);
         float fall = down ? Mathf.SmoothStep(0,1,(Time.time-deathAt)/.32f) : 0;
         bool preparing = fighter.CanAct && fighter is ReactiveEnemyController enemy && enemy.WindingUp;
         float thrust = Mathf.Sin(Mathf.Clamp01((Time.time-strikeAt)/.25f)*Mathf.PI);
@@ -280,7 +280,8 @@ public sealed class CombatView : MonoBehaviour
             tilt=PresentationSettings.ReducedEffects ? 0 : Mathf.MoveTowards(tilt,wanted,Time.deltaTime*150);
             if(Pose==CombatPose.Land && !PresentationSettings.ReducedEffects) tilt=3;
             float brace = Pose == CombatPose.PerfectImpact ? kick*.5f-.025f*guardBlend : -kick-.045f*guardBlend;
-            art.transform.localPosition = home + new Vector3(side*(guarding ? brace : lean-kick),0,0);
+            art.transform.localPosition = home + new Vector3(side*(guarding ? brace : lean-kick),
+                Pose==CombatPose.Land && !PresentationSettings.ReducedEffects ? -.04f : 0,0);
             art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(tilt+kick*50-(guarding ? 5*guardBlend+deflect : 0)));
         }
         if (down) { wasGuarding = false; return; }
@@ -430,6 +431,8 @@ public sealed class CombatView : MonoBehaviour
         if (heavyStrike && Time.time-strikeAt>=0 && Time.time-strikeAt<.18f)
             Tag(point.x,y,"HEAVY",HitTint,105*scale,scale);
         if(!coach) return;
+        if (ActiveCue != null && GameManager.Instance && GameManager.Instance.HasImpactFeedback(fighter) &&
+            (cue.StartsWith("HIT") || cue.StartsWith("BLOCK") || cue.StartsWith("PERFECT"))) return;
         if (ActiveCue != null)
             Tag(point.x,y,cue,cue.StartsWith("PERFECT") ? Gold : cue.StartsWith("BLOCK") ? Mint :
                 cue.StartsWith("HIT") ? HitTint : Gold,190*scale,scale);

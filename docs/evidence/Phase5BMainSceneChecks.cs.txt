@@ -740,6 +740,73 @@ public class Phase4MainSceneChecks
         finally { p.ReadInput = old; }
     }
     [UnityTest]
+    public IEnumerator ImpactFeedbackDistinguishesPerfectAndHeldGuard()
+    {
+        var menu=gm.GetComponent<MatchMenuView>();
+        var p=(PlayerController)gm.player;
+        var clock=AudioSync.Instance;
+        bool pressed=false;
+        p.ReadInput=()=>(0f,false,pressed || clock.TryGetInputBeat(Fighter.PerfectWindow,out _));
+        p.GuardPressed=()=> { if(pressed) return false; pressed=true; return true; };
+        p.ReadChargeHeld=()=>false;
+        float deadline=Time.realtimeSinceStartup+10;
+        while(!p.GuardActive && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(p.PerfectActive);
+        int hp=p.health.currentHealth;
+        p.ReceiveHit(10);
+        var perfect=menu.ActiveImpacts.Last();
+        Assert.AreSame(p,perfect.Target);
+        Assert.IsTrue(perfect.Guarded && perfect.Perfect);
+        Assert.AreEqual(0,perfect.Amount);
+        Assert.AreEqual(hp,p.health.currentHealth);
+        CaptureVisual("impact-perfect");
+        int first=clock.CurrentBeatIndex;
+        while((!p.GuardActive || clock.CurrentBeatIndex==first) && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(p.GuardActive && !p.PerfectActive);
+        hp=p.health.currentHealth;
+        p.ReceiveHit(10);
+        var chip=menu.ActiveImpacts.Last();
+        Assert.IsTrue(chip.Guarded && !chip.Perfect);
+        Assert.AreEqual(2,chip.Amount);
+        Assert.AreEqual(hp-2,p.health.currentHealth);
+        CaptureVisual("impact-chip");
+        yield return null;
+        gm.ReturnToTitle();
+        Assert.IsEmpty(menu.ActiveImpacts);
+    }
+
+    [UnityTest]
+    public IEnumerator ImpactFeedbackReportsActualHealthLossAndClears()
+    {
+        var menu=gm.GetComponent<MatchMenuView>();
+        Assert.IsNotNull(menu);
+        Assert.IsEmpty(menu.ActiveImpacts);
+        gm.player.ReceiveHit(10);
+        gm.enemy.ReceiveHit(10);
+        Assert.AreEqual(2,menu.ActiveImpacts.Count);
+        Assert.AreSame(gm.player,menu.ActiveImpacts[0].Target);
+        Assert.AreSame(gm.enemy,menu.ActiveImpacts[1].Target);
+        Assert.AreEqual(10,menu.ActiveImpacts[0].Amount);
+        Assert.AreEqual(10,menu.ActiveImpacts[1].Amount);
+        CaptureVisual("impact-both");
+        yield return null;
+        gm.enemy.health.TAKE(85);
+        Assert.AreEqual(2,menu.ActiveImpacts.Count,"Raw HP changes are not contact feedback.");
+        gm.enemy.ReceiveHit(50);
+        Assert.AreEqual(3,menu.ActiveImpacts.Count);
+        Assert.AreEqual(5,menu.ActiveImpacts[2].Amount);
+        Assert.AreEqual(0,gm.enemy.health.currentHealth);
+        gm.enemy.ReceiveHit(10);
+        Assert.AreEqual(3,menu.ActiveImpacts.Count);
+        yield return null;
+        CaptureVisual("impact-lethal");
+        yield return null;
+        gm.ResetFight();
+        Assert.IsEmpty(menu.ActiveImpacts);
+        Assert.AreEqual(100,gm.enemy.health.currentHealth);
+    }
+
+    [UnityTest]
     public IEnumerator ReviewHudStates()
     {
         yield return new WaitForSeconds(.2f);
@@ -1170,3 +1237,4 @@ public class Phase4MainSceneChecks
     }
 
 }
+

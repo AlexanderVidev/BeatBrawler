@@ -231,12 +231,14 @@ public abstract class Fighter : MonoBehaviour
 
     public virtual void ReceiveHit(int damage)
     {
-        if (health == null || !canAct) return;
+        if (health == null || health.currentHealth<=0 || !canAct || damage<=0) return;
         int final = isBlocking && perfectGuard ? 0 : isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
         int removed = Mathf.Min(final, health.currentHealth);
         // Grounded stagger affects footwork only. Never erase a beat or trade.
         if (!isBlocking && removed > 0 && !Airborne) { reactionUntil = Time.time + .09f; CancelCharge(); }
         if (view) view.Impact(isBlocking, removed, isBlocking && perfectGuard);
+        var match=GameManager.Instance;
+        if(match) match.RecordImpact(this,removed,isBlocking,isBlocking && perfectGuard);
         CombatAudio.Emit(isBlocking && perfectGuard ? CombatCue.PerfectBlock :
             isBlocking ? CombatCue.Block : CombatCue.Hit);
         health.TAKE(final);

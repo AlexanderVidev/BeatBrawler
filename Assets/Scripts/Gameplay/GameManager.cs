@@ -74,6 +74,36 @@ public class GameManager : MonoBehaviour
         if(Lesson.Done) FinishRound("Training complete!");
     }
     private MatchMenuView menuView;
+    private CombatContactResolver contacts;
+    private bool resolvingContacts;
+    private Fighter pendingLoser;
+    internal bool Owns(Fighter fighter) => fighter && (fighter==player || fighter==enemy);
+    internal bool HasImpactFeedback(Fighter fighter) => menuView && Owns(fighter);
+    internal void RecordImpact(Fighter fighter,int amount,bool guarded,bool perfect)
+    {
+        if(HasImpactFeedback(fighter)) menuView.RecordImpact(fighter,amount,guarded,perfect);
+    }
+    internal bool QueueContact(Fighter source,Fighter target,int damage)
+    {
+        if(!contacts || !isActiveAndEnabled || hasEnded || Lesson!=null || MenuVisible ||
+            !Owns(source) || !Owns(target) || !source.CanAct || !target.CanAct) return false;
+        contacts.Enqueue(target,damage);
+        return true;
+    }
+    internal void BeginContacts() { resolvingContacts=true; pendingLoser=null; }
+    internal void EndContacts()
+    {
+        resolvingContacts=false;
+        var loser=pendingLoser;
+        pendingLoser=null;
+        if(loser) ReportKO(loser);
+    }
+    void ClearContacts()
+    {
+        if(contacts) contacts.Clear();
+        pendingLoser=null;
+        if(menuView) menuView.ClearImpacts();
+    }
     internal bool Swapped { get; private set; }
     internal int PracticeCount { get; private set; }
     internal IEnumerable<SongChoice> FullTracks => songLibrary == null
@@ -135,6 +165,7 @@ public class GameManager : MonoBehaviour
     private void OnDisable()
     {
         AudioSync.OnSongEnded -= ReportSongEnd;
+        ClearContacts();
         ResumeFight();
     }
 
@@ -152,6 +183,8 @@ public class GameManager : MonoBehaviour
 
     public void PauseFight()
     {
+        if(contacts) contacts.Flush();
+        if(hasEnded) return;
         if (AudioSync.Instance == null || !AudioSync.Instance.PauseSongPlayback()) return;
         FreezeElapsed();
         if (player is PlayerController controller) { controller.ClearBufferedInput(); controller.CancelCharge(); }
@@ -180,6 +213,8 @@ public class GameManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        contacts=gameObject.AddComponent<CombatContactResolver>();
+        contacts.Bind(this);
 
         // Ensure the fighters can auto-face each other if your Fighter supports it
         if (player != null && enemy != null)
@@ -224,6 +259,7 @@ public class GameManager : MonoBehaviour
 
     void EnterMainMenuState()
     {
+        ClearContacts();
         FreezeElapsed();
         elapsedBeforeRun=0;
         Lesson=null;
@@ -247,6 +283,7 @@ public class GameManager : MonoBehaviour
 
     private void BeginRound(bool continuing)
     {
+        ClearContacts();
         FreezeElapsed();
         RestoreTimeScale();
         CombatAudio.Silence();
@@ -279,6 +316,7 @@ public class GameManager : MonoBehaviour
         if (loser == null || (loser != player && loser != enemy) ||
             loser.health == null || loser.health.currentHealth != 0) return;
 
+        if(resolvingContacts) { pendingLoser=loser; return; }
         bool bothDown=player && player.health && player.health.currentHealth==0 && enemy && enemy.health && enemy.health.currentHealth==0;
         FinishRound(bothDown ? "Double K.O. - Draw!" : loser.team == Team.Player ? "Enemy Wins!" : "Player Wins!");
     }
@@ -303,7 +341,7 @@ public class GameManager : MonoBehaviour
 
         bool knockout=(player && player.health && player.health.currentHealth<=0) ||
             (enemy && enemy.health && enemy.health.currentHealth<=0);
-        RevealResultAt=Time.unscaledTime+(knockout && !PresentationSettings.ReducedEffects ? .52f : 0f);
+        RevealResultAt=Time.unscaledTime+(knockout ? (PresentationSettings.ReducedEffects ? .40f : .52f) : 0f);
         if (victoryText) victoryText.text = result;
         if (victoryPanel) victoryPanel.SetActive(true);
 

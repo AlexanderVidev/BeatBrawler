@@ -7,6 +7,68 @@ using System.Linq;
 public sealed class MatchMenuView : MonoBehaviour
 {
     private GameManager match;
+    internal sealed class ImpactMark
+    {
+        internal Fighter Target;
+        internal int Amount;
+        internal bool Guarded, Perfect;
+        internal float Created;
+    }
+    readonly List<ImpactMark> impacts=new();
+    internal IReadOnlyList<ImpactMark> ActiveImpacts => impacts;
+    internal void ClearImpacts() => impacts.Clear();
+    internal void RecordImpact(Fighter target,int amount,bool guarded,bool perfect)
+    {
+        impacts.RemoveAll(m=>!m.Target || Time.time-m.Created>=.75f);
+        if(impacts.Count>=8) impacts.RemoveAt(0);
+        impacts.Add(new ImpactMark { Target=target,Amount=amount,Guarded=guarded,Perfect=perfect,Created=Time.time });
+    }
+    // Positions are in the HUD's logical coordinate space. Shared separation keeps
+    // marks readable even when fighters overlap, cross or fight at a screen edge.
+    internal static Vector2 SeparateImpactCenters(float playerX,float enemyX)
+    {
+        const float min=72,max=888,gap=144;
+        playerX=Mathf.Clamp(playerX,min,max);
+        enemyX=Mathf.Clamp(enemyX,min,max);
+        if(Mathf.Abs(playerX-enemyX)>=gap) return new Vector2(playerX,enemyX);
+        float mid=Mathf.Clamp((playerX+enemyX)*.5f,min+gap*.5f,max-gap*.5f);
+        return playerX<=enemyX ? new Vector2(mid-gap*.5f,mid+gap*.5f) : new Vector2(mid+gap*.5f,mid-gap*.5f);
+    }
+    Vector2 ImpactPoint(Fighter fighter,Camera cam,float zoom)
+    {
+        var point=cam.WorldToScreenPoint(fighter.transform.position+Vector3.up*1.75f);
+        return new Vector2((point.x-(Screen.width-960*zoom)*.5f)/zoom,(Screen.height-point.y)/zoom);
+    }
+    void DrawImpacts()
+    {
+        var cam=Camera.main;
+        if(!cam || !match.player || !match.enemy) return;
+        float zoom=Mathf.Min(Screen.width/960f,Screen.height/540f);
+        if(zoom<=0) return;
+        var p=ImpactPoint(match.player,cam,zoom);
+        var e=ImpactPoint(match.enemy,cam,zoom);
+        var centers=SeparateImpactCenters(p.x,e.x);
+        int pCount=0,eCount=0;
+        for(int i=impacts.Count-1;i>=0;i--)
+        {
+            var m=impacts[i];
+            if(!m.Target || Time.time-m.Created>=.75f) continue;
+            bool you=m.Target==match.player;
+            int stack=you ? pCount++ : eCount++;
+            float age=Mathf.Clamp01((Time.time-m.Created)/.75f);
+            float rise=PresentationSettings.ReducedEffects ? 0 : 14*age;
+            float y=Mathf.Clamp((you ? p.y : e.y)-rise,112,440);
+            // Stack older contacts inward from the current card; keep all inside the HUD.
+            y=Mathf.Clamp(y,112+stack*42,440)-stack*42;
+            var rect=new Rect((you ? centers.x : centers.y)-66,y,132,40);
+            Color role=you ? Mint : Gold;
+            Color tone=m.Perfect ? Gold : m.Guarded ? Mint : new Color32(255,137,114,255);
+            Fill(rect,Ink);
+            Fill(new Rect(rect.x,rect.y,3,rect.height),role);
+            Label(new Rect(rect.x+5,rect.y,122,17),(you ? "YOU" : "RIVAL")+" / "+(m.Perfect ? "PERFECT" : m.Guarded ? "BLOCK" : "HIT"),impactLabel,role);
+            Label(new Rect(rect.x+5,rect.y+16,122,24),m.Amount==0 ? "0" : "-"+m.Amount,impactNumber,tone);
+        }
+    }
     private bool showGuide,showFighterChooser;
     int draftFighter;
     internal bool GuideVisible => match && Visible(match.startMenuPanel) && showGuide;
@@ -29,7 +91,7 @@ public sealed class MatchMenuView : MonoBehaviour
     SongChoice[] fullTracks=System.Array.Empty<SongChoice>();
     EchoGrove arena;
     CombatView hero, rival;
-    private GUIStyle logo, heading, body, small, button;
+    private GUIStyle logo, heading, body, small, button, impactLabel, impactNumber;
     private readonly List<(CanvasGroup group, float alpha, bool interactable, bool blocks)> legacy = new();
     private readonly List<(CanvasGroup group, float alpha)> healthGroups = new();
     private readonly Dictionary<SongChoice,string> trackTempos = new();
@@ -77,6 +139,7 @@ public sealed class MatchMenuView : MonoBehaviour
 
     private void LateUpdate()
     {
+        impacts.RemoveAll(m=>!m.Target || Time.time-m.Created>=.75f);
         if (!match.MenuVisible) { confirmHeld=false; page=-1; pressedIndex=-1; showFighterChooser=false; }
         foreach (var previous in healthGroups)
             if(previous.group) previous.group.alpha = 0; // Legacy sliders still receive HP events for compatibility.
@@ -101,6 +164,8 @@ public sealed class MatchMenuView : MonoBehaviour
         body = new GUIStyle(GUI.skin.label){fontSize=17,wordWrap=true,alignment=TextAnchor.MiddleLeft};
         small = new GUIStyle(body){fontSize=14};
         button = new GUIStyle(GUI.skin.label){wordWrap=false,fontSize=17,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+        impactLabel=new GUIStyle(button){fontSize=12};
+        impactNumber=new GUIStyle(button){fontSize=22};
     }
 
     static void Fill(Rect rect, Color color)
@@ -367,6 +432,7 @@ public sealed class MatchMenuView : MonoBehaviour
         float marker=precise ? 16 : ready ? 12 : 8;
         for(int sign=-1;sign<=1;sign+=2)
             Fill(new Rect(477+sign*distance*91,47-marker*.5f,6,marker),precise ? Gold : ready ? Mint : Color.white);
+        DrawImpacts();
         if(!match.Coaching) return;
         string prompt=precise ? "TAP K   /   PERFECT" : ready ? "J   /   STRIKE       K   /   GUARD" : "WAIT FOR THE BEAT";
         if(player.QueuedAction!=CombatAction.Idle)
@@ -398,6 +464,7 @@ public sealed class MatchMenuView : MonoBehaviour
                     Life(match.enemy,rival,true);
                     Fill(new Rect(376,14,208,48),Ink);
                     Label(new Rect(376,14,208,25),"K.O.",button,Gold);
+                    DrawImpacts();
                     Label(new Rect(376,39,208,20),GameManager.FormatElapsed(match.FightElapsedSeconds),button,Color.white);
                 }
                 finally { GUI.matrix=matrix; }

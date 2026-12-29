@@ -362,10 +362,11 @@ public sealed class CombatView : MonoBehaviour
         float y = Screen.height-point.y;
         if (fighter.team == Team.Enemy) y -= 36*scale;
         bool coach=GameManager.Instance && GameManager.Instance.Coaching;
+        bool cleanMatch=GameManager.Instance && GameManager.Instance.HasImpactFeedback(fighter) && GameManager.Instance.Lesson==null;
         if (fighter.CanAct && fighter is ReactiveEnemyController enemy)
         {
             bool opening=enemy.CounterWindow && Time.time-strikeAt > .12f;
-            if (coach && (enemy.WindingUp || opening))
+            if (coach && !cleanMatch && (enemy.WindingUp || opening))
                 Tag(point.x,y-37*scale,enemy.WindingUp ? "INCOMING   /   HOLD K" : "RECOVERING",
                     enemy.WindingUp ? Gold : Mint,222*scale,scale);
             else if(enemy.WindingUp || opening)
@@ -424,10 +425,25 @@ public sealed class CombatView : MonoBehaviour
         if (fighter.Charging)
         {
             bool ready=clock && clock.TryGetInputBeat(.20f,out int next) && next>fighter.ChargeBeat;
+            if(cleanMatch)
+            {
+                // Visual charge cue without floating words: open / closed diamond.
+                var mid=new Vector2(point.x,y);
+                Color tone=ready?Gold:HitTint;
+                float radius=ready?11:7;
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    var tip=mid+Vector2.right*sign*radius*scale;
+                    Segment(tip,mid+Vector2.up*radius*scale,2.5f*scale,tone);
+                    Segment(tip,mid+Vector2.down*radius*scale,2.5f*scale,tone);
+                }
+                return;
+            }
             Tag(point.x,y,ready ? "HEAVY READY" : "CHARGING",HitTint,180*scale,scale);
             if (ready && fighter.team==Team.Player) Tag(point.x,y+34*scale,fighter is PlayerController p && p.UnifiedAttack ? "RELEASE J" : "RELEASE H",Gold,116*scale,scale);
             return;
         }
+        if(cleanMatch) return;
         if (heavyStrike && Time.time-strikeAt>=0 && Time.time-strikeAt<.18f)
             Tag(point.x,y,"HEAVY",HitTint,105*scale,scale);
         if(!coach) return;

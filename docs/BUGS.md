@@ -210,3 +210,8 @@ The player used to snap inside the camera rectangle even with zero input when th
 ## BB-040 — title foreground and menu design (Phase 5G.9)
 
 Owner observed a raised monochrome block beneath the title fighters and requested an improved overall UI. The former `DrawTitle` used a hard-coded y=425 and opaque Ink fill below it, independent of the map. Implemented title ground projection and actual map floor texture, matching fighter anchor, fresh shared button styling and expanded setup cards. Focused Main tests pass and both title backgrounds inspected at 720p/1080p; owner acceptance pending. No changes to combat, music, controls or maps' physical geometry.
+
+
+## BB-041 — Full UI redesign and removal of hit descriptions (5G.10)
+
+Owner requested a distinctly different visual design across every menu and button, including pause and results; redesigned health and beat meter; actual HP-loss numbers instead of text hit descriptions, retaining existing visual block and attack feedback. Implemented consistently across the existing menu routes and ordinary fights. Tutorial coaching stays instructional. Focused 720p checks passed; owner visual acceptance remains open. No new combat, physics, music or control rules.

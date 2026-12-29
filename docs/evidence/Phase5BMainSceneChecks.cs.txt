@@ -1031,6 +1031,39 @@ public class Phase4MainSceneChecks
     }
 
     [UnityTest]
+    public IEnumerator RedesignedHudUsesExactHealthAndTimingGeometry()
+    {
+        var rail=new Rect(20,43,262,21);
+        foreach(bool right in new[]{false,true})
+        {
+            var zero=MatchMenuView.LifeFill(rail,MatchMenuView.LifeFraction(0,100),right);
+            Assert.AreEqual(0,zero.width);
+            var one=MatchMenuView.LifeFill(rail,MatchMenuView.LifeFraction(1,100),right);
+            Assert.AreEqual(2.62f,one.width,.001f);
+            Assert.AreEqual(right?rail.xMax-one.width:rail.x,one.x,.001f);
+            Assert.AreEqual(rail.width,MatchMenuView.LifeFill(rail,1,right).width);
+        }
+        var timingRail=new Rect(10,0,180,8);
+        Assert.AreEqual(10,MatchMenuView.BeatMarkerX(timingRail,1));
+        Assert.AreEqual(100,MatchMenuView.BeatMarkerX(timingRail,.5f));
+        Assert.AreEqual(190,MatchMenuView.BeatMarkerX(timingRail,0));
+        foreach(float interval in new[]{.395f,.5f,.625f})
+        {
+            float valid=MatchMenuView.TimingZoneWidth(180,interval,.2f);
+            float perfect=MatchMenuView.TimingZoneWidth(180,interval,Fighter.PerfectWindow);
+            Assert.Less(perfect,valid);
+            Assert.AreEqual(180-valid,MatchMenuView.BeatMarkerX(new Rect(0,0,180,8),.2f/interval),.001f);
+            Assert.AreEqual(180-perfect,MatchMenuView.BeatMarkerX(new Rect(0,0,180,8),Fighter.PerfectWindow/interval),.001f);
+        }
+        Assert.AreEqual("-10",MatchMenuView.ImpactNumber(10));
+        Assert.AreEqual("-2",MatchMenuView.ImpactNumber(2));
+        Assert.AreEqual("0",MatchMenuView.ImpactNumber(0));
+        yield return null;
+        CaptureVisual("5g10-hud");
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator ReviewHudStates()
     {
         yield return new WaitForSeconds(.2f);

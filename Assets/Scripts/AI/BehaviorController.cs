@@ -148,7 +148,9 @@ public class BehaviorController : MonoBehaviour
         if (model != null && model.LastObservation is { } observation && observation.beat < beat)
             policy.Observe(observation.beat, observation.action);
 
-        var (energy, sectionBias) = context.At(beat);
+        var sync=AudioSync.Instance;
+        int sourceBeat=sync && sync.CurrentSongData==songData ? sync.SongBeatIndexFor(beat) : beat;
+        var (energy, sectionBias) = context.At(sourceBeat);
         bool inRange = fighter.CanReachOpponent();
         bool strikeAvailable = !(fighter is ReactiveEnemyController reactive) || reactive.CanPlanStrike(beat);
         var decision = policy.Decide(beat, energy, sectionBias, inRange, fighter.CanCommitAction,

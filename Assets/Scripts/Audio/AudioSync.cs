@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using System.Collections.Generic;
 
 [DefaultExecutionOrder(-100)]
 [RequireComponent(typeof(AudioSource))]
@@ -26,6 +27,9 @@ public class AudioSync : MonoBehaviour
     internal double SecondsToBeat => schedule?.UntilNext(IsPaused ? pausedAt : AudioSettings.dspTime)
         ?? double.PositiveInfinity;
     public bool IsPaused { get; private set; }
+    internal int SongBeatIndexFor(int matchBeat) => schedule?.SourceIndex(matchBeat) ?? matchBeat;
+    internal double LoopDuration { get; private set; }
+    internal int LoopBeatCount { get; private set; }
 
     private AudioSource audioSource;
     private float initialVolume, trackGain=1f;
@@ -36,6 +40,9 @@ public class AudioSync : MonoBehaviour
     private const double FinalBeatGrace = 0.15;
     private double pausedAt;
     private bool pausedBeforeAudio;
+    private AudioClip loopClip, loopSource;
+    private int cachedFirst, cachedEnd;
+    private float[] loopBeats;
 
     void Awake()
     {
@@ -48,10 +55,11 @@ public class AudioSync : MonoBehaviour
 
     void OnDestroy()
     {
+        if (loopClip) Destroy(loopClip);
         if (Instance == this) Instance = null;
     }
 
-    public bool StartSongPlayback()
+    public bool StartSongPlayback(bool repeat = false)
     {
         StopSongPlayback();
         var song = GameManager.selectedSong;
@@ -85,32 +93,90 @@ public class AudioSync : MonoBehaviour
             return false;
         }
 
+        IReadOnlyList<float> beats = songData.beats;
+        int firstSourceBeat=0;
+        if(repeat && song.loopFirstBeat>=0)
+        {
+            if(!PrepareLoop(song,songData)) { Debug.LogError("Unable to prepare authored music loop."); return false; }
+            clip=loopClip;
+            beats=loopBeats;
+            firstSourceBeat=song.loopFirstBeat;
+            duration=(double)clip.samples/clip.frequency;
+        }
         trackGain=song.playbackGain>0 ? song.playbackGain : 1f;
         audioSource.volume = initialVolume * PresentationSettings.Music * trackGain;
         audioSource.clip = clip;
-        audioSource.loop = false;
+        audioSource.loop = repeat;
         audioSource.pitch = 1f;
         // Keep the final calibrated beat inside the audio and give the first one scheduling lead time.
-        double finalBeat = songData.beats[songData.beats.Count - 1];
+        double finalBeat = beats[beats.Count - 1];
         double offset = Math.Min(globalOffset, Math.Max(0, duration - finalBeat - 0.001));
         roundDuration = Math.Max(duration, finalBeat + offset + FinalBeatGrace);
-        double preroll = Math.Max(0, -(offset + songData.beats[0]));
+        double preroll = Math.Max(0, -(offset + beats[0]));
         startDsp = AudioSettings.dspTime + Math.Max(0.05, startDelay) + preroll;
-        schedule = new BeatSchedule(songData.beats, songData.bpm, startDsp, offset);
+        LoopDuration=repeat?duration:0;
+        LoopBeatCount=repeat?beats.Count:0;
+        schedule = new BeatSchedule(beats, songData.bpm, startDsp, offset, LoopDuration, firstSourceBeat);
         CurrentSongData = songData;
         BeatInterval = schedule.InitialInterval;
         audioSource.PlayScheduled(startDsp);
         return true;
     }
 
+    // Decode only the selected, already authorized local clip. Loop a whole PCM region:
+    // sample-count period and beat timestamps share the same origin. A short pre-beat
+    // tail blend approaches the samples immediately preceding the loop's first sample,
+    // avoiding a hard waveform cut without overlapping two downbeats.
+    bool PrepareLoop(SongChoice song,SongData data)
+    {
+        var source=song.audioClip;
+        int first=song.loopFirstBeat,end=song.loopEndBeat;
+        if(first<0 || end<=first || end>=data.beats.Count) return false;
+        if(loopClip && loopSource==source && cachedFirst==first && cachedEnd==end) return true;
+        if(loopClip) { Destroy(loopClip); loopClip=null; }
+        loopSource=null;
+        int rate=source.frequency, channels=source.channels;
+        double lead=Math.Min(.10, data.beats[first]*.5);
+        int begin=(int)Math.Round((data.beats[first]-lead)*rate);
+        int finish=(int)Math.Round((data.beats[end]-lead)*rate);
+        int length=finish-begin;
+        if(begin<0 || finish>source.samples || length<=0 || channels<=0) return false;
+        var pcm=new float[length*channels];
+        if(!source.GetData(pcm,begin)) return false;
+        int fade=Math.Min(Math.Min(begin,length/4),(int)(rate*.035));
+        if(fade>1)
+        {
+            var prefix=new float[fade*channels];
+            if(!source.GetData(prefix,begin-fade)) return false;
+            for(int frame=0;frame<fade;frame++)
+            {
+                float t=(float)frame/(fade-1);
+                t=t*t*(3-2*t);
+                for(int c=0;c<channels;c++)
+                {
+                    int k=(length-fade+frame)*channels+c;
+                    pcm[k]=Mathf.Lerp(pcm[k],prefix[frame*channels+c],t);
+                }
+            }
+        }
+        loopBeats=new float[end-first];
+        for(int i=0;i<loopBeats.Length;i++) loopBeats[i]=(float)(data.beats[first+i]-(double)begin/rate);
+        if(!BeatSchedule.Validate(loopBeats,data.bpm,(double)length/rate,out _)) return false;
+        loopClip=AudioClip.Create(source.name+" continuous",length,channels,rate,false);
+        if(!loopClip.SetData(pcm,0)) { Destroy(loopClip); loopClip=null; return false; }
+        loopSource=source; cachedFirst=first; cachedEnd=end;
+        return true;
+    }
+
     public void StopSongPlayback()
     {
-        if (audioSource != null) audioSource.Stop();
+        if (audioSource != null) { audioSource.Stop(); audioSource.loop=false; }
         schedule = null;
         IsPaused = false;
         CurrentBeat = null;
         BeatInterval = 0;
         CurrentSongData = null;
+        LoopDuration=0; LoopBeatCount=0;
     }
 
     internal bool TryGetInputBeat(float leadSeconds, out int beatIndex)
@@ -152,7 +218,7 @@ public class AudioSync : MonoBehaviour
         var currentSchedule = schedule;
         if (currentSchedule == null || IsPaused) return;
         double now = AudioSettings.dspTime;
-        if (now >= startDsp + roundDuration)
+        if (LoopDuration<=0 && now >= startDsp + roundDuration)
         {
             StopSongPlayback();
             OnSongEnded?.Invoke();

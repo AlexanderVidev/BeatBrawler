@@ -26,19 +26,25 @@ internal sealed class BeatSchedule
     private readonly double offset;
     private double startDsp;
     private int nextIndex;
+    private readonly double loopDuration;
+    private readonly int firstSourceBeat;
+    private bool HasNext => loopDuration > 0 || nextIndex < beats.Count;
 
-    public BeatSchedule(IReadOnlyList<float> beats, float bpm, double startDsp, double offset)
+    public BeatSchedule(IReadOnlyList<float> beats, float bpm, double startDsp, double offset, double loopDuration = 0, int firstSourceBeat = 0)
     {
         this.beats = beats;
         this.startDsp = startDsp;
         this.offset = offset;
+        this.loopDuration = loopDuration;
+        this.firstSourceBeat = firstSourceBeat;
         singleBeatInterval = 60f / bpm;
     }
 
-    internal double UntilNext(double dsp) => nextIndex < beats.Count ?
+    internal double UntilNext(double dsp) => HasNext ?
         PlannedDspTime(nextIndex)-dsp : double.PositiveInfinity;
     public float InitialInterval => IntervalAt(0);
-    public float NextBeatTime => nextIndex < beats.Count ? beats[nextIndex] : 0f;
+    public float NextBeatTime => HasNext ? beats[nextIndex % beats.Count] : 0f;
+    internal int SourceIndex(int index) => index < 0 ? -1 : loopDuration>0 ? firstSourceBeat + index % beats.Count : index;
 
     public static bool Validate(IReadOnlyList<float> beats, float bpm, double duration, out string error)
     {
@@ -74,7 +80,7 @@ internal sealed class BeatSchedule
     public bool TryGetInputBeat(double dspTime, float leadSeconds, out int beatIndex)
     {
         beatIndex = nextIndex;
-        if (nextIndex == beats.Count) return false;
+        if (!HasNext) return false;
         double leadTime = PlannedDspTime(nextIndex) - dspTime;
         return leadTime > 0 && leadTime <= leadSeconds;
     }
@@ -82,10 +88,16 @@ internal sealed class BeatSchedule
     public bool TryDispatch(double dspTime, out BeatDispatch beat)
     {
         beat = default;
-        if (nextIndex == beats.Count || dspTime < PlannedDspTime(nextIndex)) return false;
+        if (!HasNext || dspTime < PlannedDspTime(nextIndex)) return false;
 
         int index = nextIndex;
-        while (index + 1 < beats.Count && dspTime >= PlannedDspTime(index + 1))
+        // Jump over complete cycles after a long hitch, then find only the latest due beat.
+        if (loopDuration > 0)
+        {
+            int cycle = (int)Math.Max(0, Math.Floor((dspTime - PlannedDspTime(index))/loopDuration));
+            index += cycle * beats.Count;
+        }
+        while ((loopDuration > 0 || index + 1 < beats.Count) && dspTime >= PlannedDspTime(index + 1))
             index++;
 
         beat = new BeatDispatch(index, PlannedDspTime(index), dspTime, IntervalAt(index), index - nextIndex);
@@ -93,10 +105,12 @@ internal sealed class BeatSchedule
         return true;
     }
 
-    private double PlannedDspTime(int index) => startDsp + offset + beats[index];
+    private double PlannedDspTime(int index) => startDsp + offset + beats[index % beats.Count] +
+        (loopDuration > 0 ? (index / beats.Count) * loopDuration : 0);
 
     private float IntervalAt(int index)
     {
+        if (loopDuration > 0) return (float)(PlannedDspTime(index+1)-PlannedDspTime(index));
         if (index + 1 < beats.Count) return beats[index + 1] - beats[index];
         return index > 0 ? beats[index] - beats[index - 1] : singleBeatInterval;
     }

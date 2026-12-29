@@ -384,3 +384,7 @@ Unity 6000.7.1f1: 1/1 EditMode, 46/46 PlayMode and 8/8 supplemental Main checks 
 ### Phase 5G.5 targeted Windows verification
 
 Unity 6000.7.1f1 6/6 supplemental Main cases passed: MapSurfaceAndVisualFighterSelection (36 combinations), EveryStageAndSideSupportsBothSongLengthsAndRematch, MenuPresentationAttachedAndRoutes, RepeatedMovingJumpsReturnToSpawnGround both sides, SimplifiedMenuKeyboardPointerAndFullTrackRoutes. 1080p floor/chooser screenshots reviewed. Physical input, 720p and full regression deferred to 5G.8.
+
+### Phase 5G.6 targeted Windows verification
+
+Unity 6000.7.1f1: 1/1 EditMode + 48/48 PlayMode + 7/7 supplemental Main = 56/56. Six long one-shot soundtrack tests excluded. Main used real full-track PCM construction and checked each sample seam; live repeats used temporary shortened four-beat regions, not full authored periods. Offline real-map cyclic-clock probes exercised 2,160 unique beats in three simulated cycles per track plus multi-cycle hitch/pause. HUD and KO result observed at 1080p. Full-length live loops/listening, 720p/physical acceptance and same-step reciprocal lethal hit handling remain open. See `docs/evidence/Phase5G6LoopVerification.md`.

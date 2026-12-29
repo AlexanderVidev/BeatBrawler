@@ -661,59 +661,137 @@ public class MatchTests
         Assert.That(deaths, Is.EqualTo(2));
     }
 
-    [UnityTest]
-    public IEnumerator PositiveHpAtTrackEndIsReportedAsTimeUp()
+    [Test]
+    public void CyclicScheduleKeepsAbsoluteBeatIdsAndPhaseAcrossHitches()
     {
-        StartSong(CreateSilentTrack("Time up", 1, 0.15f));
-        enemy.ReceiveHit(90);
-        int deaths = 0;
-        enemy.health.onDeath += () => deaths++;
-        float deadline = Time.realtimeSinceStartup + 5f;
-        while (audioSync.IsPlaying && Time.realtimeSinceStartup < deadline)
-            yield return null;
-
-        Assert.That(audioSync.IsPlaying, Is.False);
-        Assert.That(match.victoryText.text, Is.EqualTo("Time Up\nPlayer Wins!"));
-        Assert.That(enemy.health.currentHealth, Is.EqualTo(10));
-        Assert.That(deaths, Is.Zero);
+        var schedule=new BeatSchedule(new[]{.125f,.625f,1.125f,1.625f},120,10,0,2,12);
+        for(int i=0;i<12;i++)
+        {
+            double due=10.125+i*.5;
+            Assert.IsTrue(schedule.TryGetInputBeat(due-.05,.1f,out int id));
+            Assert.AreEqual(i,id);
+            Assert.IsFalse(schedule.TryDispatch(due-.001,out _));
+            Assert.IsTrue(schedule.TryDispatch(due,out var beat));
+            Assert.AreEqual(i,beat.Index);
+            Assert.AreEqual(12+i%4,schedule.SourceIndex(i));
+            Assert.AreEqual(.5f,beat.IntervalSeconds,.00001);
+            Assert.IsFalse(schedule.TryDispatch(due,out _));
+        }
+        Assert.IsTrue(schedule.TryDispatch(20.23,out var hitch));
+        Assert.AreEqual(20,hitch.Index);
+        Assert.AreEqual(8,hitch.SkippedBeats);
+        schedule.DelayBy(3);
+        Assert.IsFalse(schedule.TryDispatch(20.625,out _));
+        Assert.IsTrue(schedule.TryDispatch(23.625,out var afterPause));
+        Assert.AreEqual(21,afterPause.Index);
+        Assert.AreEqual(0,afterPause.SkippedBeats);
     }
 
     [UnityTest]
-    public IEnumerator TrackSwitchUsesNewBeatMapAndNaturalEndReportsDraw()
+    public IEnumerator PositiveHpAndElapsedTimeContinueAcrossRepeatedTrackBoundaries()
     {
-        StartSong(CreateSilentTrack("First", 8, 3f));
+        StartSong(CreateSilentTrack("Continuous",1,.15f,.65f));
+        player.ReadInput=()=>(0,false,false);
+        enemy.ReceiveHit(90);
+        int deaths=0;
+        enemy.health.onDeath+=()=>deaths++;
+        var observed=new List<int>();
+        var gaps=new List<double>();
+        double last=0;
+        void Observe()
+        {
+            var beat=audioSync.CurrentBeat.Value;
+            observed.Add(beat.Index);
+            if(last!=0) gaps.Add(beat.PlannedDspTime-last);
+            last=beat.PlannedDspTime;
+        }
+        AudioSync.OnBeat+=Observe;
+        try
+        {
+            float deadline=Time.realtimeSinceStartup+5;
+            while(audioSync.CurrentBeatIndex<2 && Time.realtimeSinceStartup<deadline) yield return null;
+            Assert.GreaterOrEqual(audioSync.CurrentBeatIndex,2);
+            Assert.IsTrue(audioSync.IsPlaying && player.CanAct && enemy.CanAct);
+            Assert.IsFalse(match.victoryPanel.activeSelf);
+            Assert.AreEqual(10,enemy.health.currentHealth);
+            Assert.AreEqual(100,player.health.currentHealth);
+            player.MoveHorizontally(-1,.1f);
+            float x=player.MovementX;
+            double frozenBefore=match.FightElapsedSeconds;
+            match.PauseFight();
+            double frozen=match.FightElapsedSeconds;
+            int beatBefore=audioSync.CurrentBeatIndex;
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.AreEqual(frozen,match.FightElapsedSeconds,.01);
+            Assert.AreEqual(beatBefore,audioSync.CurrentBeatIndex);
+            match.ResumeFight();
+            while(audioSync.CurrentBeatIndex<5 && Time.realtimeSinceStartup<deadline) yield return null;
+            CollectionAssert.AreEqual(Enumerable.Range(0,6),observed.Take(6));
+            Assert.AreEqual(x,player.MovementX,.01);
+            Assert.AreEqual(10,enemy.health.currentHealth);
+            Assert.AreEqual(0,deaths);
+            Assert.Greater(match.FightElapsedSeconds,frozenBefore+1);
+            // Pause shifts deadlines, but uninterrupted loop boundaries retain the calibrated beat gap.
+            Assert.AreEqual(.5,gaps[1],.0001);
+            Assert.AreEqual(.5,gaps[3],.0001);
+            enemy.ReceiveHit(10);
+            Assert.IsTrue(match.victoryPanel.activeSelf);
+            Assert.IsFalse(audioSync.IsPlaying);
+            Assert.AreEqual("Player Wins!",match.victoryText.text);
+            double finished=match.FightElapsedSeconds;
+            yield return new WaitForSecondsRealtime(.15f);
+            Assert.AreEqual(finished,match.FightElapsedSeconds,.001);
+            match.ResetFight();
+            Assert.Less(match.FightElapsedSeconds,.05);
+            Assert.AreEqual(-1,audioSync.CurrentBeatIndex);
+            Assert.AreEqual(100,enemy.health.currentHealth);
+        }
+        finally { AudioSync.OnBeat-=Observe; }
+    }
+
+    [UnityTest]
+    public IEnumerator StandaloneTrackSwitchRetainsNaturalSongEndEventWithoutCombatResult()
+    {
+        var first=CreateSilentTrack("First",8,3f);
+        StartSong(first);
         enemy.ReceiveHit(enemy.health.maxHealth);
         match.OnClickPlayAgain();
         match.OnClickChangeSong();
-        Assert.That(match.songMenuPanel.activeSelf, Is.True);
-
-        var secondTrack = CreateSilentTrack("Second", 1, 0.10f, 0.2f);
-        StartSong(secondTrack);
-        Assert.That(audioSync.GetComponent<AudioSource>().clip, Is.SameAs(secondTrack.audioClip));
-        Assert.That(audioSync.CurrentSongData.beats, Is.EqualTo(new[] { 0.10f, 0.2f }));
-        player.BufferCombatInput(false, true);
-
-        float deadline = Time.realtimeSinceStartup + 5f;
-        var observedActions = new List<string>();
-        void ObserveBeat() => observedActions = player.playerModel.GetLastNMoves(5);
-        AudioSync.OnBeat += ObserveBeat;
+        Assert.IsTrue(match.songMenuPanel.activeSelf);
+        var second=CreateSilentTrack("Second",1,.10f,.2f);
+        GameManager.selectedSong=second;
+        int ends=0;
+        var observed=new List<int>();
+        void End()=>ends++;
+        void Beat()=>observed.Add(audioSync.CurrentBeatIndex);
+        AudioSync.OnSongEnded+=End;
+        AudioSync.OnBeat+=Beat;
         try
         {
-            while (audioSync.IsPlaying && Time.realtimeSinceStartup < deadline)
-                yield return null;
+            Assert.IsTrue(audioSync.StartSongPlayback());
+            Assert.AreSame(second.audioClip,audioSync.GetComponent<AudioSource>().clip);
+            Assert.IsFalse(audioSync.GetComponent<AudioSource>().loop);
+            float deadline=Time.realtimeSinceStartup+5;
+            while(audioSync.IsPlaying && Time.realtimeSinceStartup<deadline) yield return null;
+            Assert.IsFalse(audioSync.IsPlaying);
+            CollectionAssert.AreEqual(new[]{0,1},observed);
+            Assert.AreEqual(1,ends);
+            Assert.IsFalse(match.victoryPanel.activeSelf);
         }
-        finally
-        {
-            AudioSync.OnBeat -= ObserveBeat;
-        }
+        finally { AudioSync.OnSongEnded-=End; AudioSync.OnBeat-=Beat; }
+    }
 
-        Assert.That(audioSync.IsPlaying, Is.False, "The DSP clock did not reach the end of the clip.");
-        Assert.That(observedActions, Is.EqualTo(new[] { "block" }));
-        Assert.That(audioSync.CurrentSongData, Is.Null);
-        Assert.That(audioSync.CurrentBeatIndex, Is.EqualTo(-1));
-        Assert.That(match.victoryPanel.activeSelf, Is.True);
-        Assert.That(match.victoryText.text, Is.EqualTo("Draw!"));
-        Assert.That(player.CanAct || enemy.CanAct, Is.False);
+    [UnityTest]
+    public IEnumerator AlreadySimultaneousZeroHealthReportsDraw()
+    {
+        StartSong(CreateSilentTrack("Double KO",3,1));
+        player.health.currentHealth=0;
+        enemy.health.currentHealth=0;
+        match.ReportKO(player);
+        Assert.AreEqual("Double K.O. - Draw!",match.victoryText.text);
+        Assert.IsTrue(match.victoryPanel.activeSelf);
+        Assert.IsFalse(audioSync.IsPlaying || player.CanAct || enemy.CanAct);
+        yield return null;
     }
 
     [UnityTest]
@@ -838,7 +916,8 @@ public class MatchTests
                 AudioSync.OnBeat += ObserveBeat;
                 try
                 {
-                    StartSong(new SongChoice { songName = track, audioClip = clip, beatMapJson = map });
+                    GameManager.selectedSong=new SongChoice { songName = track, audioClip = clip, beatMapJson = map };
+                    Assert.IsTrue(audioSync.StartSongPlayback());
                     float deadline = Time.realtimeSinceStartup + clip.length + 5f;
                     while (audioSync.IsPlaying && Time.realtimeSinceStartup < deadline)
                     {
@@ -854,7 +933,7 @@ public class MatchTests
                 }
 
                 Assert.That(audioSync.IsPlaying, Is.False);
-                Assert.That(match.victoryText.text, Is.EqualTo("Draw!"));
+                Assert.That(match.victoryPanel.activeSelf, Is.False);
                 Assert.That(delays.Count, Is.EqualTo(ids.Count), "Duplicate beat IDs.");
                 var missing = Enumerable.Range(0, beatTimes.Count).Where(id => !ids.Contains(id)).ToArray();
                 string details = $"{track} trial {attempt + 1}: missing [{string.Join(", ", missing)}], " +

@@ -33,6 +33,7 @@ public sealed class MatchMenuView : MonoBehaviour
     private readonly List<(CanvasGroup group, float alpha, bool interactable, bool blocks)> legacy = new();
     private readonly List<(CanvasGroup group, float alpha)> healthGroups = new();
     private readonly Dictionary<SongChoice,string> trackTempos = new();
+    private readonly Dictionary<SongChoice,int> trackLoopSeconds=new();
     private static readonly Color Ink = new Color32(16,24,39,255);
     private static readonly Color Panel = new Color32(26,41,57,255);
     private static readonly Color Mint = new Color32(105,255,220,255);
@@ -68,7 +69,7 @@ public sealed class MatchMenuView : MonoBehaviour
             try
             {
                 var data=JsonUtility.FromJson<SongData>(track.beatMapJson.text);
-                if (data != null) trackTempos[track]=Mathf.RoundToInt(data.bpm)+" BPM";
+                if (data != null) { trackTempos[track]=Mathf.RoundToInt(data.bpm)+" BPM"; trackLoopSeconds[track]=Mathf.RoundToInt((float)GameManager.MatchTrackDuration(track)); }
             }
             catch(System.ArgumentException) { }
         }
@@ -186,9 +187,9 @@ public sealed class MatchMenuView : MonoBehaviour
                 if(SwapReady) (options[2],options[3])=(options[3],options[2]);
                 break;
             case 3:
-                Option(new Rect(185,267,590,48),"REMATCH",match.ResetFight,true);
-                Option(new Rect(185,338,290,48),"CHANGE SETUP",match.ReturnToTrackSelection);
-                Option(new Rect(485,338,290,48),"TITLE",match.ReturnToTitle);
+                Option(new Rect(185,336,590,48),"REMATCH",match.ResetFight,true);
+                Option(new Rect(185,398,290,42),"CHANGE SETUP",match.ReturnToTrackSelection);
+                Option(new Rect(485,398,290,42),"TITLE",match.ReturnToTitle);
                 break;
             case 4:
                 Option(new Rect(185,267,590,48),"REPLAY TUTORIAL",match.ResetFight,true);
@@ -354,8 +355,9 @@ public sealed class MatchMenuView : MonoBehaviour
         bool ready=clock.TryGetInputBeat(player.inputLeadSeconds,out _);
         bool precise=clock.TryGetInputBeat(Fighter.PerfectWindow,out _);
         Fill(new Rect(376,14,208,48),Ink);
-        Label(new Rect(376,14,208,25),clock.CurrentBeatIndex<0 ? "READY" :
-            Mathf.RoundToInt(clock.CurrentSongData.bpm)+" BPM",button,Color.white);
+        Label(new Rect(379,14,93,25),clock.CurrentBeatIndex<0 ? "READY" :
+            Mathf.RoundToInt(clock.CurrentSongData.bpm)+" BPM",small,Mint);
+        Label(new Rect(474,14,102,25),GameManager.FormatElapsed(match.FightElapsedSeconds),button,Color.white);
         float valid=94*Mathf.Clamp01(player.inputLeadSeconds/interval);
         float perfect=94*Mathf.Clamp01(Fighter.PerfectWindow/interval);
         Fill(new Rect(386,42,188,10),Panel);
@@ -395,7 +397,8 @@ public sealed class MatchMenuView : MonoBehaviour
                     Life(match.player,hero,false);
                     Life(match.enemy,rival,true);
                     Fill(new Rect(376,14,208,48),Ink);
-                    Label(new Rect(376,14,208,48),"K.O.",button,Gold);
+                    Label(new Rect(376,14,208,25),"K.O.",button,Gold);
+                    Label(new Rect(376,39,208,20),GameManager.FormatElapsed(match.FightElapsedSeconds),button,Color.white);
                 }
                 finally { GUI.matrix=matrix; }
             }
@@ -521,9 +524,9 @@ public sealed class MatchMenuView : MonoBehaviour
             float y=202+i*68;
             Fill(new Rect(382,y,482,58),Panel);
             trackTempos.TryGetValue(track,out string bpm);
-            int secs=Mathf.RoundToInt(track.audioClip.length);
+            int secs=trackLoopSeconds.TryGetValue(track,out var duration)?duration:Mathf.RoundToInt(track.audioClip.length);
             Label(new Rect(398,y+3,348,26),track.songName,heading,Color.white);
-            Label(new Rect(398,y+30,348,23),$"{bpm}   /   {secs/60}:{secs%60:00}",small,Gold);
+            Label(new Rect(398,y+30,348,23),$"{bpm}   /   {secs/60}:{secs%60:00} LOOP",small,Gold);
         }
         if(fullTracks.Length==0)
             Label(new Rect(382,202,482,68),"No full tracks are available. Check the game assets.",body,Color.white);
@@ -538,13 +541,39 @@ public sealed class MatchMenuView : MonoBehaviour
 
     void DrawResult()
     {
-        Fill(new Rect(155,90,650,360),Ink);
-        Fill(new Rect(155,90,650,3),Gold);
         bool tutorial=match.Lesson!=null;
-        string result=tutorial ? "Tutorial complete!" :
-            match.victoryText ? match.victoryText.text.Replace("\n","  /  ") : "Round complete";
-        Label(new Rect(185,120,590,65),result,heading,Mint);
-        if(!tutorial)
-            Label(new Rect(185,197,590,48),$"PLAYER   {match.player.health.currentHealth} HP      /      RIVAL   {match.enemy.health.currentHealth} HP",body,Color.white);
+        if(tutorial)
+        {
+            Fill(new Rect(155,90,650,360),Ink);
+            Fill(new Rect(155,90,650,3),Gold);
+            Label(new Rect(185,120,590,65),"Tutorial complete!",heading,Mint);
+            return;
+        }
+
+        Fill(new Rect(155,61,650,407),Ink);
+        Fill(new Rect(155,61,650,3),Gold);
+        int playerHp=match.player.health.currentHealth, rivalHp=match.enemy.health.currentHealth;
+        bool playerWon=rivalHp==0 && playerHp>0, rivalWon=playerHp==0 && rivalHp>0;
+        string winner=playerWon?"VICTORY":rivalWon?"DEFEAT":"DOUBLE K.O.";
+        Label(new Rect(185,78,590,48),winner,heading,playerWon?Mint:Gold);
+        Label(new Rect(185,125,590,30),"FIGHT DURATION   "+GameManager.FormatElapsed(match.FightElapsedSeconds),body,Color.white);
+        for(int i=0;i<2;i++)
+        {
+            bool isPlayer=i==0;
+            var fighter=isPlayer?match.player:match.enemy;
+            var art=isPlayer?hero:rival;
+            Color accent=isPlayer?Mint:Gold;
+            float x=185+i*300;
+            Fill(new Rect(x,166,290,152),Panel);
+            Fill(new Rect(x,166,4,152),accent);
+            Label(new Rect(x+12,174,270,26),(isPlayer?"YOU":"RIVAL")+"   /   "+art.FighterName.ToUpperInvariant(),small,accent);
+            int skin=(match.Swapped?1:0)^i;
+            if(art.HasReplacementArt) art.DrawFighterPreview(skin,new Rect(x+6,202,120,101),!isPlayer);
+            Label(new Rect(x+136,222,140,35),$"{fighter.health.currentHealth} / {fighter.health.maxHealth}",body,Color.white);
+            Label(new Rect(x+136,251,140,27),fighter.health.currentHealth==0?"K.O.":"HP",small,accent);
+            Fill(new Rect(x+136,280,134,9),Ink);
+            float fraction=LifeFraction(fighter.health.currentHealth,fighter.health.maxHealth);
+            if(fraction>0) Fill(new Rect(x+136,280,134*fraction,9),accent);
+        }
     }
 }

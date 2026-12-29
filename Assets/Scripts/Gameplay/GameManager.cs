@@ -30,6 +30,25 @@ public class GameManager : MonoBehaviour
         (songMenuPanel && songMenuPanel.activeInHierarchy) || (songPromptPanel && songPromptPanel.activeInHierarchy) ||
         (victoryPanel && victoryPanel.activeInHierarchy);
     private bool hasEnded;
+    double elapsedBeforeRun, elapsedStartedAt;
+    bool elapsedRunning;
+    internal double FightElapsedSeconds => elapsedBeforeRun+(elapsedRunning ? System.Math.Max(0,Time.unscaledTimeAsDouble-elapsedStartedAt):0);
+    internal static string FormatElapsed(double seconds)
+    {
+        long total=(long)System.Math.Max(0,System.Math.Floor(seconds));
+        return $"{total/60:00}:{total%60:00}";
+    }
+    void StartElapsed(bool reset)
+    {
+        if(reset) elapsedBeforeRun=0;
+        elapsedStartedAt=Time.unscaledTimeAsDouble;
+        elapsedRunning=true;
+    }
+    void FreezeElapsed()
+    {
+        elapsedBeforeRun=FightElapsedSeconds;
+        elapsedRunning=false;
+    }
     internal float RevealResultAt {get; private set;}
     internal TrainingLesson Lesson {get; private set;}
     internal bool LessonInRange {get;private set;}
@@ -88,15 +107,27 @@ public class GameManager : MonoBehaviour
     {
         PracticeCount=songLibrary.Count;
         // Relative playback trims from integrated loudness, target about -19.2 LUFS before master.
-        foreach(var (key,title,gain) in new[] { ("lantern-drift","Lantern Drift",1.24f),
-            ("prism-drive","Prism Drive",.88f), ("voltage-rush","Voltage Rush",.68f) })
+        // Phrase lengths are multiples of sixteen beats, with fade-out/outro excluded.
+        // The original full-length files/maps remain intact for standalone verification.
+        foreach(var (key,title,gain,first,end) in new[] { ("lantern-drift","Lantern Drift",1.24f,12,188),
+            ("prism-drive","Prism Drive",.88f,4,244), ("voltage-rush","Voltage Rush",.68f,0,304) })
         {
             string path="Phase5E/"+key;
             var clip=Resources.Load<AudioClip>(path);
             var map=Resources.Load<TextAsset>(path+"-map");
             if(!clip || !map) { Debug.LogWarning("Missing full track or map: "+title); continue; }
-            songLibrary.Add(new SongChoice { songName=title,playbackGain=gain,audioClip=clip,beatMapJson=map });
+            songLibrary.Add(new SongChoice { songName=title,playbackGain=gain,audioClip=clip,beatMapJson=map,loopFirstBeat=first,loopEndBeat=end });
         }
+    }
+    internal static double MatchTrackDuration(SongChoice track)
+    {
+        if(track!=null && track.loopFirstBeat>=0 && track.beatMapJson)
+        {
+            var data=JsonUtility.FromJson<SongData>(track.beatMapJson.text);
+            if(data?.beats!=null && track.loopEndBeat>track.loopFirstBeat && track.loopEndBeat<data.beats.Count)
+                return data.beats[track.loopEndBeat]-data.beats[track.loopFirstBeat];
+        }
+        return track!=null && track.audioClip ? track.audioClip.length : 0;
     }
     private float? timeScaleBeforePause;
 
@@ -122,6 +153,7 @@ public class GameManager : MonoBehaviour
     public void PauseFight()
     {
         if (AudioSync.Instance == null || !AudioSync.Instance.PauseSongPlayback()) return;
+        FreezeElapsed();
         if (player is PlayerController controller) { controller.ClearBufferedInput(); controller.CancelCharge(); }
         if (enemy) { enemy.ClearPrecision(); enemy.CancelCharge(); if(enemy is ReactiveEnemyController rival) rival.CancelPreparedStrike(); }
         CombatAudio.Silence();
@@ -133,6 +165,7 @@ public class GameManager : MonoBehaviour
     {
         if (!timeScaleBeforePause.HasValue) return;
         if (AudioSync.Instance != null) AudioSync.Instance.ResumeSongPlayback();
+        if(!hasEnded && AudioSync.Instance && AudioSync.Instance.IsPlaying) StartElapsed(false);
         RestoreTimeScale();
     }
 
@@ -191,6 +224,8 @@ public class GameManager : MonoBehaviour
 
     void EnterMainMenuState()
     {
+        FreezeElapsed();
+        elapsedBeforeRun=0;
         Lesson=null;
         if (startMenuPanel)   startMenuPanel.SetActive(true);
         if (songMenuPanel)    songMenuPanel.SetActive(false);
@@ -212,9 +247,10 @@ public class GameManager : MonoBehaviour
 
     private void BeginRound(bool continuing)
     {
+        FreezeElapsed();
         RestoreTimeScale();
         CombatAudio.Silence();
-        if (AudioSync.Instance == null || !AudioSync.Instance.StartSongPlayback())
+        if (AudioSync.Instance == null || !AudioSync.Instance.StartSongPlayback(Lesson==null))
         {
             EnterMainMenuState();
             return;
@@ -233,6 +269,7 @@ public class GameManager : MonoBehaviour
             else Lesson=new TrainingLesson(player.MovementX,enemy.MovementX);
         }
         hasEnded = false;
+        StartElapsed(!continuing);
 
         SetParallaxActive(true);   // start background motion now
     }
@@ -242,22 +279,22 @@ public class GameManager : MonoBehaviour
         if (loser == null || (loser != player && loser != enemy) ||
             loser.health == null || loser.health.currentHealth != 0) return;
 
-        FinishRound(loser.team == Team.Player ? "Enemy Wins!" : "Player Wins!");
+        bool bothDown=player && player.health && player.health.currentHealth==0 && enemy && enemy.health && enemy.health.currentHealth==0;
+        FinishRound(bothDown ? "Double K.O. - Draw!" : loser.team == Team.Player ? "Enemy Wins!" : "Player Wins!");
     }
 
     private void ReportSongEnd()
     {
         if(Lesson!=null) { BeginRound(true); return; }
-        int playerHP = player.health.currentHealth;
-        int enemyHP = enemy.health.currentHealth;
-        FinishRound(playerHP == enemyHP ? "Draw!" :
-            playerHP > enemyHP ? "Time Up\nPlayer Wins!" : "Time Up\nEnemy Wins!");
+        // Normal rounds use a continuous clock; standalone one-shot audio completion
+        // is not a combat result. Only KO or player navigation stops a normal round.
     }
 
     private void FinishRound(string result)
     {
         if (hasEnded) return;
         hasEnded = true;
+        FreezeElapsed();
         RestoreTimeScale();
         if (AudioSync.Instance != null) AudioSync.Instance.StopSongPlayback();
 

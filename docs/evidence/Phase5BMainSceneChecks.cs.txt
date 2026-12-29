@@ -325,6 +325,36 @@ public class Phase4MainSceneChecks
     }
 
     [UnityTest]
+    public IEnumerator TitleUsesMatchingArenaGroundAndMenuActions()
+    {
+        gm.ReturnToTitle();
+        var view=gm.GetComponent<MatchMenuView>();
+        var arena=gm.GetComponent<EchoGrove>();
+        Assert.IsTrue(arena.Ready);
+        foreach(bool rooftop in new[]{false,true})
+        {
+            Assert.IsTrue(gm.SelectArena(rooftop));
+            Assert.AreEqual(rooftop,arena.Rooftop);
+            float projected=540*(1-Camera.main.WorldToViewportPoint(
+                new Vector3(0,arena.FloorFor(rooftop).bounds.max.y,0)).y);
+            Assert.AreEqual(projected,view.TitleGroundY,.01f);
+            Assert.Greater(view.TitleGroundY,425f,"Title ground must not use the former raised platform");
+            CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+            yield return null;
+            CaptureVisual(rooftop?"5g9-title-rooftop":"5g9-title-grove");
+            yield return null;
+            ClickOption(view,"PLAY");
+            CheckOptions(view,"ECHO GROVE","SUNSET RELAY","CHOOSE FIGHTER","EASY","STANDARD","HARD","FIGHT","FIGHT","FIGHT","BACK");
+            Assert.IsTrue(view.Options.Single(o=>o.Text==(rooftop?"SUNSET RELAY":"ECHO GROVE")).Selected);
+            yield return null;
+            CaptureVisual(rooftop?"5g9-setup-rooftop":"5g9-setup-grove");
+            yield return null;
+            ClickOption(view,"BACK");
+        }
+        Assert.IsTrue(gm.SelectArena(false));
+    }
+
+    [UnityTest]
     public IEnumerator SimplifiedMenuKeyboardPointerAndFullTrackRoutes()
     {
         gm.ReturnToTitle();

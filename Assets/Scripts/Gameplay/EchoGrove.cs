@@ -124,11 +124,27 @@ public sealed class EchoGrove : MonoBehaviour
         return sprite;
     }
 
-    internal void DrawTitleForest(float time)
+    // The title and map preview share the same projected ground as the arena.
+    // The floor texture extends beneath the viewport just as its world sprite does.
+    internal float MenuGroundFraction(Camera cam)
     {
-        if (forest == null || Event.current.type != EventType.Repaint) return;
-        for (int i=0;i<forest.Length;i++)
-            GUI.DrawTexture(new Rect(-32+4*i*Mathf.Sin(time*.22f),-90,1024,720),forest[i].texture);
+        if (!Ready || !cam || !cam.orthographic) return .825f;
+        return Mathf.Clamp01(1f - cam.WorldToViewportPoint(new Vector3(0, FloorFor(Rooftop).bounds.max.y, 0)).y);
+    }
+
+    internal void DrawTitleArena(Rect bounds, float time, Camera cam)
+    {
+        if (!Ready || Event.current.type != EventType.Repaint) return;
+        GUI.BeginGroup(bounds);
+        var area = new Rect(0,0,bounds.width,bounds.height);
+        if (Rooftop) GUI.DrawTexture(area, skyline.sprite.texture, ScaleMode.ScaleAndCrop);
+        else for (int i=0;i<forest.Length;i++)
+            GUI.DrawTexture(new Rect(-12+3*i*Mathf.Sin(time*.22f),-12,bounds.width+24,bounds.height+24),
+                forest[i].texture,ScaleMode.ScaleAndCrop);
+        float ground = bounds.height * MenuGroundFraction(cam);
+        float depth = cam && cam.orthographic ? bounds.height*FloorHeight/(2*cam.orthographicSize) : bounds.height*.2f;
+        GUI.DrawTexture(new Rect(0,ground,bounds.width,Mathf.Max(depth,bounds.height-ground)),FloorFor(Rooftop).sprite.texture);
+        GUI.EndGroup();
     }
 
     // Original pixel surfaces; their visual geometry is identical, and neither has a collider.
@@ -206,7 +222,7 @@ public sealed class EchoGrove : MonoBehaviour
     {
         if (!Ready || Event.current.type != EventType.Repaint) return;
         GUI.BeginGroup(bounds);
-        float floorHeight=bounds.height*.24f;
+        float floorHeight=bounds.height*(1-MenuGroundFraction(Camera.main));
         var area = new Rect(0,0,bounds.width,bounds.height);
         if (rooftop) GUI.DrawTexture(area,skyline.sprite.texture,ScaleMode.ScaleAndCrop);
         else foreach (var layer in forest) GUI.DrawTexture(area,layer.texture,ScaleMode.ScaleAndCrop);

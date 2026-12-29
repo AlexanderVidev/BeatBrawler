@@ -205,3 +205,8 @@ BB-018–020 (attacks, guard feedback, floating fighters) remain mandatory Phase
 ## BB-013 viewport-clamp follow-up
 
 The player used to snap inside the camera rectangle even with zero input when the rectangle contracted past the fighter. Controlled execution reproduced the snap at both edges. The repaired path blocks outward movement and allows stepwise retreat under player control. The original Windows run lacks the diagnostic inputs needed to confirm that the same trigger caused its right-edge displacement. The checked-in viewport regressions and unchanged Main contact thresholds are ready for Windows. [Evidence and rerun](TEST_MATRIX.md#phase-4-right-edge-repair-and-windows-handoff)
+
+
+## BB-040 — title foreground and menu design (Phase 5G.9)
+
+Owner observed a raised monochrome block beneath the title fighters and requested an improved overall UI. The former `DrawTitle` used a hard-coded y=425 and opaque Ink fill below it, independent of the map. Implemented title ground projection and actual map floor texture, matching fighter anchor, fresh shared button styling and expanded setup cards. Focused Main tests pass and both title backgrounds inspected at 720p/1080p; owner acceptance pending. No changes to combat, music, controls or maps' physical geometry.

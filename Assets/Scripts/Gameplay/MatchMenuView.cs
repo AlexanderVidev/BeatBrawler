@@ -164,7 +164,7 @@ public sealed class MatchMenuView : MonoBehaviour
     private void Styles()
     {
         if (logo != null) return;
-        logo = new GUIStyle(GUI.skin.label){fontSize=74,fontStyle=FontStyle.BoldAndItalic,alignment=TextAnchor.MiddleLeft,wordWrap=false};
+        logo = new GUIStyle(GUI.skin.label){fontSize=86,fontStyle=FontStyle.BoldAndItalic,alignment=TextAnchor.MiddleLeft,wordWrap=false};
         heading = new GUIStyle(GUI.skin.label){fontSize=27,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
         body = new GUIStyle(GUI.skin.label){fontSize=17,wordWrap=true,alignment=TextAnchor.MiddleLeft};
         small = new GUIStyle(body){fontSize=14};
@@ -227,9 +227,9 @@ public sealed class MatchMenuView : MonoBehaviour
         switch(screen)
         {
             case 0:
-                Option(new Rect(64,272,332,52),"PLAY",match.OnClickStartGame,true);
-                Option(new Rect(64,338,332,48),"HOW TO PLAY",()=>SetGuide(true));
-                Option(new Rect(64,450,110,34),"EXIT",match.QuitToDesktop,quiet:true);
+                Option(new Rect(54,268,350,62),"PLAY",match.OnClickStartGame,true);
+                Option(new Rect(54,343,350,52),"HOW TO PLAY",()=>SetGuide(true));
+                Option(new Rect(54,416,142,37),"EXIT",match.QuitToDesktop,quiet:true);
                 break;
             case 1:
                 Option(new Rect(110,443,166,44),"BACK",()=>SetGuide(false));
@@ -238,26 +238,26 @@ public sealed class MatchMenuView : MonoBehaviour
             case 2:
                 if(arena && arena.Ready)
                 {
-                    Option(new Rect(84,120,128,130),"ECHO GROVE",()=>match.SelectArena(false),selected:!arena.Rooftop,card:0);
-                    Option(new Rect(220,120,128,130),"SUNSET RELAY",()=>match.SelectArena(true),selected:arena.Rooftop,card:1);
+                    Option(new Rect(62,119,166,132),"ECHO GROVE",()=>match.SelectArena(false),selected:!arena.Rooftop,card:0);
+                    Option(new Rect(240,119,166,132),"SUNSET RELAY",()=>match.SelectArena(true),selected:arena.Rooftop,card:1);
                 }
                 if(SwapReady)
-                    Option(new Rect(84,386,264,40),"CHOOSE FIGHTER",OpenFighterChooser);
+                    Option(new Rect(62,408,344,41),"CHOOSE FIGHTER",OpenFighterChooser);
                 var brain=match.enemy ? match.enemy.GetComponent<BehaviorController>() : null;
                 var selected=brain ? brain.Difficulty : OpponentDifficulty.Standard;
                 for(int i=0;i<3;i++)
                 {
                     var difficulty=(OpponentDifficulty)i;
-                    Option(new Rect(382+164*i,115,154,40),difficulty.ToString().ToUpperInvariant(),
+                    Option(new Rect(438+150*i,119,141,42),difficulty.ToString().ToUpperInvariant(),
                         ()=>match.SelectDifficulty(difficulty),selected:selected==difficulty);
                 }
                 fullTracks=match.FullTracks.ToArray();
                 for(int i=0;i<fullTracks.Length;i++)
                 {
                     var track=fullTracks[i];
-                    Option(new Rect(756,208+i*68,108,46),"FIGHT",()=>match.LaunchFullTrack(track),true);
+                    Option(new Rect(760,211+i*76,111,48),"FIGHT",()=>match.LaunchFullTrack(track),true);
                 }
-                Option(new Rect(84,436,154,42),"BACK",match.ReturnToTitle);
+                Option(new Rect(62,463,144,38),"BACK",match.ReturnToTitle);
                 break;
             case 5:
                 if(SwapReady)
@@ -382,15 +382,15 @@ public sealed class MatchMenuView : MonoBehaviour
         var rect=option.Bounds;
         Color edge=option.Selected ? Mint : focus ? Gold : new Color32(67,84,101,255);
         Fill(new Rect(rect.x,rect.y+3,rect.width,rect.height),new Color32(6,13,24,255));
-        Fill(rect,edge);
-        Fill(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),option.Selected?new Color32(28,66,70,255):Panel);
+        Surface(rect,edge);
+        Surface(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),option.Selected?new Color32(28,66,70,255):Panel);
         if(option.Card<2)
         {
-            arena.DrawMapPreview(new Rect(rect.x+5,rect.y+5,rect.width-10,91),option.Card==1);
+            arena.DrawMapPreview(new Rect(rect.x+5,rect.y+5,rect.width-10,93),option.Card==1);
             if(option.Selected)
             {
-                Surface(new Rect(rect.x+10,rect.y+70,108,21),Deep);
-                Label(new Rect(rect.x+10,rect.y+70,108,21),"SELECTED",new GUIStyle(button){fontSize=12},Mint);
+                Surface(new Rect(rect.x+rect.width-92,rect.y+10,82,21),Deep);
+                Label(new Rect(rect.x+rect.width-92,rect.y+10,82,21),"SELECTED",new GUIStyle(button){fontSize=12},Mint);
             }
             var old=small.alignment;
             small.alignment=TextAnchor.MiddleCenter;
@@ -413,15 +413,19 @@ public sealed class MatchMenuView : MonoBehaviour
     static Rect Inset(Rect r,float n) => new Rect(r.x+n,r.y+n,r.width-2*n,r.height-2*n);
     static void Surface(Rect r,Color color)
     {
-        Fill(new Rect(r.x+3,r.y,r.width-6,r.height),color);
-        Fill(new Rect(r.x,r.y+3,r.width,r.height-6),color);
+        float cut=Mathf.Min(8,Mathf.Min(r.width,r.height)*.2f);
+        Fill(new Rect(r.x+cut,r.y,r.width-2*cut,cut*.5f+.6f),color);
+        Fill(new Rect(r.x+cut*.5f,r.y+cut*.5f,r.width-cut,cut*.5f+.6f),color);
+        Fill(new Rect(r.x,r.y+cut,r.width,r.height-2*cut+.6f),color);
+        Fill(new Rect(r.x+cut*.5f,r.yMax-cut,r.width-cut,cut*.5f+.6f),color);
+        Fill(new Rect(r.x+cut,r.yMax-cut*.5f,r.width-2*cut,cut*.5f),color);
     }
     static void Frame(Rect r,Color accent)
     {
-        Surface(new Rect(r.x+4,r.y+6,r.width,r.height),Deep);
-        Surface(r,Edge);
-        Surface(Inset(r,1),Ink);
-        Fill(new Rect(r.x+18,r.y,r.width-36,2),accent);
+        Surface(new Rect(r.x+3,r.y+7,r.width,r.height),new Color(.015f,.025f,.045f,.9f));
+        Surface(r,new Color32(44,65,82,255));
+        Surface(Inset(r,1),new Color32(12,22,35,255));
+        Fill(new Rect(r.x+17,r.y+10,42,3),accent);
     }
     void DrawSlider(MenuOption o,bool focus)
     {
@@ -443,15 +447,25 @@ public sealed class MatchMenuView : MonoBehaviour
         bool focus=selectedIndex==index;
         if(option.Card>=0) { DrawCard(option,focus); return; }
         if(option.ReadSlider!=null) { DrawSlider(option,focus); return; }
-        Color face=option.Primary?Mint:option.Selected?new Color32(28,78,80,255):Panel;
-        Color border=focus?Gold:option.Primary||option.Selected?Mint:Edge;
-        Surface(new Rect(rect.x,rect.y+3,rect.width,rect.height),Deep);
+        bool titleAction=page==0;
+        Color face=option.Primary?new Color32(246,184,91,255):option.Selected?new Color32(27,77,77,255):new Color32(27,43,59,255);
+        Color border=focus?Color.white:option.Primary?Gold:option.Selected?Mint:new Color32(58,82,100,255);
+        Surface(new Rect(rect.x,rect.y+4,rect.width,rect.height),Deep);
         Surface(rect,border);
-        Surface(Inset(rect,focus?3:1),face);
-        if(pressedIndex==index) Surface(Inset(rect,4),new Color(0,0,0,.20f));
-        if(focus) Fill(new Rect(rect.x+6,rect.center.y-5,3,10),option.Primary?Ink:Gold);
+        Surface(Inset(rect,focus?2:1),face);
+        // A dimensional inset highlight, not a second outline.
+        if(rect.width>28) Fill(new Rect(rect.x+10,rect.y+3,rect.width-20,2),new Color(1,1,1,.16f));
+        if(pressedIndex==index) Surface(Inset(rect,3),new Color(0,0,0,.22f));
+        Color ink=option.Primary?Deep:option.Quiet?Muted:Color.white;
+        if(titleAction && !option.Quiet)
+        {
+            var left=new GUIStyle(button){alignment=TextAnchor.MiddleLeft,fontSize=option.Primary?24:20};
+            Label(new Rect(rect.x+22,rect.y,rect.width-66,rect.height),option.Text,left,ink);
+            Label(new Rect(rect.xMax-46,rect.y,36,rect.height),">",new GUIStyle(button){fontSize=24},ink);
+        }
+        else Label(rect,option.Text,button,ink);
         if(option.Selected) Fill(new Rect(rect.xMax-12,rect.center.y-4,5,8),Mint);
-        Label(rect,option.Text,button,option.Primary?Deep:option.Quiet?Muted:Color.white);
+
     }
 
     internal bool HudVisible => match && !match.MenuVisible && AudioSync.Instance &&
@@ -598,6 +612,8 @@ public sealed class MatchMenuView : MonoBehaviour
         finally { lastPointer=Event.current.mousePosition; GUI.matrix=before; GUI.depth=depth; }
     }
 
+    internal float TitleGroundY => 540*(arena ? arena.MenuGroundFraction(Camera.main) : .825f);
+
     void DrawTitle()
     {
         if(showGuide)
@@ -607,28 +623,33 @@ public sealed class MatchMenuView : MonoBehaviour
             return;
         }
 
-        // Keep the existing pixel artwork and fighters, with room for the title.
+        // Render the selected stage's own foreground and align both idle poses
+        // to the exact projected world-floor top, with no opaque display plinth.
         float t=PresentationSettings.ReducedEffects ? 0 : Time.unscaledTime;
-        Fill(new Rect(0,0,960,540),Ink);
-        GUI.BeginGroup(new Rect(0,0,960,540));
-        if(arena) arena.DrawTitleForest(t);
-        GUI.EndGroup();
-        Fill(new Rect(0,0,960,540),new Color(.02f,.04f,.1f,.24f));
-        for(int i=0;i<32;i++)
+        Fill(new Rect(0,0,960,540),Deep);
+        float ground=TitleGroundY;
+        if(arena) arena.DrawTitleArena(new Rect(0,0,960,540),t,Camera.main);
+        Fill(new Rect(0,0,960,ground),new Color(.025f,.045f,.09f,.17f));
+        // Keep the scene visible under a left-only readability gradient.
+        for(int i=0;i<36;i++)
         {
-            float a=i/31f;
-            Fill(new Rect(i*16,0,16,540),new Color(.035f,.06f,.115f,1-a*a));
+            float a=i/35f;
+            Fill(new Rect(i*14,0,14,540),new Color(.035f,.06f,.10f,1-a*a));
         }
-        Fill(new Rect(0,425,960,115),Ink);
-        Fill(new Rect(440,424,520,3),Gold);
-        if(hero) hero.DrawTitleFighter(570,425,5,t,false);
-        if(rival) rival.DrawTitleFighter(806,425,5,t,true);
-
-        Frame(new Rect(39,50,384,453),Mint);
-        Label(new Rect(60,78,350,88),"BEAT",logo,Color.white);
-        var compact=new GUIStyle(logo){fontSize=57};
-        Label(new Rect(60,150,350,78),"BRAWLER",compact,Gold);
-        Fill(new Rect(64,239,332,2),Edge);
+        // Small contact shadows sit immediately above the actual textured ground.
+        foreach(float x in new[]{590f,808f})
+        {
+            Surface(new Rect(x-45,ground-3,90,8),new Color(.02f,.025f,.03f,.45f));
+        }
+        if(hero) hero.DrawTitleFighter(590,ground,4.45f,t,false);
+        if(rival) rival.DrawTitleFighter(808,ground,4.45f,t,true);
+        Label(new Rect(48,70,422,98),"BEAT",logo,Color.white);
+        var compact=new GUIStyle(logo){fontSize=65};
+        var priorTint=GUI.color;
+        GUI.color=Gold;
+        Label(new Rect(48,145,435,86),"BRAWLER",compact,Color.white);
+        GUI.color=priorTint;
+        Fill(new Rect(54,240,78,4),Mint);
     }
 
     void DrawGuide()
@@ -676,42 +697,42 @@ public sealed class MatchMenuView : MonoBehaviour
 
     void DrawTracks()
     {
-        Frame(new Rect(54,36,852,468),Mint);
-        Fill(new Rect(364,93,1,385),Edge);
-        Label(new Rect(84,49,790,40),"FIGHT SETUP",heading,Color.white);
-        Label(new Rect(84,92,264,26),"MAP",small,Mint);
+        Frame(new Rect(34,26,892,488),Mint);
+        Fill(new Rect(422,96,1,394),Edge);
+        Label(new Rect(62,45,817,42),"FIGHT SETUP",heading,Color.white);
+        Label(new Rect(62,91,344,26),"MAP",small,Mint);
         if(SwapReady)
         {
-            Label(new Rect(84,260,264,26),"FIGHTERS",small,Mint);
+            Label(new Rect(62,267,344,26),"FIGHTERS",small,Mint);
             for(int i=0;i<2;i++)
             {
-                float x=84+i*136;
+                float x=62+i*178;
                 bool player=i==0;
                 int skin=(match.Swapped?1:0)^i;
-                Surface(new Rect(x,288,128,90),Edge);
-                Surface(new Rect(x+1,289,126,88),Panel);
-                hero.DrawFighterPreview(skin,new Rect(x,289,128,64),!player);
+                Surface(new Rect(x,295,166,104),Edge);
+                Surface(new Rect(x+1,296,164,102),Panel);
+                hero.DrawFighterPreview(skin,new Rect(x,298,166,74),!player);
                 var old=small.alignment;
                 small.alignment=TextAnchor.MiddleCenter;
-                Label(new Rect(x,351,128,24),(player?"YOU: ":"AI: ")+hero.PreviewName(skin),small,player?Mint:Gold);
+                Label(new Rect(x,373,166,24),(player?"YOU: ":"AI: ")+hero.PreviewName(skin),small,player?Mint:Gold);
                 small.alignment=old;
             }
         }
-        Label(new Rect(382,92,482,26),"DIFFICULTY",small,Mint);
-        Label(new Rect(382,178,482,26),"MUSIC",small,Mint);
+        Label(new Rect(438,91,441,26),"DIFFICULTY",small,Mint);
+        Label(new Rect(438,178,441,26),"MUSIC",small,Mint);
         for(int i=0;i<fullTracks.Length;i++)
         {
             var track=fullTracks[i];
-            float y=202+i*68;
-            Surface(new Rect(382,y,482,58),Edge);
-            Surface(new Rect(383,y+1,480,56),Panel);
+            float y=205+i*76;
+            Surface(new Rect(438,y,441,61),Edge);
+            Surface(new Rect(439,y+1,439,59),Panel);
             trackTempos.TryGetValue(track,out string bpm);
             int secs=trackLoopSeconds.TryGetValue(track,out var duration)?duration:Mathf.RoundToInt(track.audioClip.length);
-            Label(new Rect(398,y+3,348,26),track.songName,new GUIStyle(heading){fontSize=21},Color.white);
-            Label(new Rect(398,y+30,348,23),$"{bpm}   /   {secs/60}:{secs%60:00} LOOP",small,Gold);
+            Label(new Rect(453,y+3,300,26),track.songName,new GUIStyle(heading){fontSize=21},Color.white);
+            Label(new Rect(453,y+30,300,23),$"{bpm}   /   {secs/60}:{secs%60:00} LOOP",small,Gold);
         }
         if(fullTracks.Length==0)
-            Label(new Rect(382,202,482,68),"No full tracks are available. Check the game assets.",body,Color.white);
+            Label(new Rect(438,205,441,68),"No full tracks are available. Check the game assets.",body,Color.white);
     }
 
     void DrawFighterChooser()

@@ -103,6 +103,7 @@ The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 a
 | 5G.7a | Heavy-control comparative prototype and decision | P1 | Codex medium + owner playtest |
 | 5G.7b | Cohesive menu art direction and rhythm onboarding | P1 | Codex medium |
 | 5G.8 | Full playtest and integration acceptance | Gate | Codex medium/high + owner playtest |
+| 5G.9 | Owner menu redesign and ground alignment | P1 | Codex medium + owner visual review |
 
 ### 5G.1 — Fix infinite jumping / elevated fighting (BB-016)
 
@@ -186,6 +187,8 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 **5G.8 follow-up checkpoint (2026-12-29):** 9/9 focused supplemental Main cases at 1280×720 and 1/1 at 1920×1080 passed, including new `SettingsPersistenceAndAllResultRoutes`. Combined with the unfiltered baseline: 102 distinct Unity cases, 111 passing executions, zero failures. Settings save/restore and restart, victory/defeat/draw, frozen timer, rematch reset and title route verified in the runtime. Fresh menu, tutorial and result captures reviewed; no observed clipping. Standalone Windows build succeeded (0 errors, 12 warnings, 118,702,661 bytes); launched successfully into the title screen. Build is local at `outputs/BeatBrawler-5G8/BeatBrawler.exe`; no binary added to GitHub. Owner physical gameplay, audible full-period seam/mix, actual application-relaunch settings persistence, subjective visual/combat feel, and heavy-control decision remain open. Phase 6 stays blocked.
 
+**5G.9 — Owner menu refinement (2026-12-29):** Owner approved the interactive map/fighter and difficulty selection and clearer tutorial, but reported the raised plain title plinth and requested a different menu/button design. Replaced the opaque title block with the selected arena's actual floor texture and projected its surface from the gameplay camera; title idle sprites use that same anchor (445.5/540 at Main's default camera, versus the former hard-coded 425). Both Echo Grove and Sunset Relay follow the chosen map, with contact shadows and restrained left-only readability shading. Kept only Play, How to Play and Exit on title. Redesigned shared chamfered, amber/navy buttons, focus/selected states and panel treatment across title/setup/guide/chooser/pause/results; widened map and fighter cards and reorganized setup without altering its options, gameplay rules, audio or tutorial content. Moved selected map label above the floor. Windows Unity 6000.7.1f1: 5/5 focused Main cases at 1080p, 5/5 at 720p, then 5/5 at 720p after final font tint/button inset/seam adjustments; inspected fresh captures at both resolutions, including both title maps. The final minor styling adjustment was rerun at 720p, not a separate final 1080p run. Full 5G.8 unfiltered regression is historical; renewed owner aesthetic and physical/audio acceptance remain open. Phase 6 remains blocked.
+
 **Exit gate:** owner-confirmed responsive and fair combat with no repeat-attack or retreat exploit, no elevated-floor jump bug, working heavy attack or explicit owner-approved deferral, clean cohesive menus including pause/results and clear rhythm onboarding, owner-reviewed heavy-control decision, distinct map floors, seamless repeats with measured beat continuity and accurate elapsed timer, no automatic Time Up, clear damage and KO feedback, full regression and physical acceptance. Phase 6 remains blocked by this gate.
 
 ## Phase 6 — QA, optimization and release candidate
@@ -205,4 +208,7 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charged strike is an adopted feature target subject to balanced implementation or explicit owner-approved deferral; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** 5G.8 owner playtest and actual audio/device acceptance; repair confirmed issues. Keep default J/H unless the owner approves a change. Do not advance to Phase 6 before the new exit gate passes.
+**Immediate task:** 5G.9 owner visual review and 5G.8 physical playtest/actual audio-device acceptance; repair confirmed issues. Keep default J/H unless the owner approves a change. Do not advance to Phase 6 before the new exit gate passes.
+
+
+Windows standalone player build succeeded: 0 errors, 9 warnings, 118,703,685 bytes; `outputs/BeatBrawler-5G9/BeatBrawler.exe` in the local verification workspace. Previous 5G.8 build preserved. Executable startup is not independently smoke-tested in this revision; prior 5G.8 startup passed. No build binaries committed.

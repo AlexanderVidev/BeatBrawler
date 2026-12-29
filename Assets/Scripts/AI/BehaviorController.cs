@@ -22,11 +22,6 @@ public class BehaviorController : MonoBehaviour
     internal static bool TraceEnabled { get; private set; }
     private string lastDecision;
     private static string lastContact;
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.F8)) TraceEnabled = !TraceEnabled;
-    }
-
     private void OnGUI()
     {
         if (!TraceEnabled || !fighter || !fighter.CanAct) return;
@@ -49,13 +44,42 @@ public class BehaviorController : MonoBehaviour
     private SongData song;
     private SongBeatContext context;
     private OpponentPolicy policy;
+    private int preparedBeat = -1;
+    private OpponentDecision preparedDecision;
+    private double preparedEnergy;
+    internal const float TelegraphLead = .18f;
+    internal const float MinimumWarning = .075f;
+
+    private void Update()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (Input.GetKeyDown(KeyCode.F8)) TraceEnabled = !TraceEnabled;
+#endif
+        var sync = AudioSync.Instance;
+        if (!sync || !sync.IsPlaying || sync.IsPaused || !sync.TryGetInputBeat(TelegraphLead, out int beat)) return;
+        if (!fighter && !TryGetComponent(out fighter)) return;
+        if (!fighter.CanAct || !(fighter is ReactiveEnemyController rival)) return;
+        var match = GameManager.Instance;
+        if (match && match.Lesson != null && match.enemy == fighter) return;
+        if (preparedBeat == beat && song == sync.CurrentSongData) return;
+        if (preparedBeat >= 0) rival.CancelPreparedStrike();
+        preparedDecision = ChooseDecision(sync.CurrentSongData, beat, out preparedEnergy);
+        preparedBeat = beat;
+        if (preparedDecision.Action == CombatAction.Attack && sync.SecondsToBeat >= MinimumWarning)
+            rival.PrepareStrike(beat);
+    }
 
     internal event Action<int, OpponentDecision, double> OnDecision;
 
     private void Awake() => ResetRound();
 
     private void OnEnable() => AudioSync.OnDecisionBeat += HandleBeat;
-    private void OnDisable() => AudioSync.OnDecisionBeat -= HandleBeat;
+    private void OnDisable()
+    {
+        AudioSync.OnDecisionBeat -= HandleBeat;
+        preparedBeat = -1;
+        if (fighter is ReactiveEnemyController rival) rival.CancelPreparedStrike();
+    }
 
     public void ResetRound()
     {
@@ -64,14 +88,43 @@ public class BehaviorController : MonoBehaviour
 #endif
         song = null;
         context = null;
+        preparedBeat = -1;
         policy = new OpponentPolicy(mode, difficulty, seed);
     }
 
     internal void ProcessBeat(SongData songData, int beat)
     {
-        // RequireComponent can awaken this brain before adding the actual fighter.
-        if (fighter == null && !TryGetComponent(out fighter)) return;
+        if (!fighter && !TryGetComponent(out fighter)) return;
         if (!fighter.CanAct) return;
+        OpponentDecision decision;
+        double movementEnergy;
+        if (preparedBeat == beat && song == songData)
+        {
+            decision = preparedDecision;
+            movementEnergy = preparedEnergy;
+        }
+        else
+        {
+            if (fighter is ReactiveEnemyController reactive) reactive.CancelPreparedStrike();
+            // A hitch can skip the preparation window. Never turn that into a surprise strike.
+            decision = ChooseDecision(songData, beat, out movementEnergy);
+        }
+        preparedBeat = -1;
+        OnDecision?.Invoke(beat, decision, movementEnergy);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (TraceEnabled && fighter is ReactiveEnemyController rival)
+        {
+            string actual = rival.SwingActive ? "strike" : rival.WindingUp ? "windup" :
+                rival.GuardActive ? "guard" : rival.Airborne ? "jump" : "idle";
+            lastDecision = $"Beat {beat}   {decision.Action}/{decision.Movement}   {decision.Reason}   " +
+                $"actual {actual}   recovery {rival.CounterWindow}";
+            Debug.Log("COMBAT "+lastDecision,this);
+        }
+#endif
+    }
+
+    private OpponentDecision ChooseDecision(SongData songData, int beat, out double movementEnergy)
+    {
         if (context == null || song != songData)
         {
             ResetRound();
@@ -87,10 +140,9 @@ public class BehaviorController : MonoBehaviour
 
         var (energy, sectionBias) = context.At(beat);
         bool inRange = fighter.CanReachOpponent();
-        bool available = fighter.CanCommitAction &&
-            (!(fighter is ReactiveEnemyController reactive) || !reactive.HasReservedBeat(beat));
-        var decision = policy.Decide(beat, energy, sectionBias, inRange, available,
-            !inRange && fighter.IsInsideAttackCenter());
+        bool strikeAvailable = !(fighter is ReactiveEnemyController reactive) || reactive.CanPlanStrike(beat);
+        var decision = policy.Decide(beat, energy, sectionBias, inRange, fighter.CanCommitAction,
+            !inRange && fighter.IsInsideAttackCenter(),strikeAvailable);
         if (logDecisions)
         {
             Debug.Log($"AI beat {beat} {mode}/{difficulty} {decision.State}: {decision.Action}, {decision.Movement}, " +
@@ -98,18 +150,8 @@ public class BehaviorController : MonoBehaviour
                 $"prediction attack/guard/idle {decision.Prediction.Attack:F2}/{decision.Prediction.Guard:F2}/" +
                 $"{decision.Prediction.Idle:F2}, {decision.Reason}", this);
         }
-        double movementEnergy = mode == OpponentMode.MusicOnly || mode == OpponentMode.Adaptive || mode == OpponentMode.BaselineAdaptive ? energy : 0.5;
-        OnDecision?.Invoke(beat, decision, movementEnergy);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        if (TraceEnabled && fighter is ReactiveEnemyController rival)
-        {
-            string actual = rival.SwingActive ? "strike" : rival.WindingUp ? "windup" :
-                rival.GuardActive ? "guard" : rival.Airborne ? "jump" : !available ? "reserved" : "idle";
-            lastDecision = $"Beat {beat}   {decision.Action}/{decision.Movement}   {decision.Reason}   " +
-                $"reach {inRange}   actual {actual}   recovery {rival.CounterWindow}";
-            Debug.Log("COMBAT "+lastDecision,this);
-        }
-#endif
+        movementEnergy = mode == OpponentMode.MusicOnly || mode == OpponentMode.Adaptive || mode == OpponentMode.BaselineAdaptive ? energy : 0.5;
+        return decision;
     }
 
     internal bool ExpectPressure(int beat) => policy != null && policy.ExpectPressure(beat);
@@ -126,8 +168,10 @@ public class BehaviorController : MonoBehaviour
         {
             int beat=sync.CurrentBeatIndex;
             bool warn=match.Lesson.Warn(beat,rival.CanReachOpponent());
-            rival.OnAIDecision(beat,new OpponentDecision(warn ? CombatAction.Attack : CombatAction.Idle,
+            rival.OnAIDecision(beat,new OpponentDecision(CombatAction.Idle,
                 OpponentState.Neutral,MoveIntent.Hold,0,default,"lesson"),0);
+            // The lesson intentionally gives a full-beat warning to teach guarding.
+            if (warn) rival.PrepareStrike(beat+1);
             return;
         }
         ProcessBeat(sync.CurrentSongData,sync.CurrentBeatIndex);

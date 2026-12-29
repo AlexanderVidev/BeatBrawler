@@ -4,11 +4,11 @@ int Count(OpponentDifficulty level,int seed) {
     int count=0,reservedUntil=-1;
     for(int beat=0;beat<2000;beat++){
         bool free=beat>reservedUntil;
-        var result=policy.Decide(beat,.5,0,true,free);
-        if(!free && result.Action!=CombatAction.Idle) throw new Exception("Reserved beat produced action");
+        var result=policy.Decide(beat,.5,0,true,true,strikeAvailable:free);
+        if(!free && result.Action==CombatAction.Attack) throw new Exception("Recovery beat produced strike");
         if(result.Action==CombatAction.Attack){
             count++;
-            reservedUntil=beat+(level==OpponentDifficulty.Easy?3:2);
+            reservedUntil=beat+(level==OpponentDifficulty.Easy?2:1);
         }
     }
     return count;
@@ -26,7 +26,7 @@ foreach(float side in new[]{-1f,1f}){
        HorizontalContact.ClampToArena(x,x+side,-bound,bound)!=x ||
        Math.Abs(HorizontalContact.ClampToArena(x,x-side*.25f,-bound,bound)-(x-side*.25f))>1e-6)throw new Exception("Contraction regression");
 }
-Console.WriteLine("PASS: difficulty order, reserved actions, and contraction invariants");
+Console.WriteLine("PASS: difficulty order, strike recovery, and contraction invariants");
 
 foreach (float dt in new[] { 1f/30, 1f/50, 1f/60, 1f/120, .011f })
 {
@@ -86,24 +86,24 @@ var reset = retry.Decide(0,1,0,true,true);
 if(reset.Action!=CombatAction.Guard || reset.Movement!=MoveIntent.Approach)
     throw new Exception("Whiff response");
 
-// Matched beat-level proxy. No Unity collisions, precision timing, jumps or hitstun.
+// Matched beat-level proxy, same-beat commit with shared recovery. No Unity collisions, precision timing, jumps or hitstun.
 // Same player stream and energy per seed for each policy. Resolve before movement.
-Console.WriteLine("tier,mode,profile,beats,swings,guards,blocks,hits,whiffs,counterBeats,outOfRange,dealt,taken,wins,correct,maxChain");
+Console.WriteLine("tier,mode,profile,beats,swings,guards,blocks,hits,whiffs,recoveryBeats,outOfRange,dealt,taken,wins,correct,maxChain,playerAttempts,playerLegal");
 foreach(OpponentDifficulty level in Enum.GetValues(typeof(OpponentDifficulty)))
 foreach(OpponentMode mode in Enum.GetValues(typeof(OpponentMode)))
 foreach(string profile in new[]{"spam","guard","move","alternate","mixed","random","edge","switch"}){
-    int beats=0,swings=0,guards=0,blocks=0,hits=0,misses=0,open=0,far=0,dealt=0,taken=0,wins=0,correct=0,maxChain=0;
+    int beats=0,swings=0,guards=0,blocks=0,hits=0,misses=0,open=0,far=0,dealt=0,taken=0,wins=0,correct=0,maxChain=0,playerAttempts=0,playerLegal=0;
     for(int seed=0;seed<30;seed++){
         var policy=new OpponentPolicy(mode,level,seed);
         var rng=new Random(seed+100);
         double gap=3;
-        int strike=-1,locked=-1,hp=100,other=100,chain=0;
+        int locked=-1,playerLocked=-1,hp=100,other=100,chain=0;
         for(int b=0;b<72 && hp>0 && other>0;b++){
             beats++;
             double energy=.5+.45*Math.Sin(b*.35);
             bool range=gap<2.5,free=b>locked;
             if(!range)far++;
-            var d=policy.Decide(b,energy,0,range,free);
+            var d=policy.Decide(b,energy,0,range,true,strikeAvailable:free);
             var act=profile switch {
                 "spam"=>CombatAction.Attack, "guard"=>CombatAction.Guard,
                 "move"=>b%4==0 ? CombatAction.Attack : CombatAction.Idle,
@@ -113,10 +113,16 @@ foreach(string profile in new[]{"spam","guard","move","alternate","mixed","rando
                 "edge"=>b%3==0 ? CombatAction.Idle : CombatAction.Attack,
                 _=>b%16<8 ? CombatAction.Guard : CombatAction.Attack
             };
+            if(act==CombatAction.Attack){
+                playerAttempts++;
+                if(b<=playerLocked)act=CombatAction.Idle;
+                else {playerLegal++;playerLocked=b+1;}
+            }
             if(d.Prediction.MostLikely==act)correct++;
             bool guard=d.Action==CombatAction.Guard;
-            if(guard){guards++;chain=0;}
-            if(b==strike){
+            if(guard)guards++;
+            if(d.Action==CombatAction.Attack){
+                if(!free)throw new Exception("Illegal strike during recovery");
                 swings++;
                 policy.RecordStrike(range);
                 if(range){
@@ -124,10 +130,11 @@ foreach(string profile in new[]{"spam","guard","move","alternate","mixed","rando
                     int dmg=act==CombatAction.Guard?2:10;
                     dealt+=dmg;other-=dmg;
                 }else misses++;
-            }else if(!free)open++;
-            if(d.Action==CombatAction.Attack){
-                strike=b+1;locked=strike+(level==OpponentDifficulty.Easy?2:1);
+                locked=b+(level==OpponentDifficulty.Easy?2:1);
                 maxChain=Math.Max(maxChain,++chain);
+            }else{
+                if(!free)open++;
+                chain=0;
             }
             if(act==CombatAction.Attack && range){
                 if(guard){blocks++;policy.RecordBlock();}
@@ -143,8 +150,8 @@ foreach(string profile in new[]{"spam","guard","move","alternate","mixed","rando
         }
         if(hp>other)wins++;
     }
-    if(mode==OpponentMode.Adaptive && maxChain>2 || hits+misses!=swings)throw new Exception("Cadence or contact accounting");
-    Console.WriteLine($"{level},{mode},{profile},{beats},{swings},{guards},{blocks},{hits},{misses},{open},{far},{dealt},{taken},{wins},{correct},{maxChain}");
+    if(maxChain>1 || hits+misses!=swings)throw new Exception("Cadence or contact accounting");
+    Console.WriteLine($"{level},{mode},{profile},{beats},{swings},{guards},{blocks},{hits},{misses},{open},{far},{dealt},{taken},{wins},{correct},{maxChain},{playerAttempts},{playerLegal}");
 }
 
 // Compare adaptation on an identical, untruncated stream with abrupt switches.

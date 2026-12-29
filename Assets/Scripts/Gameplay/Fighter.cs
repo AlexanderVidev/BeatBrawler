@@ -32,6 +32,14 @@ public abstract class Fighter : MonoBehaviour
     protected bool canAct = true;
     public bool CanAct => canAct;
     internal bool CanCommitAction => canAct && !isBlocking && !Airborne;
+    // One full beat without another normal strike. Guard and footwork remain available.
+    internal const int NormalRecoveryBeats = 1;
+    int lastStrikeBeat = -100;
+    internal bool StrikeRecoveredForBeat(int beat, int recoveryBeats = NormalRecoveryBeats) =>
+        beat < 0 || beat > lastStrikeBeat + recoveryBeats;
+    internal bool CanStrikeOnBeat(int beat, int recoveryBeats = NormalRecoveryBeats) =>
+        CanCommitAction && !SwingActive && StrikeRecoveredForBeat(beat,recoveryBeats);
+    protected void MarkStrikeBeat(int beat) { if (beat >= 0) lastStrikeBeat = beat; }
     internal virtual float MovementX => transform.position.x;
     protected bool facingRight = true;
     protected Animator animator; // <-- ADDED
@@ -161,6 +169,7 @@ public abstract class Fighter : MonoBehaviour
         landingUntil = 0;
         activeStrike = null;
         jumpReadyAt = reactionUntil = 0;
+        lastStrikeBeat = -100;
         perfectGuard = false;
         ClearPrecision();
         StopAllCoroutines();

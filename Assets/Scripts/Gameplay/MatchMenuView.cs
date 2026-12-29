@@ -333,10 +333,10 @@ public sealed class MatchMenuView : MonoBehaviour
     {
         Label(new Rect(85,73,760,46),"HOW TO PLAY",heading,Color.white);
         GuideRow(131,"MOVE","A / D or arrows to pass your rival. Space to jump. Land before attacking or guarding.");
-        GuideRow(190,"STRIKE","Tap J when the markers enter the green beat window. The strike lands on the beat.");
+        GuideRow(190,"STRIKE","Tap J in the green window. Strike on the beat, then guard or move for one recovery beat.");
         GuideRow(249,"GUARD","Hold K during incoming attacks. A normal guard reduces 10 damage to 2.");
         GuideRow(308,"PERFECT BLOCK","Release K, then tap it again in the gold window just before impact to take zero damage.");
-        GuideRow(367,"COUNTER","After the rival swings, use its recovery window. Release K before pressing J.");
+        GuideRow(367,"COUNTER","Read the warning and guard; release K and strike in an opening when recovered.");
         if(Button(new Rect(85,438,180,34),"BACK")) showGuide=false;
         if(Button(new Rect(283,438,334,34),"START TRAINING",true) && match.StartTraining())
         { showGuide=false; return; }
@@ -376,8 +376,8 @@ public sealed class MatchMenuView : MonoBehaviour
                 match.SelectDifficulty(difficulty);
         }
         string details=selected==OpponentDifficulty.Easy ? "Rival leaves longer recovery and never attempts perfect guards." :
-            selected==OpponentDifficulty.Hard ? "Rival attacks more often and tries more precise guards." :
-            "Rival has balanced pacing and occasional precise guards.";
+            selected==OpponentDifficulty.Hard ? "Rival reads patterns quickly and tries more precise guards." :
+            "Rival counters repeated strikes and guards predictable attacks.";
         Label(new Rect(84,176,790,28),details,small,Color.white);
         int first=FirstSong, end=EndSong;
         Label(new Rect(84,210,405,32),HasFull && !practice ? "FULL TRACKS" : "PRACTICE TRACKS",body,Mint);

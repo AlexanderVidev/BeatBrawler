@@ -548,7 +548,7 @@ public class Phase4MainSceneChecks
         var p=(PlayerController)gm.player;
         var e=(ReactiveEnemyController)gm.enemy;
         var clock=AudioSync.Instance;
-        int fired=-1, taps=0;
+        int fired=-1, taps=0, legal=0, lastStrike=-100, enemyStrikes=0;
         float gap=side<0 ? 1.15f : 2.35f;
         p.ReadInput=()=>{
             float dx=e.MovementX-p.MovementX;
@@ -557,12 +557,108 @@ public class Phase4MainSceneChecks
             if(attack) taps++;
             return (move,attack,false);
         };
-        float end=Time.realtimeSinceStartup+28;
-        while(clock.IsPlaying && Time.realtimeSinceStartup<end) yield return null;
-        Debug.Log($"Repeated attack gap={gap} taps={taps} HP={p.health.currentHealth}/{e.health.currentHealth} ended={!clock.IsPlaying}");
-        Assert.Greater(taps,5);
-        CaptureVisual($"attack-{side}");
-        yield return null;
+        System.Action record=()=>{
+            if(p.playerModel.LastObservation is { } action && action.beat==clock.CurrentBeatIndex &&
+                action.action==CombatAction.Attack)
+            {
+                Assert.Greater(action.beat-lastStrike,1,"Shared strike recovery");
+                lastStrike=action.beat; legal++;
+            }
+            if(e.SwingActive) enemyStrikes++;
+        };
+        AudioSync.OnBeat+=record;
+        try
+        {
+            float end=Time.realtimeSinceStartup+38;
+            while(clock.IsPlaying && Time.realtimeSinceStartup<end) yield return null;
+            Debug.Log($"Repeated attack gap={gap} taps={taps} legal={legal} enemyStrikes={enemyStrikes} HP={p.health.currentHealth}/{e.health.currentHealth} ended={!clock.IsPlaying}");
+            Assert.Greater(taps,5);
+            Assert.Greater(legal,2);
+            Assert.Less(legal,taps);
+            Assert.Greater(enemyStrikes,1);
+            Assert.IsTrue(p.health.currentHealth<e.health.currentHealth || p.health.currentHealth<=30,
+                "The old 70-HP guaranteed-win pursuit should not persist.");
+        }
+        finally { AudioSync.OnBeat-=record; }
+    }
+
+    [UnityTest]
+    public IEnumerator RetreatBaitAndGuardCounter([ValueSource(nameof(Sides))] float side)
+    {
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.SelectDifficulty(side<0?OpponentDifficulty.Standard:OpponentDifficulty.Hard));
+        Assert.IsTrue(gm.SelectArena(side>0));
+        Assert.IsTrue(gm.SelectFighters(side>0));
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[side<0?1:2]));
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        var clock=AudioSync.Instance;
+        int fired=-1, strikes=0, warnings=0;
+        bool seenWarning=false;
+        float widestLead=0;
+        p.ReadInput=()=>{
+            float dx=e.MovementX-p.MovementX;
+            bool windup=e.WindingUp;
+            if(windup && !seenWarning){ warnings++; widestLead=Mathf.Max(widestLead,(float)clock.SecondsToBeat); }
+            seenWarning=windup;
+            float move=windup ? -Mathf.Sign(dx) : Mathf.Abs(dx)>1.3f?Mathf.Sign(dx):0f;
+            bool tap=!windup && clock.TryGetInputBeat(.12f,out int beat) && beat!=fired && (fired=beat)>=0;
+            return (move,tap,false);
+        };
+        System.Action record=()=>{if(e.SwingActive)strikes++;};
+        AudioSync.OnBeat+=record;
+        try
+        {
+            float end=Time.realtimeSinceStartup+40;
+            while(clock.IsPlaying && Time.realtimeSinceStartup<end) yield return null;
+            Debug.Log($"Retreat bait side={side} warnings={warnings} maxLead={widestLead:F3} strikes={strikes} HP={p.health.currentHealth}/{e.health.currentHealth}");
+            Assert.Greater(warnings,1);
+            Assert.Greater(strikes,1);
+            Assert.LessOrEqual(widestLead,BehaviorController.TelegraphLead+.03f);
+            Assert.Greater(widestLead,.05f);
+            Assert.Less(p.health.currentHealth,100,"Retreating on every warning must not guarantee zero damage.");
+        }
+        finally {AudioSync.OnBeat-=record;}
+    }
+
+    [UnityTest]
+    public IEnumerator TimingAwareGuardAndStrikeBeatsAttackSpam()
+    {
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.SelectDifficulty(OpponentDifficulty.Standard));
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[3]));
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        var clock=AudioSync.Instance;
+        int lastPress=-1, lastAttack=-1, blocks=0, attacks=0;
+        p.GuardPressed=()=>clock.TryGetInputBeat(.07f,out int beat) && beat!=lastPress && (lastPress=beat)>=0;
+        p.ReadInput=()=>{
+            float dx=e.MovementX-p.MovementX;
+            float move=Mathf.Abs(Mathf.Abs(dx)-1.2f)>.12f ?
+                Mathf.Sign(dx)*Mathf.Sign(Mathf.Abs(dx)-1.2f):0f;
+            bool guard=e.WindingUp && clock.TryGetInputBeat(.07f,out _);
+            // Respond only to the displayed warning, and vary attack cadence.
+            bool hit=!e.WindingUp && clock.TryGetInputBeat(.12f,out int beat) &&
+                beat%5!=3 && beat!=lastAttack && (lastAttack=beat)>=0;
+            return (move,hit,guard);
+        };
+        System.Action record=()=>{
+            if(e.SwingActive && p.PerfectActive) blocks++;
+            if(p.SwingActive) attacks++;
+        };
+        AudioSync.OnBeat+=record;
+        try
+        {
+            float end=Time.realtimeSinceStartup+36;
+            while(clock.IsPlaying && Time.realtimeSinceStartup<end) yield return null;
+            Debug.Log($"Timing aware blocks={blocks} strikes={attacks} HP={p.health.currentHealth}/{e.health.currentHealth}");
+            Assert.Greater(blocks,2);
+            Assert.Greater(attacks,3);
+            Assert.Less(e.health.currentHealth,80);
+            Assert.Greater(p.health.currentHealth,e.health.currentHealth,
+                "Reading visible warnings and timing guards should beat brute-force damage trading.");
+        }
+        finally { AudioSync.OnBeat-=record; }
     }
 
     [UnityTest]
@@ -575,6 +671,7 @@ public class Phase4MainSceneChecks
         p.ReadInput=()=>(0,false,false);
         float limit=cam.orthographicSize*cam.aspect-Mathf.Max(p.EffectiveClampPadding,e.EffectiveEdgePadding(cam));
         var failures=new List<string>();
+        int contactBeat=100;
         foreach(float side in Sides)
         foreach(float edge in new[]{0f,-limit,limit})
         foreach(float gap in new[]{.1f,0f,2.45f,2.55f})
@@ -585,7 +682,7 @@ public class Phase4MainSceneChecks
             yield return null;
             int want=gap<2.5f ? 90 : 100;
             p.BufferCombatInput(true,false);
-            p.OnBeat();
+            p.CommitBeat(contactBeat); contactBeat+=2;
             yield return new WaitForSeconds(.18f);
             if(e.health.currentHealth!=want)
                 failures.Add($"side={side} edge={edge} gap={gap} expected={want} actual={e.health.currentHealth}");

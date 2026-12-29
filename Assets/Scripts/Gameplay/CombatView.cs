@@ -192,6 +192,13 @@ public sealed class CombatView : MonoBehaviour
         Play("Block",.35f);
     }
 
+    public void Recovering()
+    {
+        if (Time.time < cueUntil) return;
+        cue = "RECOVERING";
+        cueUntil = Time.time + .24f;
+    }
+
     public void OffBeat()
     {
         if (Time.time < cueUntil) return;
@@ -333,7 +340,7 @@ public sealed class CombatView : MonoBehaviour
         {
             bool opening=enemy.CounterWindow && Time.time-strikeAt > .12f;
             if (coach && (enemy.WindingUp || opening))
-                Tag(point.x,y-37*scale,enemy.WindingUp ? "INCOMING   /   HOLD K" : "COUNTER   /   J",
+                Tag(point.x,y-37*scale,enemy.WindingUp ? "INCOMING   /   HOLD K" : "RECOVERING",
                     enemy.WindingUp ? Gold : Mint,222*scale,scale);
             else if(enemy.WindingUp || opening)
             {

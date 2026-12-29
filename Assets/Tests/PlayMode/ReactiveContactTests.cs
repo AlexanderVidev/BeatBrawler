@@ -159,25 +159,26 @@ public class ReactiveContactTests
             MoveIntent.Hold, 1, default, "windup");
         var guard = new OpponentDecision(CombatAction.Guard, OpponentState.Neutral,
             MoveIntent.Hold, 0, default, "guard");
-        enemy.OnAIDecision(0, attack, 0);
+        enemy.PrepareStrike(0);
         Assert.IsTrue(enemy.WindingUp);
         Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
-        enemy.OnAIDecision(1, guard, 0);
-        enemy.OnAIDecision(1, attack, 0);
+        enemy.OnAIDecision(0, attack, 0);
+        enemy.OnAIDecision(0, attack, 0);
         Assert.AreEqual(1, enemy.GetComponentsInChildren<AttackHitbox>().Length);
         Assert.IsTrue(enemy.CounterWindow);
-        yield return new WaitForSeconds(.18f);
-        enemy.OnAIDecision(2, guard, 0);
-        Assert.IsFalse(enemy.GuardActive || enemy.WindingUp || enemy.CounterWindow);
-        enemy.OnAIDecision(3, attack, 0);
-        enemy.OnAIDecision(5, attack, 0);
-        Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
+        yield return new WaitForSeconds(.21f);
+        enemy.PrepareStrike(1);
+        Assert.IsFalse(enemy.WindingUp);
+        enemy.OnAIDecision(1, guard, 0);
+        Assert.IsTrue(enemy.GuardActive);
+        yield return new WaitForSeconds(.22f);
+        enemy.PrepareStrike(2);
         Assert.IsTrue(enemy.WindingUp);
+        enemy.OnAIDecision(3, attack, 0);
+        Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
+        Assert.IsFalse(enemy.WindingUp);
         enemy.ResetFighter();
         Assert.IsFalse(enemy.WindingUp || enemy.CounterWindow);
-        enemy.OnAIDecision(6, guard, 0);
-        Assert.IsTrue(enemy.GuardActive);
-        Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
     }
 
     private static readonly int[] Difficulties = {0, 1, 2};
@@ -188,31 +189,56 @@ public class ReactiveContactTests
     {
         var difficulty = (OpponentDifficulty)difficultyIndex;
         arena = new GameObject("Difficulty fixture");
-        var enemy = CreateFighter<ReactiveEnemyController>("Enemy", 0);
+        var enemy = CreateFighter<ReactiveEnemyController>("Enemy",0);
         enemy.attackOrigin = enemy.transform;
-        var brain = enemy.GetComponent<BehaviorController>();
-        brain.SetDifficulty(difficulty);
+        enemy.GetComponent<BehaviorController>().SetDifficulty(difficulty);
         yield return null;
-        var attack = new OpponentDecision(CombatAction.Attack, OpponentState.Aggressive,
-            MoveIntent.Hold, 1, default, "windup");
-        enemy.OnAIDecision(0, attack, 0);
-        Assert.IsTrue(enemy.HasReservedBeat(1));
-        enemy.OnAIDecision(1, attack, 0);
+        var attack = new OpponentDecision(CombatAction.Attack,OpponentState.Aggressive,
+            MoveIntent.Hold,1,default,"windup");
+        enemy.PrepareStrike(0);
+        enemy.OnAIDecision(0,attack,0);
         Assert.AreEqual(1,enemy.GetComponentsInChildren<AttackHitbox>().Length);
         yield return new WaitForSeconds(.18f);
-        int lastOpen = difficulty == OpponentDifficulty.Easy ? 3 : 2;
-        for (int beat=2;beat<=lastOpen;beat++)
+        int lastOpen = difficulty==OpponentDifficulty.Easy?2:1;
+        for(int beat=1;beat<=lastOpen;beat++)
         {
-            Assert.IsTrue(enemy.HasReservedBeat(beat));
-            enemy.OnAIDecision(beat, attack, 0);
-            Assert.IsFalse(enemy.WindingUp || enemy.GuardActive);
+            enemy.PrepareStrike(beat);
+            Assert.IsFalse(enemy.WindingUp);
+            enemy.OnAIDecision(beat,attack,0);
             Assert.IsNull(enemy.GetComponentInChildren<AttackHitbox>());
         }
-        Assert.IsFalse(enemy.HasReservedBeat(lastOpen+1));
-        enemy.OnAIDecision(lastOpen+1, attack, 0);
+        enemy.PrepareStrike(lastOpen+1);
         Assert.IsTrue(enemy.WindingUp);
         enemy.ResetFighter();
-        Assert.IsFalse(enemy.HasReservedBeat(0) || enemy.WindingUp);
+        Assert.IsFalse(enemy.WindingUp || enemy.CounterWindow);
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerCannotChainStrikesButCanGuardDuringRecovery()
+    {
+        arena = new GameObject("Player recovery fixture");
+        var player=CreateFighter<PlayerController>("Player",0);
+        player.attackOrigin=player.transform;
+        yield return null;
+        player.BufferCombatInput(true,false,0);
+        player.CommitBeat(0);
+        Assert.IsTrue(player.SwingActive);
+        yield return new WaitForSeconds(.18f);
+        player.BufferCombatInput(true,false,1);
+        Assert.AreEqual(CombatAction.Idle,player.QueuedAction);
+        player.BufferCombatInput(false,true,1);
+        player.BufferCombatInput(true,false,1);
+        player.CommitBeat(1);
+        Assert.IsTrue(player.GuardActive);
+        Assert.IsFalse(player.SwingActive);
+        player.BufferCombatInput(true,false,2);
+        Assert.AreEqual(CombatAction.Attack, player.QueuedAction,
+            "Legal future strike may be queued before previous guard expires");
+        yield return new WaitForSeconds(.28f);
+        player.CommitBeat(2);
+        Assert.IsTrue(player.SwingActive);
+        player.ResetFighter();
+        Assert.IsTrue(player.CanStrikeOnBeat(0));
     }
 
     [UnityTest]
@@ -252,7 +278,7 @@ public class ReactiveContactTests
                 if(decision.Action == CombatAction.Attack)
                 {
                     count++;
-                    reservedUntil=beat+(level==OpponentDifficulty.Easy ? 3 : 2);
+                    reservedUntil=beat+(level==OpponentDifficulty.Easy ? 2 : 1);
                 }
             }
             return count;

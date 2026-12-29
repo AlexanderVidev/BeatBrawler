@@ -27,6 +27,13 @@ public class ReactiveEnemyController : EnemyController
     internal bool CounterWindow => recoveryBeat >= 0;
     internal bool HasReservedBeat(int beat) => beat == strikeBeat ||
         (recoveryBeat >= 0 && beat > lastDecisionBeat && beat <= recoveryBeat);
+    internal int StrikeRecoveryBeats => Difficulty == OpponentDifficulty.Easy ? 2 : NormalRecoveryBeats;
+    internal bool CanPlanStrike(int beat) => CanStrikeOnBeat(beat, StrikeRecoveryBeats);
+    internal void PrepareStrike(int beat)
+    {
+        strikeBeat = CanPlanStrike(beat) ? beat : -1;
+    }
+    internal void CancelPreparedStrike() => strikeBeat = -1;
     internal float EffectiveEdgePadding(Camera cam) => EdgePadding(GetHalfWidth()+boundsPaddingX);
     private OpponentDifficulty Difficulty => behavior ? behavior.Difficulty : OpponentDifficulty.Standard;
     private Rigidbody2D rb2d;
@@ -34,6 +41,8 @@ public class ReactiveEnemyController : EnemyController
     private float slideTarget;
     private float slideDuration;
     private float slideElapsed;
+    private bool trackingApproach;
+    private float approachBudget;
     internal override float MovementX => rb2d != null ? rb2d.position.x : base.MovementX;
 
     void OnEnable()
@@ -70,7 +79,7 @@ public class ReactiveEnemyController : EnemyController
     {
         base.LateUpdate();
         var clock = AudioSync.Instance;
-        if (!CanCommitAction || WindingUp || CounterWindow || !clock || clock.IsPaused) return;
+        if (!CanCommitAction || WindingUp || !clock || clock.IsPaused) return;
         int cadence = Difficulty == OpponentDifficulty.Hard ? 3 :
             Difficulty == OpponentDifficulty.Standard ? 6 : 0;
         if (cadence > 0 && clock.TryGetInputBeat(PerfectWindow, out int next) &&
@@ -81,25 +90,21 @@ public class ReactiveEnemyController : EnemyController
 
     internal void OnAIDecision(int beatIndex, OpponentDecision decision, double energy)
     {
-        if (!CanCommitAction || beatIndex <= lastDecisionBeat) return;
+        if (beatIndex <= lastDecisionBeat) return;
         lastDecisionBeat = beatIndex;
         bool precise = HasPrecisePress(beatIndex);
         ClearPrecision();
-        // A missed beat cancels the warning instead of delivering a late hit.
-        bool strike = beatIndex == strikeBeat;
-        bool recovering = recoveryBeat >= 0 && beatIndex <= recoveryBeat;
+        // Expire a missed/canceled warning; never deliver a late hit.
+        bool strike = beatIndex == strikeBeat && CanPlanStrike(beatIndex);
         strikeBeat = -1;
-        if (!recovering || beatIndex == recoveryBeat) recoveryBeat = -1;
+        if (beatIndex >= recoveryBeat) recoveryBeat = -1;
+        if (!CanCommitAction) return;
         if (strike)
         {
             StopSlide();
+            MarkStrikeBeat(beatIndex);
             Attack();
-            recoveryBeat = beatIndex + (Difficulty == OpponentDifficulty.Easy ? 2 : 1);
-            return;
-        }
-        if (recovering)
-        {
-            StopSlide();
+            recoveryBeat = beatIndex + StrikeRecoveryBeats;
             return;
         }
         if (precise && decision.Action == CombatAction.Guard)
@@ -109,14 +114,9 @@ public class ReactiveEnemyController : EnemyController
             StartCoroutine(GuardForBeat(.20f,true));
             return;
         }
-        if (decision.Action == CombatAction.Attack)
-        {
-            StopSlide();
-            var song = AudioSync.Instance?.CurrentSongData;
-            if (song?.beats == null || beatIndex + 1 < song.beats.Count)
-                strikeBeat = beatIndex + 1;
-            return;
-        }
+        // A normal attack requires a timely warning for this exact beat.
+        // A late/hitched decision becomes idle rather than an invisible swing.
+        if (decision.Action == CombatAction.Attack) { StopSlide(); return; }
         // Occasionally jump on the approach against an established attack pattern.
         // The prediction only includes completed beats. Jump replaces guard for this beat.
         if (decision.Movement == MoveIntent.Approach && opponent && beatIndex >= nextJumpBeat &&
@@ -147,15 +147,16 @@ public class ReactiveEnemyController : EnemyController
         float step = intent == MoveIntent.Approach ? approachDistancePerBeat : retreatDistancePerBeat;
         float direction = Mathf.Abs(dx) <= .0001f ? (facingRight ? 1 : -1) : Mathf.Sign(dx);
         step = Mathf.Min(maxMoveDistance, step * baseMoveSpeed * Mathf.Lerp(0.85f, 2.2f, energy));
+        // A bounded approach follows the rival's visible position during the slide,
+        // rather than aiming at the location from an entire beat ago.
         if (intent == MoveIntent.Approach)
         {
-            // AI voluntarily stops at fighting distance. A passing player stays free to cross.
-            float otherRadius = opponent.TryGetComponent<Fighter>(out var target) ? target.BodyRadius : 0;
-            float targetGap = Mathf.Max(BodyRadius + otherRadius + .02f, Mathf.Max(closeGap, PreferredAttackDistance));
-            step = Mathf.Min(step, Mathf.Max(0f, Mathf.Abs(dx) - targetGap));
+            BeginBeatSlide(selfX + direction * step);
+            trackingApproach = slideDuration > 0;
+            approachBudget = step;
+            return;
         }
-        else
-            direction = -direction;
+        direction = -direction;
 
         ComputeHorizontalBounds(out float minX, out float maxX);
         float destination = HorizontalContact.ClampToArena(selfX,selfX + direction * step, minX, maxX);
@@ -200,6 +201,7 @@ public class ReactiveEnemyController : EnemyController
 
     private void BeginBeatSlide(float destination)
     {
+        trackingApproach = false;
         slideStart = MovementX;
         slideTarget = destination;
         slideElapsed = 0f;
@@ -220,11 +222,21 @@ public class ReactiveEnemyController : EnemyController
         if (!canAct || slideDuration <= 0f) return;
         if (HitReaction) { StopSlide(); return; }
 
+        float previous = Mathf.Clamp01(slideElapsed / slideDuration);
         slideElapsed += Time.fixedDeltaTime;
         float fraction = Mathf.Clamp01(slideElapsed / slideDuration);
         float eased = fraction * fraction * (3f - 2f * fraction);
         ComputeHorizontalBounds(out float min, out float max);
         float proposed = Mathf.Lerp(slideStart, slideTarget, eased);
+        if (trackingApproach && opponent)
+        {
+            float dx = opponent.position.x - MovementX;
+            float otherRadius = opponent.TryGetComponent<Fighter>(out var target) ? target.BodyRadius : 0;
+            float targetGap = Mathf.Max(BodyRadius + otherRadius + .02f, Mathf.Max(closeGap, PreferredAttackDistance));
+            float previousEase = previous * previous * (3f - 2f * previous);
+            float step = Mathf.Min(approachBudget * (eased - previousEase), Mathf.Max(0, Mathf.Abs(dx) - targetGap));
+            proposed = MovementX + Mathf.Sign(dx) * step;
+        }
         float x = HorizontalContact.ClampToArena(MovementX,proposed, min, max);
 
         SetHorizontalPosition(x);
@@ -235,6 +247,7 @@ public class ReactiveEnemyController : EnemyController
     private void StopSlide()
     {
         slideDuration = 0f;
+        trackingApproach = false;
         if (animator && animator.isActiveAndEnabled && animator.runtimeAnimatorController) animator.SetBool("isWalking", false);
     }
 }

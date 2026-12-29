@@ -413,7 +413,7 @@ public class MatchTests
         yield return new WaitForSeconds(.26f);
         Assert.Greater(enemy.transform.position.y,1f);
         player.BufferCombatInput(true,false);
-        player.OnBeat();
+        player.CommitBeat(-1);
         Assert.IsTrue(player.SwingActive);
         yield return new WaitForSeconds(.48f);
         Assert.IsFalse(enemy.Airborne);
@@ -431,6 +431,7 @@ public class MatchTests
         enemy.GetComponent<BoxCollider2D>().size = Vector2.one;
         player.attackOrigin.localPosition = enemy.attackOrigin.localPosition = Vector3.right*.6f;
         player.transform.position = Vector3.zero;
+        int contactBeat=100;
         foreach (float gap in new[]{-.1f,0f,.1f,-2.45f,2.45f,-2.55f,2.55f})
         {
             enemy.transform.position = Vector3.right*gap;
@@ -439,7 +440,7 @@ public class MatchTests
             Assert.AreEqual(expected,enemy.CanReachOpponent(),"forecast at "+gap);
             int before = enemy.health.currentHealth;
             player.BufferCombatInput(true,false);
-            player.OnBeat();
+            player.CommitBeat(contactBeat); contactBeat+=2;
             yield return new WaitForSeconds(.2f);
             Assert.AreEqual(expected ? 10 : 0,before-enemy.health.currentHealth,"contact at "+gap);
         }

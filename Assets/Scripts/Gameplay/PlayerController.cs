@@ -41,17 +41,22 @@ public class PlayerController : Fighter
     void OnEnable() { AudioSync.OnBeat += OnBeat; }
     void OnDisable() { AudioSync.OnBeat -= OnBeat; }
 
-    internal void OnBeat()
+    internal void OnBeat() => CommitBeat(AudioSync.Instance != null ? AudioSync.Instance.CurrentBeatIndex : -1);
+
+    internal void CommitBeat(int beat)
     {
         if (!canAct) return;
-        int beat = AudioSync.Instance != null ? AudioSync.Instance.CurrentBeatIndex : -1;
         var action = bufferedAction;
         var target = bufferedBeatIndex;
         bool precise = HasPrecisePress(beat);
         ClearBufferedInput();
         if (!CanCommitAction || (target.HasValue && beat != target.Value)) action = CombatAction.Idle;
 
-        if (action == CombatAction.Attack) Attack();
+        if (action == CombatAction.Attack)
+        {
+            if (CanStrikeOnBeat(beat)) { MarkStrikeBeat(beat); Attack(); }
+            else { action = CombatAction.Idle; if (view) view.Recovering(); }
+        }
         else if (action == CombatAction.Guard) StartCoroutine(GuardForBeat(timingRange, precise));
         if (playerModel != null) playerModel.ObserveBeat(beat, action);
     }
@@ -115,6 +120,12 @@ public class PlayerController : Fighter
     internal void BufferCombatInput(bool attackPressed, bool blockPressed, int? beatIndex = null)
     {
         if (!canAct || Airborne || (!attackPressed && !blockPressed)) return;
+        // A recovering strike cannot displace a legal buffered guard.
+        if (attackPressed && !blockPressed && beatIndex.HasValue && !StrikeRecoveredForBeat(beatIndex.Value))
+        {
+            if (view) view.Recovering();
+            return;
+        }
         // Latest input wins; block wins if both are pressed in the same frame.
         if (!blockPressed) ClearPrecision();
         bufferedAction = blockPressed ? CombatAction.Guard : CombatAction.Attack;

@@ -380,3 +380,7 @@ See [5G.3 verification summary](evidence/Phase5G3HeavyVerification.md). The rema
 ### Phase 5G.4 targeted verification (Windows)
 
 Unity 6000.7.1f1: 1/1 EditMode, 46/46 PlayMode and 8/8 supplemental Main checks passed. Both real tutorial sides and new `SimplifiedMenuKeyboardPointerAndFullTrackRoutes` passed. 1080p rendered title, guide and both map setup snapshots reviewed; 720p and physical keyboard/mouse remain in the acceptance gate. See `docs/evidence/Phase5G4MenuVerification.md`.
+
+### Phase 5G.5 targeted Windows verification
+
+Unity 6000.7.1f1 6/6 supplemental Main cases passed: MapSurfaceAndVisualFighterSelection (36 combinations), EveryStageAndSideSupportsBothSongLengthsAndRematch, MenuPresentationAttachedAndRoutes, RepeatedMovingJumpsReturnToSpawnGround both sides, SimplifiedMenuKeyboardPointerAndFullTrackRoutes. 1080p floor/chooser screenshots reviewed. Physical input, 720p and full regression deferred to 5G.8.

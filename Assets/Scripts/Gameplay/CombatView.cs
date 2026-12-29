@@ -67,6 +67,23 @@ public sealed class CombatView : MonoBehaviour
         previousX=transform.position.x;
     }
 
+    internal string PreviewName(int index) => skins[index].name;
+    internal Sprite PreviewFrame(int index) => skins[index].Valid ? skins[index].idle[0] : null;
+    internal void DrawFighterPreview(int index,Rect bounds,bool mirror)
+    {
+        var frame=PreviewFrame(index);
+        if(!frame || Event.current.type!=EventType.Repaint) return;
+        Rect cell=frame.rect;
+        float scale=Mathf.Min(bounds.width/(cell.width*.72f),bounds.height/((cell.height-frame.pivot.y)*.87f));
+        float floor=bounds.height-2;
+        var uv=new Rect((mirror?cell.xMax:cell.xMin)/frame.texture.width,0,
+            (mirror?-1:1)*cell.width/frame.texture.width,1);
+        GUI.BeginGroup(bounds);
+        GUI.DrawTextureWithTexCoords(new Rect((bounds.width-cell.width*scale)*.5f,
+            floor-(cell.height-frame.pivot.y)*scale,cell.width*scale,cell.height*scale),frame.texture,uv);
+        GUI.EndGroup();
+    }
+
     internal void DrawTitleFighter(float x,float floor,float scale,float time,bool mirror)
     {
         if (idle == null || Event.current.type != EventType.Repaint) return;

@@ -6,6 +6,9 @@ public sealed class EchoGrove : MonoBehaviour
 {
     readonly List<Object> owned = new();
     readonly List<SpriteRenderer> lights = new();
+    readonly List<SpriteRenderer> groveDetails = new(), rooftopDetails = new();
+    SpriteRenderer groveFloor, rooftopFloor;
+    const float SurfaceY = -3.25f, FloorHeight = 2f;
     float pulse;
 
     public Sprite[] LoadFrames(string key, float pixels, int ground)
@@ -57,13 +60,18 @@ public sealed class EchoGrove : MonoBehaviour
         shadow.color=new Color(.04f,.055f,.11f,Mathf.Lerp(.72f,.23f,height));
     }
     internal bool Rooftop { get; private set; }
-    internal bool Ready => skyline && forest != null;
+    internal bool Ready => skyline && forest != null && groveFloor && rooftopFloor;
+    internal SpriteRenderer FloorFor(bool rooftop) => rooftop ? rooftopFloor : groveFloor;
     internal void SelectStage(bool rooftop)
     {
         if (!Ready) return;
         Rooftop = rooftop;
         foreach (var layer in grove) layer.enabled = !rooftop;
         skyline.enabled = rooftop;
+        groveFloor.enabled = !rooftop;
+        rooftopFloor.enabled = rooftop;
+        foreach (var detail in groveDetails) detail.enabled = !rooftop;
+        foreach (var detail in rooftopDetails) detail.enabled = rooftop;
     }
 
     // Original low-resolution skyline. Local RNG leaves match randomness untouched.
@@ -123,14 +131,86 @@ public sealed class EchoGrove : MonoBehaviour
             GUI.DrawTexture(new Rect(-32+4*i*Mathf.Sin(time*.22f),-90,1024,720),forest[i].texture);
     }
 
-    // Show the selected scenery using the same textures as the actual map.
-    internal void DrawMapPreview(Rect bounds)
+    // Original pixel surfaces; their visual geometry is identical, and neither has a collider.
+    Sprite FloorArt(bool rooftop)
+    {
+        const int w=512,h=64;
+        var texture=new Texture2D(w,h,TextureFormat.RGBA32,false)
+            {filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+        owned.Add(texture);
+        var data=new Color32[w*h];
+        void Box(int x,int y,int width,int height,Color32 color)
+        {
+            for(int j=Mathf.Max(0,y);j<Mathf.Min(h,y+height);j++)
+                for(int i=Mathf.Max(0,x);i<Mathf.Min(w,x+width);i++) data[j*w+i]=color;
+        }
+        var rng=new System.Random(rooftop?712:239);
+        if(rooftop)
+        {
+            Color32 dark=new(27,28,50,255), metal=new(66,69,96,255), seam=new(39,42,64,255);
+            Box(0,0,w,h,dark);
+            Box(0,15,w,36,metal);
+            // Steel fascia with recessed seams, bolts and modular vents.
+            for(int x=0;x<w;x+=64)
+            {
+                Box(x+2,18,60,29,new Color32(53,56,82,255));
+                Box(x+4,43,56,2,new Color32(92,91,116,255));
+                Box(x+6,22,2,2,new Color32(154,154,173,255));
+                Box(x+56,22,2,2,new Color32(154,154,173,255));
+                if((x/64)%2==1)
+                    for(int i=0;i<6;i++) Box(x+20+i*4,25,2,11,seam);
+                else Box(x+17,28,30,3,new Color32(61,153,168,255));
+            }
+            Box(0,51,w,11,new Color32(104,114,134,255));
+            Box(0,61,w,3,new Color32(180,202,211,255));
+            Box(0,51,w,2,new Color32(30,43,65,255));
+            for(int x=0;x<w;x+=32) Box(x,53,1,7,seam);
+            for(int x=0;x<w;x+=16) Box(x,55,7,2,new Color32(234,166,95,255));
+            Box(0,12,w,3,new Color32(64,128,154,255));
+        }
+        else
+        {
+            Color32 earth=new(46,44,39,255), mortar=new(39,48,43,255);
+            Box(0,0,w,h,earth);
+            // Irregular moss-covered stone path, with darker exposed earth below.
+            for(int row=0;row<3;row++)
+                for(int x=-18+row*11;x<w;)
+                {
+                    int width=rng.Next(18,46), y=6+row*15;
+                    var stone=new Color32((byte)rng.Next(60,91),(byte)rng.Next(73,104),(byte)rng.Next(65,87),255);
+                    Box(x,y,width-2,13,stone);
+                    Box(x+2,y+11,width-6,2,new Color32(112,127,98,255));
+                    Box(x+3,y,width-5,2,mortar);
+                    x+=width;
+                }
+            Box(0,52,w,12,new Color32(74,104,61,255));
+            Box(0,61,w,3,new Color32(125,157,87,255));
+            for(int x=0;x<w;)
+            {
+                int run=rng.Next(3,15);
+                Box(x,54-rng.Next(0,4),run,rng.Next(4,9),new Color32(92,130,68,255));
+                x+=run+rng.Next(1,5);
+            }
+            for(int i=0;i<100;i++) Box(rng.Next(w),rng.Next(0,12),rng.Next(1,5),1,new Color32(74,64,44,255));
+        }
+        texture.SetPixels32(data);
+        texture.Apply(false,true);
+        var sprite=Sprite.Create(texture,new Rect(0,0,w,h),Vector2.one*.5f,1,0,SpriteMeshType.FullRect);
+        sprite.name=rooftop?"Sunset Relay steel deck":"Echo Grove mossstone";
+        owned.Add(sprite);
+        return sprite;
+    }
+
+    // Both previews use the actual stage textures, including the matching surface.
+    internal void DrawMapPreview(Rect bounds,bool rooftop)
     {
         if (!Ready || Event.current.type != EventType.Repaint) return;
         GUI.BeginGroup(bounds);
+        float floorHeight=bounds.height*.24f;
         var area = new Rect(0,0,bounds.width,bounds.height);
-        if (Rooftop) GUI.DrawTexture(area,skyline.sprite.texture,ScaleMode.ScaleAndCrop);
+        if (rooftop) GUI.DrawTexture(area,skyline.sprite.texture,ScaleMode.ScaleAndCrop);
         else foreach (var layer in forest) GUI.DrawTexture(area,layer.texture,ScaleMode.ScaleAndCrop);
+        GUI.DrawTexture(new Rect(0,bounds.height-floorHeight,bounds.width,floorHeight),FloorFor(rooftop).sprite.texture);
         GUI.EndGroup();
     }
 
@@ -161,7 +241,6 @@ public sealed class EchoGrove : MonoBehaviour
         }
         skyline=Place(Sunset(),Vector3.zero,-24,Color.white);
         skyline.transform.localScale=Vector3.one*scale;
-        SelectStage(false);
         var pixel = Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,1,1),Vector2.one*.5f,1);
         pixel.name = "Stone";
         owned.Add(pixel);
@@ -173,24 +252,36 @@ public sealed class EchoGrove : MonoBehaviour
         }
         Color ink = new Color32(16,24,39,255);
         Color copper = new Color32(245,179,107,255);
-        Bar(0,-4.25f,width+2,2,-19,ink);
-        Bar(0,-3.46f,width+2,.4f,-18,new Color32(66,86,103,255));
-        Bar(0,-3.26f,width+2,.05f,-17,new Color32(147,176,174,255));
-        for(int i=-12;i<=12;i++)
+        SpriteRenderer MakeFloor(bool rooftop)
         {
-            Bar(i*1.24f,-3.48f,.038f,.38f,-16,ink);
-            Bar(i*1.24f+.61f,-3.88f,1.19f,.36f,-16,new Color32(38,56,78,255));
-            Bar(i*1.24f,-4.26f,1.18f,.29f,-16,new Color32(26,40,59,255));
+            var sprite=FloorArt(rooftop);
+            var renderer=Place(sprite,new Vector3(0,SurfaceY-FloorHeight*.5f,0),-19,Color.white);
+            renderer.transform.localScale=new Vector3((width+2)/sprite.rect.width,FloorHeight/sprite.rect.height,1);
+            return renderer;
         }
+        groveFloor=MakeFloor(false);
+        rooftopFloor=MakeFloor(true);
         foreach(float side in new[]{-1f,1f})
         {
             float x = side*width*.41f;
-            Bar(x,-2.6f,.12f,1.4f,-15,ink);
-            Bar(x,-1.76f,.43f,.66f,-14,ink);
-            Bar(x,-1.42f,.66f,.1f,-13,ink);
-            lights.Add(Bar(x,-1.76f,.31f,.47f,-12,copper));
-            Bar(x,-1.77f,.04f,.5f,-11,ink);
+            // Timber lanterns distinguish the grove; low industrial edge lights distinguish the roof.
+            void GroveBar(float dx,float y,float w,float h,int order,Color c) =>
+                groveDetails.Add(Bar(x+dx,y,w,h,order,c));
+            void RoofBar(float dx,float y,float w,float h,int order,Color c) =>
+                rooftopDetails.Add(Bar(x+dx,y,w,h,order,c));
+            Color bark=new Color32(57,39,34,255);
+            GroveBar(0,-2.6f,.16f,1.4f,-15,bark);
+            GroveBar(0,-1.76f,.43f,.66f,-14,bark);
+            GroveBar(0,-1.42f,.66f,.1f,-13,bark);
+            GroveBar(0,-1.77f,.04f,.5f,-11,bark);
+            var lantern=Bar(x,-1.76f,.31f,.47f,-12,copper);
+            groveDetails.Add(lantern); lights.Add(lantern);
+            RoofBar(0,-2.94f,.65f,.61f,-15,ink);
+            RoofBar(0,-2.68f,.78f,.12f,-14,new Color32(105,120,145,255));
+            var lamp=Bar(x,-2.88f,.48f,.19f,-12,new Color32(92,219,244,255));
+            rooftopDetails.Add(lamp); lights.Add(lamp);
         }
+        SelectStage(false);
         match=GetComponent<GameManager>();
         heroShadow=Bar(0,-3.24f,1,.06f,-10,ink);
         rivalShadow=Bar(0,-3.24f,1,.06f,-10,ink);
@@ -207,7 +298,7 @@ public sealed class EchoGrove : MonoBehaviour
         }
         pulse = PresentationSettings.ReducedEffects ? 0 : Mathf.MoveTowards(pulse,0,Time.deltaTime*4);
         foreach(var lamp in lights)
-            lamp.color = Color.Lerp(Rooftop ? new Color32(92,219,244,255) : new Color32(245,153,72,255),new Color32(255,245,190,255),pulse);
+            if(lamp.enabled) lamp.color = Color.Lerp(Rooftop ? new Color32(92,219,244,255) : new Color32(245,153,72,255),new Color32(255,245,190,255),pulse);
     }
     void OnDestroy()
     {

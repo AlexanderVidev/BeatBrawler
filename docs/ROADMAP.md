@@ -89,7 +89,7 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 
 ## Phase 5G — Owner playtest corrections (current execution plan)
 
-The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. 5G.1–4 have implemented, Windows-tested changes; physical and full integration acceptance remain in 5G.8. 5G.5 is implemented locally and compiles; owner likes the visual previews, but runtime gate and source push remain pending. Work packages 5G.6–8 remain open, with new owner feedback captured below.
+The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. 5G.1–4 have implemented, Windows-tested changes; physical and full integration acceptance remain in 5G.8. 5G.5 is implemented; 6/6 targeted Windows Main checks passed, including 36 full-content launch/rematch combinations. 1080p floor and chooser captures reviewed; physical and 720p acceptance remain pending. Work packages 5G.6–8 remain open, with new owner feedback captured below.
 
 | Order | Work package | Priority | Recommended capability |
 |---|---|---|---|
@@ -193,4 +193,4 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charged strike is an adopted feature target subject to balanced implementation or explicit owner-approved deferral; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** finish the pending 5G.5 runtime verification and push its source checkpoint, then 5G.6 (KO-only round lifecycle, seamless soundtrack transitions, elapsed round timer, and result flow). Carry 5G.1–5 physical and full-content acceptance forward to 5G.8. Do not advance to Phase 6 before the new exit gate passes.
+**Immediate task:** 5G.6 (KO-only round lifecycle, seamless soundtrack transitions, elapsed round timer, and result flow). Carry 5G.1–5 physical and full-content acceptance forward to 5G.8. Do not advance to Phase 6 before the new exit gate passes.

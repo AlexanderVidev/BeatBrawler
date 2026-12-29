@@ -7,9 +7,10 @@ using System.Linq;
 public sealed class MatchMenuView : MonoBehaviour
 {
     private GameManager match;
-    private bool showGuide;
+    private bool showGuide,showFighterChooser;
+    int draftFighter;
     internal bool GuideVisible => match && Visible(match.startMenuPanel) && showGuide;
-    internal void SetGuide(bool value) { showGuide=value; page=-1; }
+    internal void SetGuide(bool value) { showGuide=value; showFighterChooser=false; page=-1; }
     int page=-1, selectedIndex, pressedIndex=-1;
     bool confirmHeld;
     bool SwapReady => hero && rival && hero.CanSwap && rival.CanSwap;
@@ -19,6 +20,7 @@ public sealed class MatchMenuView : MonoBehaviour
         internal string Text;
         internal Rect Bounds;
         internal bool Primary, Selected, Quiet;
+        internal int Card=-1; // 0/1 map, 2/3 fighter
         internal System.Action Action;
     }
     readonly List<MenuOption> options=new();
@@ -74,7 +76,7 @@ public sealed class MatchMenuView : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!match.MenuVisible) { confirmHeld=false; page=-1; pressedIndex=-1; }
+        if (!match.MenuVisible) { confirmHeld=false; page=-1; pressedIndex=-1; showFighterChooser=false; }
         foreach (var previous in healthGroups)
             if(previous.group) previous.group.alpha = 0; // Legacy sliders still receive HP events for compatibility.
     }
@@ -121,13 +123,13 @@ public sealed class MatchMenuView : MonoBehaviour
     {
         if(!match || !match.MenuVisible) return -1;
         if(Visible(match.victoryPanel) || Visible(match.songPromptPanel)) return match.Lesson!=null ? 4 : 3;
-        if(Visible(match.songMenuPanel)) return 2;
+        if(Visible(match.songMenuPanel)) return showFighterChooser ? 5 : 2;
         return showGuide ? 1 : 0;
     }
 
-    void Option(Rect bounds,string text,System.Action action,bool primary=false,bool selected=false,bool quiet=false)
+    void Option(Rect bounds,string text,System.Action action,bool primary=false,bool selected=false,bool quiet=false,int card=-1)
     {
-        options.Add(new MenuOption{Bounds=bounds,Text=text,Action=action,Primary=primary,Selected=selected,Quiet=quiet});
+        options.Add(new MenuOption{Bounds=bounds,Text=text,Action=action,Primary=primary,Selected=selected,Quiet=quiet,Card=card});
     }
 
     // The drawn buttons are also the complete keyboard and pointer action list.
@@ -150,9 +152,12 @@ public sealed class MatchMenuView : MonoBehaviour
                 break;
             case 2:
                 if(arena && arena.Ready)
-                    Option(new Rect(84,229,264,40),arena.Rooftop?"SUNSET RELAY  >":"ECHO GROVE  >",()=>match.SelectArena(!arena.Rooftop));
+                {
+                    Option(new Rect(84,120,128,130),"ECHO GROVE",()=>match.SelectArena(false),selected:!arena.Rooftop,card:0);
+                    Option(new Rect(220,120,128,130),"SUNSET RELAY",()=>match.SelectArena(true),selected:arena.Rooftop,card:1);
+                }
                 if(SwapReady)
-                    Option(new Rect(84,337,264,40),"SWAP FIGHTERS",()=>match.SelectFighters(!match.Swapped));
+                    Option(new Rect(84,386,264,40),"CHOOSE FIGHTER",OpenFighterChooser);
                 var brain=match.enemy ? match.enemy.GetComponent<BehaviorController>() : null;
                 var selected=brain ? brain.Difficulty : OpponentDifficulty.Standard;
                 for(int i=0;i<3;i++)
@@ -168,6 +173,17 @@ public sealed class MatchMenuView : MonoBehaviour
                     Option(new Rect(756,208+i*68,108,46),"FIGHT",()=>match.LaunchFullTrack(track),true);
                 }
                 Option(new Rect(84,436,154,42),"BACK",match.ReturnToTitle);
+                break;
+            case 5:
+                if(SwapReady)
+                {
+                    Option(new Rect(108,105,356,306),"EMBER",()=>draftFighter=0,selected:draftFighter==0,card:2);
+                    Option(new Rect(496,105,356,306),"FROST",()=>draftFighter=1,selected:draftFighter==1,card:3);
+                    Option(new Rect(614,443,236,44),"CONFIRM",ConfirmFighter,true);
+                }
+                Option(new Rect(110,443,166,44),"BACK",CloseFighterChooser);
+                // Keep Back before Confirm in traversal, regardless of availability.
+                if(SwapReady) (options[2],options[3])=(options[3],options[2]);
                 break;
             case 3:
                 Option(new Rect(185,267,590,48),"REMATCH",match.ResetFight,true);
@@ -203,6 +219,7 @@ public sealed class MatchMenuView : MonoBehaviour
                 selectedIndex=WrapSelection(selectedIndex,1,options.Count); return true;
             case KeyCode.Escape:
                 if(page==1) SetGuide(false);
+                else if(page==5) CloseFighterChooser();
                 else if(page==2 || page==3) match.ReturnToTitle();
                 else if(page==4) match.ReturnToGuide();
                 else return false;
@@ -234,10 +251,53 @@ public sealed class MatchMenuView : MonoBehaviour
         return consumed;
     }
 
+    void OpenFighterChooser()
+    {
+        if(!SwapReady) return;
+        draftFighter=match.Swapped?1:0;
+        showFighterChooser=true;
+        page=-1;
+    }
+
+    void CloseFighterChooser() { showFighterChooser=false; page=-1; }
+    void ConfirmFighter()
+    {
+        if(SwapReady && match.SelectFighters(draftFighter==1)) CloseFighterChooser();
+    }
+
+    void DrawCard(MenuOption option,bool focus)
+    {
+        var rect=option.Bounds;
+        Color edge=option.Selected ? Mint : focus ? Gold : new Color32(67,84,101,255);
+        Fill(new Rect(rect.x,rect.y+3,rect.width,rect.height),new Color32(6,13,24,255));
+        Fill(rect,edge);
+        Fill(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),option.Selected?new Color32(28,66,70,255):Panel);
+        if(option.Card<2)
+        {
+            arena.DrawMapPreview(new Rect(rect.x+5,rect.y+5,rect.width-10,91),option.Card==1);
+            var old=small.alignment;
+            small.alignment=TextAnchor.MiddleCenter;
+            Label(new Rect(rect.x+4,rect.y+98,rect.width-8,27),option.Text,small,option.Selected?Mint:Color.white);
+            small.alignment=old;
+        }
+        else
+        {
+            bool chosen=option.Selected;
+            Label(new Rect(rect.x+15,rect.y+8,rect.width-30,30),chosen?"YOUR FIGHTER":"RIVAL",button,chosen?Mint:Gold);
+            Fill(new Rect(rect.x+16,rect.y+42,rect.width-32,218),new Color32(14,24,38,255));
+            Fill(new Rect(rect.x+16,rect.y+255,rect.width-32,3),chosen?Mint:Gold);
+            hero.DrawFighterPreview(option.Card-2,new Rect(rect.x+16,rect.y+42,rect.width-32,213),option.Card==3);
+            Label(new Rect(rect.x+10,rect.y+263,rect.width-20,35),option.Text,button,Color.white);
+        }
+        // Keyboard/pointer focus is independent of the committed/draft choice.
+        if(focus) Fill(new Rect(rect.x+3,rect.y+3,rect.width-6,4),Gold);
+    }
+
     void DrawOption(MenuOption option,int index)
     {
         var rect=option.Bounds;
         bool focus=selectedIndex==index;
+        if(option.Card>=0) { DrawCard(option,focus); return; }
         Color accent=option.Primary || option.Selected ? Mint : Gold;
         if(!option.Quiet || focus)
         {
@@ -366,6 +426,7 @@ public sealed class MatchMenuView : MonoBehaviour
             int screen=RefreshMenuOptions();
             if(screen==3 || screen==4) DrawResult();
             else if(screen==2) DrawTracks();
+            else if(screen==5) DrawFighterChooser();
             else DrawTitle();
             for(int i=0;i<options.Count;i++) DrawOption(options[i],i);
             var e=Event.current;
@@ -436,12 +497,21 @@ public sealed class MatchMenuView : MonoBehaviour
         Fill(new Rect(54,36,852,3),Gold);
         Label(new Rect(84,49,790,40),"FIGHT SETUP",heading,Color.white);
         Label(new Rect(84,92,264,26),"MAP",small,Mint);
-        Fill(new Rect(84,120,264,104),Panel);
-        if(arena) arena.DrawMapPreview(new Rect(84,120,264,104));
         if(SwapReady)
         {
-            Label(new Rect(84,286,264,24),"FIGHTERS",small,Mint);
-            Label(new Rect(84,311,264,24),hero.FighterName+"  vs  "+rival.FighterName,body,Color.white);
+            Label(new Rect(84,260,264,26),"FIGHTERS",small,Mint);
+            for(int i=0;i<2;i++)
+            {
+                float x=84+i*136;
+                bool player=i==0;
+                int skin=(match.Swapped?1:0)^i;
+                Fill(new Rect(x,288,128,90),Panel);
+                hero.DrawFighterPreview(skin,new Rect(x,289,128,64),!player);
+                var old=small.alignment;
+                small.alignment=TextAnchor.MiddleCenter;
+                Label(new Rect(x,351,128,24),(player?"YOU: ":"AI: ")+hero.PreviewName(skin),small,player?Mint:Gold);
+                small.alignment=old;
+            }
         }
         Label(new Rect(382,92,482,26),"DIFFICULTY",small,Mint);
         Label(new Rect(382,178,482,26),"MUSIC",small,Mint);
@@ -457,6 +527,13 @@ public sealed class MatchMenuView : MonoBehaviour
         }
         if(fullTracks.Length==0)
             Label(new Rect(382,202,482,68),"No full tracks are available. Check the game assets.",body,Color.white);
+    }
+
+    void DrawFighterChooser()
+    {
+        Fill(new Rect(82,34,796,470),Ink);
+        Fill(new Rect(82,34,796,3),Gold);
+        Label(new Rect(110,51,740,45),"CHOOSE YOUR FIGHTER",heading,Color.white);
     }
 
     void DrawResult()

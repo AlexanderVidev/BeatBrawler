@@ -381,15 +381,15 @@ public class Phase4MainSceneChecks
         Assert.AreEqual(6,gm.songLibrary.Count);
         CollectionAssert.AreEqual(gm.songLibrary.Skip(3).ToArray(),gm.FullTracks.ToArray());
         Assert.IsFalse(gm.LaunchFullTrack(gm.songLibrary[0]));
-        CheckOptions(view,"ECHO GROVE  >","SWAP FIGHTERS","EASY","STANDARD","HARD","FIGHT","FIGHT","FIGHT","BACK");
+        CheckOptions(view,"ECHO GROVE","SUNSET RELAY","CHOOSE FIGHTER","EASY","STANDARD","HARD","FIGHT","FIGHT","FIGHT","BACK");
         Assert.IsTrue(view.HandleMenuKey(KeyCode.UpArrow,true));
-        Assert.AreEqual(8,view.FocusedOption);
+        Assert.AreEqual(9,view.FocusedOption);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
         Assert.AreEqual(0,view.FocusedOption);
         yield return null;
         CaptureVisual("5g4-setup-grove");
         yield return null;
-        ClickOption(view,"ECHO GROVE  >");
+        ClickOption(view,"SUNSET RELAY");
         Assert.IsTrue(arena.Rooftop);
         ClickOption(view,"HARD");
         Assert.AreEqual(OpponentDifficulty.Hard,gm.enemy.GetComponent<BehaviorController>().Difficulty);
@@ -408,6 +408,96 @@ public class Phase4MainSceneChecks
         Assert.IsTrue(gm.songMenuPanel.activeSelf);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
         Assert.IsTrue(gm.startMenuPanel.activeSelf && !view.GuideVisible);
+    }
+
+    [UnityTest]
+    public IEnumerator MapSurfaceAndVisualFighterSelection()
+    {
+        gm.ReturnToTrackSelection();
+        var view=gm.GetComponent<MatchMenuView>();
+        var arena=gm.GetComponent<EchoGrove>();
+        var hero=gm.player.GetComponent<CombatView>();
+        var rival=gm.enemy.GetComponent<CombatView>();
+        Assert.AreNotSame(arena.FloorFor(false).sprite.texture,arena.FloorFor(true).sprite.texture);
+        Assert.AreEqual(arena.FloorFor(false).bounds.max.y,arena.FloorFor(true).bounds.max.y,.001f);
+        Assert.AreEqual(-3.25f,arena.FloorFor(false).bounds.max.y,.001f);
+        Assert.AreEqual(arena.FloorFor(false).bounds.size.x,arena.FloorFor(true).bounds.size.x,.001f);
+        Assert.IsNull(arena.FloorFor(false).GetComponent<Collider2D>());
+        Assert.IsNull(arena.FloorFor(true).GetComponent<Collider2D>());
+        Assert.AreNotSame(hero.PreviewFrame(0),hero.PreviewFrame(1));
+        Assert.AreEqual(hero.PreviewFrame(0).name,rival.PreviewFrame(0).name);
+        ClickOption(view,"ECHO GROVE");
+        Assert.IsTrue(arena.FloorFor(false).enabled && !arena.FloorFor(true).enabled);
+        ClickOption(view,"CHOOSE FIGHTER");
+        CheckOptions(view,"EMBER","FROST","BACK","CONFIRM");
+        yield return null;
+        CaptureVisual("5g5-choose-ember");
+        yield return null;
+        ClickOption(view,"FROST");
+        Assert.IsFalse(gm.Swapped,"Draft selection does not change live fighters");
+        yield return null;
+        CaptureVisual("5g5-choose-frost");
+        yield return null;
+        ClickOption(view,"BACK");
+        Assert.IsFalse(gm.Swapped);
+        ClickOption(view,"CHOOSE FIGHTER");
+        CheckOptions(view,"EMBER","FROST","BACK","CONFIRM");
+        Assert.AreEqual(0,view.FocusedOption);
+        view.HandleMenuKey(KeyCode.RightArrow,true);
+        view.HandleMenuKey(KeyCode.Return,true);
+        view.HandleMenuKey(KeyCode.Return,false);
+        Assert.IsFalse(gm.Swapped);
+        ClickOption(view,"CONFIRM");
+        Assert.IsTrue(gm.Swapped);
+        Assert.AreEqual("Frost",hero.FighterName);
+        Assert.AreEqual("Ember",rival.FighterName);
+        ClickOption(view,"CHOOSE FIGHTER");
+        ClickOption(view,"EMBER");
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
+        Assert.IsTrue(gm.Swapped,"Escape cancels draft");
+        ClickOption(view,"CHOOSE FIGHTER");
+        ClickOption(view,"EMBER");
+        ClickOption(view,"CONFIRM");
+        Assert.IsFalse(gm.Swapped);
+        // Full cross-product: same spawns and ground on both visual surfaces, all tracks and difficulties.
+        Vector2? playerSpawn=null,rivalSpawn=null;
+        foreach(bool rooftop in new[]{false,true})
+        foreach(bool swap in new[]{false,true})
+        foreach(OpponentDifficulty difficulty in System.Enum.GetValues(typeof(OpponentDifficulty)))
+        foreach(var song in gm.FullTracks.ToArray())
+        {
+            gm.ReturnToTrackSelection();
+            Assert.IsTrue(gm.SelectArena(rooftop));
+            Assert.IsTrue(gm.SelectFighters(swap));
+            Assert.IsTrue(gm.SelectDifficulty(difficulty));
+            Assert.IsTrue(arena.FloorFor(rooftop).enabled && !arena.FloorFor(!rooftop).enabled);
+            Assert.IsTrue(gm.LaunchFullTrack(song));
+            var p=gm.player.GetComponent<Rigidbody2D>();
+            var e=gm.enemy.GetComponent<Rigidbody2D>();
+            playerSpawn??=p.position; rivalSpawn??=e.position;
+            Assert.AreEqual(playerSpawn.Value,p.position);
+            Assert.AreEqual(rivalSpawn.Value,e.position);
+            Assert.AreEqual(swap?"Frost":"Ember",hero.FighterName);
+            Assert.AreEqual(swap?"Ember":"Frost",rival.FighterName);
+            Assert.AreEqual(difficulty,gm.enemy.GetComponent<BehaviorController>().Difficulty);
+            if(difficulty==OpponentDifficulty.Standard && song==gm.songLibrary[4])
+            {
+                yield return null;
+                CaptureVisual($"5g5-map-{rooftop}-swap-{swap}");
+                yield return null;
+            }
+            Assert.IsTrue(gm.player.TryJump());
+            gm.ResetFight();
+            Assert.AreEqual(playerSpawn.Value,p.position);
+            Assert.AreEqual(rivalSpawn.Value,e.position);
+            Assert.AreEqual(rooftop,arena.Rooftop);
+            Assert.AreEqual(swap,gm.Swapped);
+            Assert.AreSame(song,GameManager.selectedSong);
+            Assert.IsFalse(gm.player.Airborne);
+            Assert.AreEqual(gm.player.health.maxHealth,gm.player.health.currentHealth);
+            Assert.AreEqual(gm.enemy.health.maxHealth,gm.enemy.health.currentHealth);
+            yield return null;
+        }
     }
 
     [UnityTest]

@@ -740,6 +740,84 @@ public class Phase4MainSceneChecks
         finally { p.ReadInput = old; }
     }
     [UnityTest]
+    public IEnumerator SettingsPersistenceAndAllResultRoutes()
+    {
+        var view=gm.GetComponent<MatchMenuView>();
+        var prefs=new[]{"BB.music","BB.effects","BB.coach","BB.reduced"};
+        var present=prefs.Select(PlayerPrefs.HasKey).ToArray();
+        float[] stored={PlayerPrefs.GetFloat(prefs[0]),PlayerPrefs.GetFloat(prefs[1])};
+        int[] toggles={PlayerPrefs.GetInt(prefs[2]),PlayerPrefs.GetInt(prefs[3])};
+        float music=PresentationSettings.Music,effects=PresentationSettings.Effects;
+        bool reduced=PresentationSettings.ReducedEffects,coaching=PresentationSettings.Coaching;
+        try
+        {
+            gm.PauseFight();
+            Assert.IsTrue(gm.PauseVisible);
+            PresentationSettings.Music=.37f; PresentationSettings.Effects=.64f;
+            PresentationSettings.Coaching=!coaching; PresentationSettings.ReducedEffects=!reduced;
+            ClickOption(view,"RESUME  [ESC]");
+            Assert.IsFalse(gm.PauseVisible);
+            Assert.AreEqual(.37f,PlayerPrefs.GetFloat(prefs[0]),.001f);
+            Assert.AreEqual(.64f,PlayerPrefs.GetFloat(prefs[1]),.001f);
+            Assert.AreEqual(!coaching?1:0,PlayerPrefs.GetInt(prefs[2]));
+            Assert.AreEqual(!reduced?1:0,PlayerPrefs.GetInt(prefs[3]));
+            gm.PauseFight();
+            ClickOption(view,"RESTART");
+            Assert.AreEqual(.37f,PresentationSettings.Music,.001f);
+            Assert.AreEqual(.64f,PresentationSettings.Effects,.001f);
+            Assert.AreEqual(!coaching,PresentationSettings.Coaching);
+            Assert.AreEqual(!reduced,PresentationSettings.ReducedEffects);
+            gm.ReturnToTrackSelection();
+            Assert.IsTrue(gm.LaunchFullTrack(gm.FullTracks.First()));
+            for(int result=0;result<3;result++)
+            {
+                if(result==0) gm.enemy.health.TAKE(gm.enemy.health.maxHealth);
+                else if(result==1) gm.player.health.TAKE(gm.player.health.maxHealth);
+                else
+                {
+                    // Simultaneous contact batching is independently covered by PlayMode.
+                    // Set both zero here to exercise the Main presenter draw route.
+                    gm.player.health.currentHealth=0;
+                    gm.enemy.health.currentHealth=0;
+                    gm.ReportKO(gm.player);
+                }
+                Assert.IsTrue(gm.victoryPanel.activeSelf);
+                Assert.AreEqual(result==0?"Player Wins!":result==1?"Enemy Wins!":"Double K.O. - Draw!",gm.victoryText.text);
+                Assert.IsFalse(AudioSync.Instance.IsPlaying);
+                double elapsed=gm.FightElapsedSeconds;
+                yield return new WaitForSecondsRealtime(.65f);
+                Assert.AreEqual(elapsed,gm.FightElapsedSeconds,.001);
+                CheckOptions(view,"REMATCH","CHANGE SETUP","TITLE");
+                CaptureVisual(result==0?"5g8-victory":result==1?"5g8-defeat":"5g8-draw");
+                yield return null;
+                if(result<2)
+                {
+                    ClickOption(view,"REMATCH");
+                    Assert.IsTrue(AudioSync.Instance.IsPlaying && !gm.victoryPanel.activeSelf);
+                    Assert.AreEqual(gm.player.health.maxHealth,gm.player.health.currentHealth);
+                    Assert.AreEqual(gm.enemy.health.maxHealth,gm.enemy.health.currentHealth);
+                    Assert.AreEqual(0,gm.FightElapsedSeconds,.15);
+                }
+                else ClickOption(view,"TITLE");
+            }
+            Assert.IsTrue(gm.startMenuPanel.activeSelf);
+        }
+        finally
+        {
+            if(gm.PauseVisible) gm.ResumeFight();
+            PresentationSettings.Music=music; PresentationSettings.Effects=effects;
+            PresentationSettings.ReducedEffects=reduced; PresentationSettings.Coaching=coaching;
+            for(int i=0;i<prefs.Length;i++)
+            {
+                if(!present[i]) PlayerPrefs.DeleteKey(prefs[i]);
+                else if(i<2) PlayerPrefs.SetFloat(prefs[i],stored[i]);
+                else PlayerPrefs.SetInt(prefs[i],toggles[i-2]);
+            }
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator MenuThemeLayoutsAndPauseKeyboardPointer()
     {
         var view=gm.GetComponent<MatchMenuView>();

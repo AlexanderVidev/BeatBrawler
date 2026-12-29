@@ -1,6 +1,6 @@
 # Phase 5G.8 owner playtest - remaining acceptance
 
-Use the asset-complete Windows build or Unity Main scene. The automated evidence is not a substitute for the following hands-on checks. Record the exact build/commit and result of each item.
+Use the freshly built standalone Windows executable `outputs/BeatBrawler-5G8/BeatBrawler.exe` in the local verification workspace (keep its neighboring data and DLL folders intact), or the asset-complete Unity Main scene. Standalone startup was verified at the title screen. The automated evidence is not a substitute for the following hands-on checks. Record the exact build/commit and result of each item.
 
 1. Read How to Play without outside explanation, then complete Tutorial. Explain when J/K should be pressed, what gold means, and why repeated attacks have recovery. Intentionally miss, guard too early, then successfully perfect block and charge.
 2. Play at least one complete ordinary round on each difficulty. Try mashing J, stepping back during the opponent windup, holding K, countering, then a timed strike. Note whether the rival is fair and whether timing wins consistently over spamming.

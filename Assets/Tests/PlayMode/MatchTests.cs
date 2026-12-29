@@ -107,6 +107,125 @@ public class MatchTests
         }
     }
 
+    [UnityTest]
+    public IEnumerator HeavyInputReleaseHitsAndReservesTwoBeats()
+    {
+        StartSong(CreateSilentTrack("Heavy",5,.65f,1.25f));
+        bool held=false;
+        player.ReadChargeHeld=()=>held;
+        player.ReadInput=()=>(0,false,false);
+        player.JumpPressed=()=>false;
+        yield return null;
+        held=true;
+        float deadline=Time.realtimeSinceStartup+3;
+        while(!player.Charging && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.Charging);
+        Assert.AreEqual(0,player.ChargeBeat);
+        Assert.IsFalse(player.SwingActive || player.TryJump());
+        float x=player.MovementX;
+        player.MoveHorizontally(1,1);
+        Assert.AreEqual(x,player.MovementX);
+        while(!audioSync.TryGetInputBeat(.14f,out _) && Time.realtimeSinceStartup<deadline) yield return null;
+        held=false;
+        while(audioSync.CurrentBeatIndex<1 && Time.realtimeSinceStartup<deadline) yield return null;
+        yield return new WaitForSeconds(.17f);
+        Assert.AreEqual(84,enemy.health.currentHealth);
+        Assert.IsFalse(player.Charging);
+        Assert.IsFalse(player.StrikeRecoveredForBeat(2));
+        Assert.IsFalse(player.StrikeRecoveredForBeat(3));
+        Assert.IsTrue(player.StrikeRecoveredForBeat(4));
+    }
+
+    [UnityTest]
+    public IEnumerator HeavyFullChargeAndInterruptTimeoutReset()
+    {
+        StartSong(CreateSilentTrack("Heavy lifecycle",8,5f));
+        player.ReadInput=()=>(0,false,false);
+        player.ReadChargeHeld=()=>false;
+        Assert.IsTrue(player.TryBeginCharge(0));
+        Assert.IsFalse(player.ReleaseCharge(0,10,player.hitboxSize,player.hitboxOffset));
+        Assert.IsTrue(player.ReleaseCharge(2,10,player.hitboxSize,player.hitboxOffset));
+        Assert.IsFalse(player.ReleaseCharge(2,10,player.hitboxSize,player.hitboxOffset));
+        yield return new WaitForSeconds(.17f);
+        Assert.AreEqual(78,enemy.health.currentHealth);
+        Assert.IsTrue(player.TryBeginCharge(5));
+        player.ReceiveHit(10);
+        Assert.IsFalse(player.Charging);
+        Assert.IsFalse(player.ReleaseCharge(6,10,player.hitboxSize,player.hitboxOffset));
+        Assert.IsTrue(player.TryBeginCharge(7));
+        player.ExpireCharge(9);
+        Assert.IsFalse(player.Charging);
+        Assert.IsTrue(player.TryBeginCharge(10));
+        match.PauseFight();
+        Assert.IsFalse(player.Charging);
+        match.ResumeFight();
+        Assert.IsTrue(player.TryBeginCharge(11));
+        match.ResetFight();
+        Assert.IsFalse(player.Charging);
+        Assert.IsTrue(player.TryBeginCharge(0));
+        player.ReceiveHit(100);
+        Assert.IsFalse(player.Charging);
+    }
+
+    [UnityTest]
+    public IEnumerator HeavyContactsRespectPerfectAndOrdinaryGuard()
+    {
+        StartSong(CreateSilentTrack("Heavy guard",4,.65f,1.25f));
+        bool pressed=false;
+        player.ReadInput=()=>(0,false,pressed || audioSync.TryGetInputBeat(Fighter.PerfectWindow,out _));
+        player.GuardPressed=()=> { if(pressed) return false; pressed=true; return true; };
+        Assert.IsTrue(enemy.TryBeginCharge(0));
+        float deadline=Time.realtimeSinceStartup+4;
+        while(!player.GuardActive && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.PerfectActive);
+        Assert.IsTrue(enemy.ReleaseCharge(1,10,enemy.hitboxSize,enemy.hitboxOffset));
+        yield return new WaitForSeconds(.16f);
+        Assert.AreEqual(100,player.health.currentHealth);
+        // Reset the attacker only, leaving the continuous held-K state intact.
+        enemy.ResetFighter();
+        Assert.IsTrue(enemy.TryBeginCharge(0));
+        while((!player.GuardActive || audioSync.CurrentBeatIndex<1) && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.GuardActive);
+        Assert.IsFalse(player.PerfectActive);
+        Assert.IsTrue(enemy.ReleaseCharge(2,10,enemy.hitboxSize,enemy.hitboxOffset));
+        yield return new WaitForSeconds(.16f);
+        Assert.AreEqual(96,player.health.currentHealth);
+    }
+
+    [UnityTest]
+    public IEnumerator HeavyInputEarlyReleaseAndHeldTimeoutDoNotAttack()
+    {
+        var song=CreateSilentTrack("Heavy holds",6,.65f,1.25f);
+        var data=new SongData { bpm=120f, beats=new List<float>{.65f,1.25f,1.85f,2.45f,3.05f,3.65f,4.25f,4.85f} };
+        song.beatMapJson=new TextAsset(JsonUtility.ToJson(data));
+        trackAssets.Add(song.beatMapJson);
+        StartSong(song);
+        bool held=false;
+        player.ReadChargeHeld=()=>held;
+        player.ReadInput=()=>(0,false,false);
+        player.JumpPressed=()=>false;
+        yield return null;
+        held=true;
+        float deadline=Time.realtimeSinceStartup+5.5f;
+        while(!player.Charging && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.Charging);
+        held=false; // release immediately after start, outside the next input window
+        yield return null;
+        yield return null;
+        Assert.IsFalse(player.Charging);
+        held=true;
+        while(audioSync.CurrentBeatIndex<5 && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.AreEqual(5,audioSync.CurrentBeatIndex);
+        Assert.IsFalse(player.Charging || player.SwingActive);
+        Assert.AreEqual(100,enemy.health.currentHealth);
+        held=false;
+        yield return null;
+        yield return null;
+        held=true;
+        while(!player.Charging && Time.realtimeSinceStartup<deadline) yield return null;
+        Assert.IsTrue(player.Charging,"A fresh H hold should rearm after the timeout.");
+    }
+
     [Test]
     public void PerfectTimingHasAStrictDeadline()
     {
@@ -180,17 +299,16 @@ public class MatchTests
     public void CombatSoundWavesAreDeterministicDistinctAndBounded()
     {
         var cues = System.Enum.GetValues(typeof(CombatCue)).Cast<CombatCue>();
-        int previousLength = 0;
+        var lengths = new HashSet<int>();
         foreach(var cue in cues)
         {
             var first = CombatSoundDesign.Build(cue);
             var second = CombatSoundDesign.Build(cue);
             Assert.AreEqual(first,second);
-            Assert.That(first.Length,Is.GreaterThan(previousLength));
+            Assert.IsTrue(lengths.Add(first.Length));
             Assert.That(first.Max(x=>Mathf.Abs(x)),Is.EqualTo(.62f).Within(.001f));
             Assert.That(first[0],Is.Zero);
             Assert.That(first[first.Length-1],Is.Zero);
-            previousLength = first.Length;
         }
     }
 

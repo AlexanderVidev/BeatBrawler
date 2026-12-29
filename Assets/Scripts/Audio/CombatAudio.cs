@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-internal enum CombatCue { Swing, Hit, Block, PerfectBlock, Knockout }
+internal enum CombatCue { Swing, Hit, Block, PerfectBlock, Knockout, Charge, HeavySwing, ChargeCancel }
 
 internal static class PresentationSettings
 {
@@ -30,7 +30,7 @@ internal static class CombatSoundDesign
     {
         double duration = cue switch {
             CombatCue.Swing => .13, CombatCue.Hit => .16, CombatCue.Block => .19,
-            CombatCue.PerfectBlock => .24, _ => .34
+            CombatCue.PerfectBlock => .24, CombatCue.Charge => .23, CombatCue.HeavySwing => .20, CombatCue.ChargeCancel => .10, _ => .34
         };
         var wave = new float[(int)(duration*SampleRate)];
         var random = new System.Random(7919 + (int)cue*313);
@@ -43,6 +43,17 @@ internal static class CombatSoundDesign
             double high = noise-low, sound;
             switch(cue)
             {
+                case CombatCue.Charge:
+                    phase += 2*Math.PI*(100+350*t/duration)/SampleRate;
+                    sound=(.4*Math.Sin(phase)+.5*low)*Math.Sin(Math.PI*t/duration);
+                    break;
+                case CombatCue.HeavySwing:
+                    phase += 2*Math.PI*(145-90*t/duration)/SampleRate;
+                    sound=(.5*low+.5*high+.35*Math.Sin(phase))*Math.Sin(Math.PI*t/duration);
+                    break;
+                case CombatCue.ChargeCancel:
+                    sound=(.5*high+.5*low)*Math.Exp(-t*40);
+                    break;
                 case CombatCue.Swing:
                     sound = (.75*high+.25*low)*Math.Pow(Math.Sin(Math.PI*t/duration),1.8);
                     break;
@@ -94,7 +105,7 @@ public sealed class CombatAudio : MonoBehaviour
         source.playOnAwake = false;
         source.spatialBlend = 0;
         source.loop = false;
-        clips = new AudioClip[5];
+        clips = new AudioClip[Enum.GetValues(typeof(CombatCue)).Length];
         for(int i=0;i<clips.Length;i++)
         {
             var cue = (CombatCue)i;

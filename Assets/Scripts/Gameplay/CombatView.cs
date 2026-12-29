@@ -10,9 +10,9 @@ public sealed class CombatView : MonoBehaviour
     Quaternion rest;
     float impactAt = -10, deathAt = -10, strikeAt = -10, cueUntil;
     string cue;
-    bool blocked, preciseBlocked, down, wasGuarding, wasPreparing;
+    bool blocked, preciseBlocked, down, wasGuarding, wasPreparing, heavyStrike;
     float guardAt = -10, guardExitAt = -10;
-    internal enum CombatPose { Idle, Move, Rise, Fall, Land, Windup, Strike, GuardEnter, GuardHold, GuardImpact, PerfectImpact, GuardRelease, Hit, Knockout }
+    internal enum CombatPose { Idle, Move, Rise, Fall, Land, Windup, Strike, ChargeWindup, HeavyStrike, GuardEnter, GuardHold, GuardImpact, PerfectImpact, GuardRelease, Hit, Knockout }
     internal CombatPose Pose { get; private set; }
     internal string ActiveCue => Time.time < cueUntil ? cue : null;
     GUIStyle label;
@@ -96,7 +96,7 @@ public sealed class CombatView : MonoBehaviour
         }
         else if (age >= 0 && age < .12f)
         {
-            Pose = CombatPose.Strike;
+            Pose = heavyStrike ? CombatPose.HeavyStrike : CombatPose.Strike;
             int contact = skins[skin].contact;
             art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
         }
@@ -113,6 +113,11 @@ public sealed class CombatView : MonoBehaviour
             Pose = entering ? CombatPose.GuardEnter : CombatPose.GuardHold;
             art.sprite = entering && skin==0 ? strike[0] : hit[Mathf.Min(1,hit.Length-1)];
         }
+        else if (fighter.Charging)
+        {
+            Pose=CombatPose.ChargeWindup;
+            art.sprite=strike[Mathf.Max(0,skins[skin].contact-1)];
+        }
         else if (preparing || QueuedStrike)
         {
             Pose = CombatPose.Windup;
@@ -123,7 +128,7 @@ public sealed class CombatView : MonoBehaviour
         }
         else if (age < .27f)
         {
-            Pose = CombatPose.Strike;
+            Pose = heavyStrike ? CombatPose.HeavyStrike : CombatPose.Strike;
             int contact = skins[skin].contact;
             art.sprite = strike[Mathf.Min(strike.Length-1,contact+(int)(age*12))];
         }
@@ -176,8 +181,11 @@ public sealed class CombatView : MonoBehaviour
         Play("Stand",0);
     }
 
-    public void Strike()
+    public void ChargeStarted() { strikeAt=-10; cueUntil=0; }
+    public void ChargeCanceled() { cue="CHARGE CANCELED"; cueUntil=Time.time+.26f; }
+    public void Strike(bool heavy=false)
     {
+        heavyStrike=heavy;
         strikeAt = Time.time;
         guardExitAt = -10;
         guardBlend = 0;
@@ -242,7 +250,7 @@ public sealed class CombatView : MonoBehaviour
         bool preparing = fighter.CanAct && fighter is ReactiveEnemyController enemy && enemy.WindingUp;
         float thrust = Mathf.Sin(Mathf.Clamp01((Time.time-strikeAt)/.25f)*Mathf.PI);
         guardBlend = Mathf.MoveTowards(guardBlend,!down && (fighter.GuardActive || GuardReaction) ? 1 : 0,Time.deltaTime*24);
-        float lean = preparing || QueuedStrike ? -.08f : .12f*thrust;
+        float lean = fighter.Charging ? -.16f : preparing || QueuedStrike ? -.08f : (heavyStrike ? .24f : .12f)*thrust;
         art.transform.localPosition = home + new Vector3(side*(lean-kick),-fall*.47f,0);
         art.transform.localRotation = rest * Quaternion.Euler(0,0,side*(kick*75+fall*82));
         if (idle != null)
@@ -261,7 +269,7 @@ public sealed class CombatView : MonoBehaviour
         if (down) { wasGuarding = false; return; }
         float age = Time.time-strikeAt;
         if (fighter.GuardActive || GuardReaction) Play("Block",GuardReaction ? .72f : .52f);
-        else if (preparing) Play("Attack",.18f);
+        else if (fighter.Charging || preparing) Play("Attack",fighter.Charging ? .13f : .18f);
         else if (age < .27f) Play("Attack",Mathf.Lerp(.32f,.98f,age/.27f));
         else if (strikeAt > -9 || wasGuarding || wasPreparing)
         {
@@ -395,6 +403,15 @@ public sealed class CombatView : MonoBehaviour
                 Segment(pivot+Vector2.right*sign*9*scale,pivot+new Vector2(sign*30,-4)*scale,
                     2*scale,new Color(1,.91f,.71f,.72f));
         }
+        if (fighter.Charging)
+        {
+            bool ready=clock && clock.TryGetInputBeat(.20f,out int next) && next>fighter.ChargeBeat;
+            Tag(point.x,y,ready ? "HEAVY READY" : "CHARGING",HitTint,180*scale,scale);
+            if (ready && fighter.team==Team.Player) Tag(point.x,y+34*scale,"RELEASE H",Gold,116*scale,scale);
+            return;
+        }
+        if (heavyStrike && Time.time-strikeAt>=0 && Time.time-strikeAt<.18f)
+            Tag(point.x,y,"HEAVY",HitTint,105*scale,scale);
         if(!coach) return;
         if (ActiveCue != null)
             Tag(point.x,y,cue,cue.StartsWith("PERFECT") ? Gold : cue.StartsWith("BLOCK") ? Mint :

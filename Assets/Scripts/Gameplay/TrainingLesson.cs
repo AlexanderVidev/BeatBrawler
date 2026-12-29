@@ -1,10 +1,10 @@
 // Uses completed movement and contacts. No input polling or independent beat timer.
 internal sealed class TrainingLesson
 {
-    internal enum Step { Move, Cross, Jump, Strike, Guard, Perfect, Counter, Complete }
+    internal enum Step { Move, Cross, Jump, Strike, Guard, Perfect, Counter, Charge, Complete }
     internal Step Current { get; private set; }
     internal bool Done => Current == Step.Complete;
-    internal bool Sparring => Current >= Step.Guard && !Done;
+    internal bool Sparring => Current >= Step.Guard && Current <= Step.Counter;
     float start, side;
     bool lifted;
     int counterBeat=-1;
@@ -30,13 +30,14 @@ internal sealed class TrainingLesson
 
     internal bool Warn(int beat,bool inRange) => Sparring && inRange && beat>=0 && beat%4==0;
 
-    internal void Contact(bool fromPlayer,bool blocked,bool perfect,int beat)
+    internal void Contact(bool fromPlayer,bool blocked,bool perfect,int beat,bool heavy=false)
     {
         if(beat<0) return;
         if(fromPlayer)
         {
             if(!blocked && Current==Step.Strike) Current=Step.Guard;
-            else if(!blocked && Current==Step.Counter && counterBeat==beat) Current=Step.Complete;
+            else if(!blocked && Current==Step.Counter && counterBeat==beat) Current=Step.Charge;
+            else if(!blocked && heavy && Current==Step.Charge) Current=Step.Complete;
             return;
         }
         if(Current==Step.Guard && blocked && !perfect) Current=Step.Perfect;
@@ -56,6 +57,7 @@ internal sealed class TrainingLesson
             Step.Perfect => "Release K. On the warning, tap K as the markers reach gold.",
             Step.Counter when counterBeat==beat+1 => "Release K and tap J in green for the very next beat.",
             Step.Counter => "Stay close. Block the next swing, then strike on the following beat.",
+            Step.Charge => "Hold H through a beat. Release in green within two beats to land a heavy hit.",
             _ => "Training complete"
         };
     }

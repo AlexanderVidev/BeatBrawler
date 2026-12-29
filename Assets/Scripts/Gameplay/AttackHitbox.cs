@@ -6,14 +6,16 @@ public class AttackHitbox : MonoBehaviour
     private Fighter owner;
     private int damage;
     private int onsetBeat;
+    private bool heavy;
     private float ttl;
     private BoxCollider2D col;
     private readonly HashSet<Fighter> hitSet = new HashSet<Fighter>();
 
-    public void Initialize(Fighter owner, int damage, float lifetime, Vector2 size, Vector2 localOffset)
+    public void Initialize(Fighter owner, int damage, float lifetime, Vector2 size, Vector2 localOffset, bool heavy=false)
     {
         this.owner = owner;
         this.damage = damage;
+        this.heavy=heavy;
         onsetBeat=AudioSync.Instance ? AudioSync.Instance.CurrentBeatIndex : -1;
         this.ttl = lifetime;
 
@@ -66,6 +68,6 @@ public class AttackHitbox : MonoBehaviour
         bool guard=f.GuardActive, perfect=f.PerfectActive;
         if(training && f.health && f.health.currentHealth<=damage) f.health.HealFull();
         f.ReceiveHit(damage);
-        if(training) match.TrainingContact(owner,f,guard,perfect,onsetBeat);
+        if(training) match.TrainingContact(owner,f,guard,perfect,onsetBeat,heavy);
     }
 }

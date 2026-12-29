@@ -220,7 +220,7 @@ public sealed class MatchMenuView : MonoBehaviour
         if(lesson==null) return;
         bool reachable=match.LessonInRange;
         Fill(new Rect(90,69,780,36),Ink);
-        Label(new Rect(98,69,72,36),((int)lesson.Current+1)+" / 7",button,Gold);
+        Label(new Rect(98,69,72,36),Mathf.Min((int)lesson.Current+1,(int)TrainingLesson.Step.Complete)+" / "+(int)TrainingLesson.Step.Complete,button,Gold);
         Label(new Rect(174,69,690,36),lesson.Hint(clock.CurrentBeatIndex,reachable),body,Color.white);
     }
 
@@ -325,7 +325,7 @@ public sealed class MatchMenuView : MonoBehaviour
         if(Button(new Rect(64,294,336,54),"PLAY",true)) match.OnClickStartGame();
         if(Button(new Rect(64,361,210,45),"HOW TO PLAY")) showGuide=true;
         if(Button(new Rect(286,361,114,45),"EXIT")) match.QuitToDesktop();
-        Label(new Rect(62,449,845,32),"A / D or arrows   Move        Space   Jump        J   Strike        K   Guard        Esc   Pause",body,Color.white);
+        Label(new Rect(62,449,845,32),"A / D or arrows   Move        Space   Jump        J   Strike       H   Heavy       K   Guard        Esc   Pause",body,Color.white);
         Label(new Rect(62,483,845,26),"Arrow keys to select     /     Enter to confirm",small,Mint);
     }
 
@@ -336,7 +336,7 @@ public sealed class MatchMenuView : MonoBehaviour
         GuideRow(190,"STRIKE","Tap J in the green window. Strike on the beat, then guard or move for one recovery beat.");
         GuideRow(249,"GUARD","Hold K during incoming attacks. A normal guard reduces 10 damage to 2.");
         GuideRow(308,"PERFECT BLOCK","Release K, then tap it again in the gold window just before impact to take zero damage.");
-        GuideRow(367,"COUNTER","Read the warning and guard; release K and strike in an opening when recovered.");
+        GuideRow(367,"HEAVY","Hold H through a beat, release in green on either next beat. K cancels. Two recovery beats after release.");
         if(Button(new Rect(85,438,180,34),"BACK")) showGuide=false;
         if(Button(new Rect(283,438,334,34),"START TRAINING",true) && match.StartTraining())
         { showGuide=false; return; }

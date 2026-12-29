@@ -31,15 +31,50 @@ public abstract class Fighter : MonoBehaviour
     protected bool HasPrecisePress(int beat) => preciseBeat == beat;
     protected bool canAct = true;
     public bool CanAct => canAct;
-    internal bool CanCommitAction => canAct && !isBlocking && !Airborne;
+    internal bool CanCommitAction => canAct && !isBlocking && !Airborne && !Charging;
     // One full beat without another normal strike. Guard and footwork remain available.
     internal const int NormalRecoveryBeats = 1;
-    int lastStrikeBeat = -100;
+    int lastStrikeBeat = -100, lastRecoveryBeats = NormalRecoveryBeats;
+    int chargeBeat = -1;
+    internal bool Charging => chargeBeat >= 0;
+    internal int ChargeBeat => chargeBeat;
+    internal const int HeavyRecoveryBeats = 2;
+    internal bool TryBeginCharge(int beat, int recovery = NormalRecoveryBeats)
+    {
+        if (beat < 0 || !attackOrigin || !CanStrikeOnBeat(beat,recovery)) return false;
+        chargeBeat = beat;
+        if (view) view.ChargeStarted();
+        CombatAudio.Emit(CombatCue.Charge);
+        return true;
+    }
+    internal bool ReleaseCharge(int beat, int baseDamage, Vector2 size, Vector2 offset)
+    {
+        int age = beat-chargeBeat;
+        if (!Charging || age < 1 || age > 2 || !canAct || GuardActive || Airborne || SwingActive)
+            return false;
+        chargeBeat = -1;
+        AutoFaceToOpponent();
+        offset.x = Mathf.Abs(offset.x)*FacingSign;
+        MarkStrikeBeat(beat,HeavyRecoveryBeats);
+        SpawnHitbox(Mathf.RoundToInt(baseDamage*(age==1 ? 1.6f : 2.2f)),.12f,size,offset,true);
+        return true;
+    }
+    internal void ExpireCharge(int beat)
+    {
+        if (Charging && beat >= chargeBeat+2) CancelCharge();
+    }
+    internal virtual void CancelCharge()
+    {
+        if (!Charging) return;
+        chargeBeat = -1;
+        if (view) view.ChargeCanceled();
+        CombatAudio.Emit(CombatCue.ChargeCancel);
+    }
     internal bool StrikeRecoveredForBeat(int beat, int recoveryBeats = NormalRecoveryBeats) =>
-        beat < 0 || beat > lastStrikeBeat + recoveryBeats;
+        beat < 0 || beat > lastStrikeBeat + Mathf.Max(recoveryBeats,lastRecoveryBeats);
     internal bool CanStrikeOnBeat(int beat, int recoveryBeats = NormalRecoveryBeats) =>
         CanCommitAction && !SwingActive && StrikeRecoveredForBeat(beat,recoveryBeats);
-    protected void MarkStrikeBeat(int beat) { if (beat >= 0) lastStrikeBeat = beat; }
+    protected void MarkStrikeBeat(int beat, int recovery = NormalRecoveryBeats) { if (beat >= 0) { lastStrikeBeat = beat; lastRecoveryBeats = recovery; } }
     internal virtual float MovementX => transform.position.x;
     protected bool facingRight = true;
     protected Animator animator; // <-- ADDED
@@ -170,6 +205,8 @@ public abstract class Fighter : MonoBehaviour
         activeStrike = null;
         jumpReadyAt = reactionUntil = 0;
         lastStrikeBeat = -100;
+        lastRecoveryBeats = NormalRecoveryBeats;
+        chargeBeat = -1;
         perfectGuard = false;
         ClearPrecision();
         StopAllCoroutines();
@@ -198,7 +235,7 @@ public abstract class Fighter : MonoBehaviour
         int final = isBlocking && perfectGuard ? 0 : isBlocking ? Mathf.RoundToInt(damage * blockDamageFactor) : damage;
         int removed = Mathf.Min(final, health.currentHealth);
         // Grounded stagger affects footwork only. Never erase a beat or trade.
-        if (!isBlocking && removed > 0 && !Airborne) reactionUntil = Time.time + .09f;
+        if (!isBlocking && removed > 0 && !Airborne) { reactionUntil = Time.time + .09f; CancelCharge(); }
         if (view) view.Impact(isBlocking, removed, isBlocking && perfectGuard);
         CombatAudio.Emit(isBlocking && perfectGuard ? CombatCue.PerfectBlock :
             isBlocking ? CombatCue.Block : CombatCue.Hit);
@@ -275,16 +312,16 @@ public abstract class Fighter : MonoBehaviour
     internal int FacingSign => facingRight ? 1 : -1;
     internal bool PerfectActive => isBlocking && perfectGuard;
 
-    protected AttackHitbox SpawnHitbox(int damage, float lifetime, Vector2 size, Vector2 localOffset)
+    protected AttackHitbox SpawnHitbox(int damage, float lifetime, Vector2 size, Vector2 localOffset, bool heavy = false)
     {
-        if (view) view.Strike();
-        CombatAudio.Emit(CombatCue.Swing);
+        if (view) view.Strike(heavy);
+        CombatAudio.Emit(heavy ? CombatCue.HeavySwing : CombatCue.Swing);
         var go = new GameObject("Hitbox");
         var hb = go.AddComponent<AttackHitbox>();
         activeStrike = hb;
         jumpReadyAt = Time.time + Mathf.Max(lifetime,.27f);
         ShapeStrike(ref size, ref localOffset);
-        hb.Initialize(this, damage, lifetime, size, localOffset);
+        hb.Initialize(this, damage, lifetime, size, localOffset,heavy);
         return hb;
     }
 

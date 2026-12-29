@@ -24,6 +24,9 @@ public class PlayerController : Fighter
     internal System.Func<(float Horizontal, bool Attack, bool Guard)> ReadInput { get; set; } = ReadLiveInput;
 
     internal System.Func<bool> GuardPressed { get; set; } = () => Input.GetKeyDown(KeyCode.K);
+    internal System.Func<bool> ReadChargeHeld { get; set; } = () => Input.GetKey(KeyCode.H);
+    bool chargeConsumed, wasChargeHeld;
+    int pendingChargeStart = -1, pendingChargeRelease = -1;
     private CombatAction bufferedAction;
     private int? bufferedBeatIndex;
 
@@ -50,6 +53,22 @@ public class PlayerController : Fighter
         var target = bufferedBeatIndex;
         bool precise = HasPrecisePress(beat);
         ClearBufferedInput();
+        bool startCharge = pendingChargeStart == beat && beat >= 0;
+        bool releaseCharge = pendingChargeRelease == beat && beat >= 0;
+        pendingChargeStart = pendingChargeRelease = -1;
+        if (Charging)
+        {
+            if (releaseCharge && ReleaseCharge(beat,attackDamage,hitboxSize,hitboxOffset))
+                action = CombatAction.Attack;
+            else { ExpireCharge(beat); action = CombatAction.Idle; }
+            playerModel?.ObserveBeat(beat,action);
+            return;
+        }
+        if (startCharge && action != CombatAction.Guard && TryBeginCharge(beat))
+        {
+            playerModel?.ObserveBeat(beat,CombatAction.Idle);
+            return;
+        }
         if (!CanCommitAction || (target.HasValue && beat != target.Value)) action = CombatAction.Idle;
 
         if (action == CombatAction.Attack)
@@ -68,9 +87,17 @@ public class PlayerController : Fighter
         bufferedBeatIndex = null;
     }
 
+    internal override void CancelCharge()
+    {
+        base.CancelCharge();
+        pendingChargeStart = pendingChargeRelease = -1;
+    }
     protected override void ClearRoundState()
     {
         ClearBufferedInput();
+        pendingChargeStart = pendingChargeRelease = -1;
+        wasChargeHeld = false;
+        chargeConsumed = true;
         if (playerModel != null) playerModel.ClearHistory();
     }
 
@@ -80,10 +107,39 @@ public class PlayerController : Fighter
         if (!canAct || (audio != null && audio.IsPaused)) return;
 
         var (horizontal, attack, guard) = ReadInput();
+        bool held = ReadChargeHeld();
+        int chargeTarget = -1;
+        bool window = audio && audio.TryGetInputBeat(inputLeadSeconds,out chargeTarget);
+        if (!held)
+        {
+            if (wasChargeHeld)
+            {
+                pendingChargeStart = -1;
+                if (Charging)
+                {
+                    if (window && chargeTarget > ChargeBeat && chargeTarget <= ChargeBeat+2)
+                        pendingChargeRelease = chargeTarget;
+                    else CancelCharge();
+                }
+            }
+            chargeConsumed = false;
+        }
+        if (guard)
+        {
+            if (Charging || pendingChargeStart >= 0) CancelCharge();
+            if (held) chargeConsumed = true;
+        }
+        else if (held && !chargeConsumed && !Charging && window && CanStrikeOnBeat(chargeTarget))
+        {
+            pendingChargeStart = chargeTarget;
+            chargeConsumed = true;
+            ClearBufferedInput();
+        }
+        wasChargeHeld = held;
         MoveHorizontally(horizontal, Time.deltaTime);
         // Jump wins simultaneous input. Attacks and guards require a grounded fighter.
-        if (JumpPressed() && TryJump()) return;
-        if (Airborne) return;
+        if (JumpPressed() && TryJump()) { pendingChargeStart = -1; return; }
+        if (Airborne || Charging || pendingChargeStart >= 0) return;
         if (guard && GuardPressed()) SampleGuardPress(audio);
         if ((attack || guard) && audio != null && audio.TryGetInputBeat(inputLeadSeconds, out int beatIndex))
             BufferCombatInput(attack, guard, beatIndex);
@@ -100,7 +156,7 @@ public class PlayerController : Fighter
         if (animator != null)
             animator.SetBool("isWalking", direction != 0f);
 
-        float dx = HitReaction ? 0 : direction * moveSpeed * deltaTime;
+        float dx = HitReaction || Charging ? 0 : direction * moveSpeed * deltaTime;
         float left = minX;
         float right = maxX;
         if (clampToCamera && cam != null)
@@ -119,7 +175,7 @@ public class PlayerController : Fighter
 
     internal void BufferCombatInput(bool attackPressed, bool blockPressed, int? beatIndex = null)
     {
-        if (!canAct || Airborne || (!attackPressed && !blockPressed)) return;
+        if (!canAct || Airborne || Charging || (!attackPressed && !blockPressed)) return;
         // A recovering strike cannot displace a legal buffered guard.
         if (attackPressed && !blockPressed && beatIndex.HasValue && !StrikeRecoveredForBeat(beatIndex.Value))
         {

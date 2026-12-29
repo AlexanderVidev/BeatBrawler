@@ -149,6 +149,30 @@ public class ReactiveContactTests
     }
 
     [UnityTest]
+    public IEnumerator EnemyChargeUsesSharedRecoveryAndCannotRepeatRelease()
+    {
+        arena=new GameObject("Heavy rival");
+        var enemy=CreateFighter<ReactiveEnemyController>("Enemy",0);
+        enemy.attackOrigin=enemy.transform;
+        yield return null;
+        var attack=new OpponentDecision(CombatAction.Attack,OpponentState.Aggressive,MoveIntent.Hold,1,default,"heavy");
+        enemy.PrepareCharge(0,2);
+        enemy.OnAIDecision(0,attack,0);
+        Assert.IsTrue(enemy.Charging);
+        Assert.IsFalse(enemy.SwingActive || enemy.TryJump());
+        enemy.OnAIDecision(1,attack,0);
+        Assert.IsTrue(enemy.Charging);
+        enemy.OnAIDecision(2,attack,0);
+        enemy.OnAIDecision(2,attack,0);
+        Assert.IsFalse(enemy.Charging);
+        Assert.AreEqual(1,enemy.GetComponentsInChildren<AttackHitbox>().Length);
+        yield return new WaitForSeconds(.17f);
+        Assert.IsFalse(enemy.CanPlanStrike(3));
+        Assert.IsFalse(enemy.CanPlanStrike(4));
+        Assert.IsTrue(enemy.CanPlanStrike(5));
+    }
+
+    [UnityTest]
     public IEnumerator EnemyWarnsSwingsAndLeavesOneBeatOpen()
     {
         arena = new GameObject("Telegraph fixture");

@@ -7,7 +7,7 @@ public class EnemyController : Fighter
     public Vector2 hitboxSize = new Vector2(1.2f, 1.0f);
     public Vector2 hitboxOffset = new Vector2(0.8f, 0f);
 
-    private Vector2 AttackOffset => new Vector2(
+    protected Vector2 AttackOffset => new Vector2(
         Mathf.Abs(hitboxOffset.x) * (facingRight ? 1 : -1), hitboxOffset.y);
 
     protected void Attack()

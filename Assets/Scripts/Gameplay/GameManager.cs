@@ -45,11 +45,11 @@ public class GameManager : MonoBehaviour
         return Lesson!=null;
     }
 
-    internal void TrainingContact(Fighter attacker,Fighter target,bool blocked,bool perfect,int beat)
+    internal void TrainingContact(Fighter attacker,Fighter target,bool blocked,bool perfect,int beat,bool heavy=false)
     {
         if(Lesson==null || hasEnded || !((attacker==player && target==enemy) ||
             (attacker==enemy && target==player))) return;
-        Lesson.Contact(attacker==player,blocked,perfect,beat);
+        Lesson.Contact(attacker==player,blocked,perfect,beat,heavy);
         if(Lesson.Done) FinishRound("Training complete!");
     }
     private MatchMenuView menuView;
@@ -114,8 +114,8 @@ public class GameManager : MonoBehaviour
     public void PauseFight()
     {
         if (AudioSync.Instance == null || !AudioSync.Instance.PauseSongPlayback()) return;
-        if (player is PlayerController controller) controller.ClearBufferedInput();
-        if (enemy) enemy.ClearPrecision();
+        if (player is PlayerController controller) { controller.ClearBufferedInput(); controller.CancelCharge(); }
+        if (enemy) { enemy.ClearPrecision(); enemy.CancelCharge(); if(enemy is ReactiveEnemyController rival) rival.CancelPreparedStrike(); }
         CombatAudio.Silence();
         timeScaleBeforePause = Time.timeScale;
         Time.timeScale = 0f;

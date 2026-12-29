@@ -180,7 +180,8 @@ foreach(var tier in new[]{OpponentDifficulty.Easy,OpponentDifficulty.Standard,Op
 }
 
 // Offline design probe only. Either side may start a visible hold on a legal beat.
-// Releasing on the following beat costs one recovery beat. Interrupted holds cancel.
+// Historical 5D.4 offline charge prototype (not runtime rules; 5G.3 uses two recovery beats).
+// Runtime charge and guard behavior are verified in the Unity PlayMode/Main fixtures.
 foreach(int hold in new[]{0,1,2}){
     int total=0,chip=0,attempts=0,whiffs=0;
     var charge=new ChargeProbe();
@@ -191,7 +192,7 @@ foreach(int hold in new[]{0,1,2}){
         if(attempts%4==0){whiffs++;continue;}
         total+=damage;chip+=(int)Math.Round(.2*damage);
     }
-    Console.Error.WriteLine($"Hold {hold}: attempts={attempts} whiffs={whiffs} full={total} chip={chip}");
+    Console.Error.WriteLine($"Historical charge prototype hold {hold}: attempts={attempts} whiffs={whiffs} full={total} chip={chip}");
 }
 var cancel=new ChargeProbe();
 if(cancel.Step(0,true,false)!=0 || cancel.Step(1,false,true)!=0 || cancel.Step(2,false,false)!=10 ||
@@ -240,9 +241,13 @@ foreach(int sign in new[]{-1,1})
     Check(TrainingLesson.Step.Counter);
     lesson.Contact(false,true,false,29);
     lesson.Contact(true,false,false,30);
+    Check(TrainingLesson.Step.Charge);
+    lesson.Contact(true,false,false,34);
+    Check(TrainingLesson.Step.Charge);
+    lesson.Contact(true,false,false,38,true);
     Check(TrainingLesson.Step.Complete);
 }
-Console.Error.WriteLine("PASS: both sides, seven lesson steps, missed guards, early/late counters, rebase");
+Console.Error.WriteLine("PASS: both sides, eight lesson steps, missed guards, early/late counters, rebase");
 
 sealed class ChargeProbe
 {

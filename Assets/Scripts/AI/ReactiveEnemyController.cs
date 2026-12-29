@@ -22,6 +22,7 @@ public class ReactiveEnemyController : EnemyController
     private int lastDecisionBeat = -1;
     private int strikeBeat = -1;
     private int recoveryBeat = -1;
+    int plannedChargeBeat = -1, plannedChargeDuration, chargeReleaseBeat = -1;
     internal bool WindingUp => strikeBeat >= 0;
     // recoveryBeat is the last reserved, unguarded beat.
     internal bool CounterWindow => recoveryBeat >= 0;
@@ -33,7 +34,19 @@ public class ReactiveEnemyController : EnemyController
     {
         strikeBeat = CanPlanStrike(beat) ? beat : -1;
     }
-    internal void CancelPreparedStrike() => strikeBeat = -1;
+    internal void PrepareCharge(int beat,int duration)
+    {
+        if (!CanPlanStrike(beat)) return;
+        plannedChargeBeat=beat;
+        plannedChargeDuration=Mathf.Clamp(duration,1,2);
+        strikeBeat=-1;
+    }
+    internal void CancelPreparedStrike() { strikeBeat = plannedChargeBeat = -1; }
+    internal override void CancelCharge()
+    {
+        base.CancelCharge();
+        plannedChargeBeat=chargeReleaseBeat=-1;
+    }
     internal float EffectiveEdgePadding(Camera cam) => EdgePadding(GetHalfWidth()+boundsPaddingX);
     private OpponentDifficulty Difficulty => behavior ? behavior.Difficulty : OpponentDifficulty.Standard;
     private Rigidbody2D rb2d;
@@ -70,7 +83,7 @@ public class ReactiveEnemyController : EnemyController
     {
         StopSlide();
         nextJumpBeat = nextPrecisionBeat = 0;
-        lastDecisionBeat = strikeBeat = recoveryBeat = -1;
+        lastDecisionBeat = strikeBeat = recoveryBeat = plannedChargeBeat = chargeReleaseBeat = -1;
         if (behavior != null) behavior.ResetRound();
     }
 
@@ -97,12 +110,31 @@ public class ReactiveEnemyController : EnemyController
         // Expire a missed/canceled warning; never deliver a late hit.
         bool strike = beatIndex == strikeBeat && CanPlanStrike(beatIndex);
         strikeBeat = -1;
+        bool beginHeavy=plannedChargeBeat==beatIndex;
+        plannedChargeBeat=-1;
+        if (Charging)
+        {
+            StopSlide();
+            if (beatIndex==chargeReleaseBeat && ReleaseCharge(beatIndex,attackDamage,hitboxSize,AttackOffset))
+            {
+                recoveryBeat=beatIndex+HeavyRecoveryBeats;
+                chargeReleaseBeat=-1;
+            }
+            else ExpireCharge(beatIndex);
+            return;
+        }
         if (beatIndex >= recoveryBeat) recoveryBeat = -1;
         if (!CanCommitAction) return;
+        if (beginHeavy && TryBeginCharge(beatIndex,StrikeRecoveryBeats))
+        {
+            StopSlide();
+            chargeReleaseBeat=beatIndex+plannedChargeDuration;
+            return;
+        }
         if (strike)
         {
             StopSlide();
-            MarkStrikeBeat(beatIndex);
+            MarkStrikeBeat(beatIndex,StrikeRecoveryBeats);
             Attack();
             recoveryBeat = beatIndex + StrikeRecoveryBeats;
             return;

@@ -44,7 +44,7 @@ public class BehaviorController : MonoBehaviour
     private SongData song;
     private SongBeatContext context;
     private OpponentPolicy policy;
-    private int preparedBeat = -1;
+    private int preparedBeat = -1, nextHeavyBeat;
     private OpponentDecision preparedDecision;
     private double preparedEnergy;
     internal const float TelegraphLead = .18f;
@@ -66,7 +66,16 @@ public class BehaviorController : MonoBehaviour
         preparedDecision = ChooseDecision(sync.CurrentSongData, beat, out preparedEnergy);
         preparedBeat = beat;
         if (preparedDecision.Action == CombatAction.Attack && sync.SecondsToBeat >= MinimumWarning)
-            rival.PrepareStrike(beat);
+            {
+            // Only use observed guard history, never live opponent input. Limited cadence.
+            if(mode==OpponentMode.Adaptive && difficulty!=OpponentDifficulty.Easy &&
+                preparedDecision.Prediction.Guard>=.45 && beat>=nextHeavyBeat)
+            {
+                rival.PrepareCharge(beat,difficulty==OpponentDifficulty.Hard ? 2 : 1);
+                nextHeavyBeat=beat+9;
+            }
+            else rival.PrepareStrike(beat);
+        }
     }
 
     internal event Action<int, OpponentDecision, double> OnDecision;
@@ -89,6 +98,7 @@ public class BehaviorController : MonoBehaviour
         song = null;
         context = null;
         preparedBeat = -1;
+        nextHeavyBeat=0;
         policy = new OpponentPolicy(mode, difficulty, seed);
     }
 

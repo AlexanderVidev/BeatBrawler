@@ -503,6 +503,8 @@ public class Phase4MainSceneChecks
         var clock=AudioSync.Instance;
         var lesson=gm.Lesson;
         int fired=-1, pressed=-1;
+        p.ReadChargeHeld=()=>lesson.Current==TrainingLesson.Step.Charge &&
+            (!p.Charging || !clock.TryGetInputBeat(.14f,out _));
         p.JumpPressed=()=>lesson.Current==TrainingLesson.Step.Jump && !p.Airborne && !p.Landing;
         p.GuardPressed=()=>lesson.Current==TrainingLesson.Step.Perfect && clock.TryGetInputBeat(.07f,out var id) && id!=pressed && (pressed=id)>=0;
         p.ReadInput=()=>{
@@ -515,7 +517,7 @@ public class Phase4MainSceneChecks
                 (lesson.Current==TrainingLesson.Step.Perfect && e.WindingUp && clock.TryGetInputBeat(.07f,out _));
             return (move,hit,guard);
         };
-        float end=Time.realtimeSinceStartup+25;
+        float end=Time.realtimeSinceStartup+35;
         var step=lesson.Current;
         while(!lesson.Done && Time.realtimeSinceStartup<end)
         {
@@ -659,6 +661,46 @@ public class Phase4MainSceneChecks
                 "Reading visible warnings and timing guards should beat brute-force damage trading.");
         }
         finally { AudioSync.OnBeat-=record; }
+    }
+
+    [UnityTest]
+    public IEnumerator GuardHeavyHistoryTriggersVisibleRivalCharge()
+    {
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.SelectDifficulty(OpponentDifficulty.Standard));
+        Assert.IsTrue(gm.LaunchTrack(gm.songLibrary[3]));
+        var p=(PlayerController)gm.player;
+        var e=(ReactiveEnemyController)gm.enemy;
+        var clock=AudioSync.Instance;
+        p.ReadChargeHeld=()=>false;
+        p.GuardPressed=()=>false;
+        p.ReadInput=()=>{
+            float dx=e.MovementX-p.MovementX;
+            return (Mathf.Abs(Mathf.Abs(dx)-1.1f)>.12f ?
+                Mathf.Sign(dx)*Mathf.Sign(Mathf.Abs(dx)-1.1f):0f,false,true);
+        };
+        float deadline=Time.realtimeSinceStartup+25;
+        bool telegraphed=false, released=false;
+        int start=-1;
+        while(clock.IsPlaying && Time.realtimeSinceStartup<deadline && !released)
+        {
+            if(e.Charging && !telegraphed)
+            {
+                telegraphed=true;
+                start=e.ChargeBeat;
+                CaptureVisual("rival-heavy-charge");
+            }
+            if(telegraphed && !e.Charging && e.SwingActive)
+            {
+                released=true;
+                Assert.AreEqual(start+1,clock.CurrentBeatIndex);
+                CaptureVisual("rival-heavy-release");
+            }
+            yield return null;
+        }
+        Assert.IsTrue(telegraphed && released,"Adaptive Standard rival must use a visible heavy against repeated guard.");
+        yield return new WaitForSeconds(.16f);
+        Debug.Log($"Adaptive heavy guard history: start beat {start}, release {start+1}, player HP {p.health.currentHealth}");
     }
 
     [UnityTest]

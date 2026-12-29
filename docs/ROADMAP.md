@@ -89,13 +89,13 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 
 ## Phase 5G — Owner playtest corrections (current execution plan)
 
-The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. 5G.1 and 5G.2 have implemented, Windows-tested repairs; physical and full integration acceptance remain in 5G.8. Work packages 5G.3–8 are pending.
+The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 automated Unity pass. The live feedback below reopens acceptance. Earlier green tests remain historical evidence, not confirmation that these issues are solved. 5G consolidates the reopened 5C–5F gates and must finish before Phase 6. 5G.1–3 have implemented, Windows-tested changes; physical and full integration acceptance remain in 5G.8. Work packages 5G.4–8 are pending.
 
 | Order | Work package | Priority | Recommended capability |
 |---|---|---|---|
 | 5G.1 | Reliable jumping and landing — implemented, automated pass; physical acceptance pending | P0 | Codex high for physics/debugging |
 | 5G.2 | Skill-based combat and adaptive AI — implemented, targeted verification passed | P0 | Codex high for timing and AI |
-| 5G.3 | Working heavy/charged attack | P1, after 5G.2 | Codex medium/high |
+| 5G.3 | Working heavy/charged attack — implemented, targeted verification passed | P1, after 5G.2 | Codex medium/high |
 | 5G.4 | Simplified title, tutorial and match setup | P1 | Codex medium |
 | 5G.5 | Complete map visuals and visual fighter selection | P1 | Codex medium |
 | 5G.6 | KO-based match flow and results design | P0, after 5G.2 | Codex medium/high |
@@ -124,6 +124,10 @@ The owner tested the asset-complete Windows build at `aa5b3de` after the 63/63 a
 ### 5G.3 — Heavy attack (BB-028)
 
 The owner expected a heavy attack to work. No heavy attack is implemented in the reviewed playable build; 5D.4 was an offline prototype only. Adopt a working charged-strike feature target now, after normal offense/defense is balanced. Suggested control is hold and release J on the beat, brief tap J for normal strike; settle exact charge duration, damage, reach and recovery through testing. Make charge start, ready, release, cancel and impact visually/audio distinct, include in tutorial and visible control guide. Both fighters follow the same timing/guard/recovery constraints. Test early/late release, guard, jump, interruption, pause, KO and reset; no spam/infinite charge or repeated charge dominance. If a prototype fails, revise before acceptance or explicitly agree with owner to defer; don't advertise a nonworking control.
+
+**5G.3 checkpoint:** H hold through a legal beat to charge; release H in the green 200 ms lead window for either of the next two beats. One beat charge deals 16 damage; two beats deal 22 (base normal 10); chip 3/4 with 20% block, perfect 0. Rooted and unable to jump/strike/guard while charging; K cancels and can queue guard. Off-window release, unguarded contact, second-beat timeout, pause and round stop cancel; a fresh hold is required. Both fighters share hitbox envelope, active duration 120 ms and two full recovery beats after release. Standard/Hard Adaptive only choose a charge when predicted guard >= .45 and a legal strike is planned (at most once per nine beats; Standard one beat, Hard two); no live input read. Existing sprite poses are reused with distinct brace/lean, visible charge/ready/heavy labels and original non-musical charge/swing/cancel sound effects. Tutorial now has eight steps and requires a confirmed heavy contact after counter.
+
+Windows Unity 6000.7.1f1: first targeted run 1 EditMode + 44 PlayMode + 24 Main = 69/69; after correcting tutorial counter and adding defense/timeout/adaptive charge cases, 1 EditMode + 46 PlayMode + 4 focused Main = 51/51. Across both runs, 72 distinct targeted cases passed (1 EditMode, 46 PlayMode, 25 Main); six long soundtrack sweeps remain excluded. Actual adaptive guard-heavy probe: rival started at beat 1, released at beat 2, player HP 97. Both real tutorial paths completed; 1080p charge and release captures and corrected 8/8 lesson label reviewed. Cadence and lesson CLI benchmark passed (old charge probe explicitly historical); Python 9 passed, 2 asset-dependent skips in review copy. Physical keyboard/mouse/audio, remaining heavy balance and integrated content acceptance remain at 5G.8. See [test evidence](TEST_MATRIX.md#phase-5g3-heavy-attack).
 
 ### 5G.4 — Simplify the menu and tutorial (BB-024/023, BB-031)
 
@@ -173,4 +177,4 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charged strike is an adopted feature target subject to balanced implementation or explicit owner-approved deferral; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** Phase 5G.3. Implement, balance and verify the heavy/charged attack using the new shared normal recovery/guard rules. Carry 5G.1–2 physical and full-content acceptance forward to 5G.8. Do not advance to Phase 6 before the new exit gate passes.
+**Immediate task:** Phase 5G.4. Simplify title, guide/tutorial and match setup; retain the 5G.3 heavy control and tutorial. Carry 5G.1–3 physical and full-content acceptance forward to 5G.8. Do not advance to Phase 6 before the new exit gate passes.

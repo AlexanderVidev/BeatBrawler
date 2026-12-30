@@ -7,7 +7,9 @@
 | Unity integration | [Candidate results](evidence/WINDOWS_3b66a4d.md) · [Main scene tests](../Assets/Tests/PlayMode/MainSceneTests.cs) | 1 EditMode and 71 PlayMode cases include scripted openings and accelerated resets. |
 | Windows performance | [Frame and dispatch traces](evidence/WINDOWS_3b66a4d.md) | Two short, single-round samples. No valid memory or allocation figures. |
 
-## Remaining acceptance checks
+## Hands-on release checklist
+
+These checks require a tester, hardware measurements or permission records. Automated results above cover the packaged build and test fixtures.
 
 - [ ] Complete the tutorial with physical controls. Verify automatic return, remapped prompts, conflict handling, reset and persistence after restart.
 - [ ] Play both sides and inspect enemy walking, crossing, jump landing, strike recovery, heavy attacks and guard timing across difficulties.
@@ -16,4 +18,4 @@
 - [ ] On a clean Windows machine verify launch, a full match, rematch and exit using the [candidate procedure](WINDOWS_RC.md).
 - [ ] Confirm contributor and [asset permissions](ASSET_PROVENANCE.md) before distribution.
 
-The [historical test log](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/TEST_MATRIX.md) preserves older investigations and their original fixtures.
+[Full engineering roadmap](ROADMAP.md)

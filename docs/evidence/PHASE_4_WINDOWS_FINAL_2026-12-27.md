@@ -1,4 +1,6 @@
-# Phase 4 final Windows automated verification — 2026-12-27
+# Opponent verification archive · 2026-12-27
+
+This report records an earlier test environment. The [Windows results](WINDOWS_3b66a4d.md) cover the current package. See the [playtest guide](../QUICK_START.md) for current tracks and controls.
 
 - Evaluated gameplay/test revision: `07f3c484320474cb3b090d7ee42061dcdc6def7d`.
 - Environment: actual Windows Unity 6000.7.1f1 (6.7 LTS); license entitlement resolved. Asset-complete isolated local copy, original development directory not modified.
@@ -35,4 +37,6 @@ Both drift results are below the unchanged 0.035-unit limit. No EDGE drift lines
 
 ## Live smoke test and remaining limitation
 
-Main opened in Play Mode; Start and three-track menu worked. A Slate Circuit round started with 100/100 HP each; keyboard taps A/D/J/K were sent, enemy HP decreased to 90 and damage was visible. Sustained held-key input at both edges could not be exercised through Windows desktop automation (held keys unsupported). Do not claim independent physical keyboard edge checks completed. Stop at the Phase 4 gate; the 21-case automated and supplemental runtime gate passed, but the separate held-key live-controls check remains. No Phase 5B art integration performed.
+Main opened in Play Mode; Start and three-track menu worked. A Slate Circuit round started with 100/100 HP each; keyboard taps A/D/J/K were sent, enemy HP decreased to 90 and damage was visible. Sustained held-key input at both edges could not be exercised through Windows desktop automation (held keys unsupported). The 21-case automated and supplemental runtime gate passed. This run predates the current fighter art.
+
+[Full engineering roadmap](../ROADMAP.md)

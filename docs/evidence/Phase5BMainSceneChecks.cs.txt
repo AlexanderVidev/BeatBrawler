@@ -36,6 +36,77 @@ public class Phase4MainSceneChecks
     }
 
     [UnityTest]
+    public IEnumerator TwentyFullTrackRematchesResetMainScene()
+    {
+        var clock=AudioSync.Instance;
+        var view=gm.GetComponent<MatchMenuView>();
+        var player=(PlayerController)gm.player;
+        var rival=(ReactiveEnemyController)gm.enemy;
+        var brain=rival.GetComponent<BehaviorController>();
+        var song=gm.FullTracks.First();
+        float delay=clock.startDelay;
+        int beats=0,decisions=0;
+        void CountBeat() => beats++;
+        void CountDecision(int index,OpponentDecision decision,double time) => decisions++;
+        gm.ReturnToTrackSelection();
+        Assert.IsTrue(gm.SelectDifficulty(OpponentDifficulty.Hard));
+        AudioSync.OnBeat+=CountBeat;
+        brain.OnDecision+=CountDecision;
+        try
+        {
+            clock.startDelay=.25f;
+            Assert.IsTrue(gm.LaunchFullTrack(song));
+            for(int round=0;round<20;round++)
+            {
+                string label=$"round {round+1}";
+                int before=beats;
+                int priorDecisions=decisions;
+                float deadline=Time.realtimeSinceStartup+3;
+                while(clock.CurrentBeatIndex<0 && Time.realtimeSinceStartup<deadline)
+                    yield return null;
+                Assert.AreEqual(0,clock.CurrentBeatIndex,label);
+                Assert.AreEqual(before+1,beats,label);
+                Assert.AreEqual(priorDecisions+1,decisions,label);
+                player.playerModel.ObserveBeat(0,CombatAction.Attack);
+                Assert.IsTrue(player.playerModel.LastObservation.HasValue,label);
+                player.BufferCombatInput(false,true,1);
+                Assert.AreEqual(CombatAction.Guard,player.QueuedAction,label);
+                var loser=round%2==0 ? gm.enemy : gm.player;
+                loser.health.TAKE(loser.health.maxHealth);
+                Assert.AreEqual(round%2==0 ? "Player Wins!" : "Enemy Wins!",gm.victoryText.text,label);
+                Assert.IsFalse(clock.IsPlaying,label);
+                yield return null;
+                ClickOption(view,"REMATCH");
+                Assert.AreSame(song,GameManager.selectedSong,label);
+                Assert.AreEqual(OpponentDifficulty.Hard,brain.Difficulty,label);
+                Assert.IsTrue(clock.IsPlaying && !clock.IsPaused,label);
+                Assert.AreEqual(-1,clock.CurrentBeatIndex,label);
+                Assert.IsFalse(gm.victoryPanel.activeSelf || gm.PauseVisible,label);
+                Assert.IsFalse(player.playerModel.LastObservation.HasValue,label);
+                Assert.IsEmpty(player.playerModel.GetLastNMoves(5),label);
+                Assert.AreEqual(CombatAction.Idle,player.QueuedAction,label);
+                Assert.IsFalse(rival.WindingUp,label);
+                Assert.IsEmpty(view.ActiveImpacts,label);
+                foreach(var fighter in new Fighter[]{player,rival})
+                {
+                    Assert.AreEqual(fighter.health.maxHealth,fighter.health.currentHealth,label);
+                    Assert.IsTrue(fighter.CanAct,label);
+                    Assert.IsFalse(fighter.Airborne || fighter.Charging || fighter.GuardActive,label);
+                    Assert.IsNull(fighter.GetComponentInChildren<AttackHitbox>(),label);
+                }
+            }
+            Assert.AreEqual(20,beats);
+            Assert.AreEqual(20,decisions);
+        }
+        finally
+        {
+            clock.startDelay=delay;
+            AudioSync.OnBeat-=CountBeat;
+            brain.OnDecision-=CountDecision;
+        }
+    }
+
+    [UnityTest]
     public IEnumerator EveryStageAndSideSupportsBothSongLengthsAndRematch()
     {
         var stage=gm.GetComponent<EchoGrove>();

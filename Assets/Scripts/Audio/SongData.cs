@@ -23,6 +23,7 @@ public class SongData
 
     public bool HasValidMetadata(double clipDuration)
     {
+        if (!(clipDuration > 0) || double.IsInfinity(clipDuration)) return false;
         // Historical maps predate version and duration fields.
         if (schema_version == 0) return true;
         if (schema_version != 1 || !(duration_seconds > 0) ||

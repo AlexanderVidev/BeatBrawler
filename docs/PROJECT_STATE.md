@@ -4,6 +4,10 @@
 
 The arena shows End of Tutorial for 1.5 seconds before returning to the guide. Enemy locomotion now samples movement once per physics tick. A Windows player probe drove the lesson state through the final heavy contact and verified automatic return. Both skins retained Move for eight draw calls in one movement tick. Confirm the original visual symptom in normal play during the final controls check.
 
+## Phase 6A — Initial QA checkpoint (2026-12-29)
+
+The owner requested the next phase while hands-on 5G acceptance remains open. The first independent QA pass covers 20 full-track rematches, malformed metadata and timing. See [Phase 6A evidence](TEST_MATRIX.md#phase-6a--rematches-and-audio-validation). The next QA work is profiling frame pacing, CPU, memory and garbage collection in normal gameplay. Keep native settings persistence, licensed editor regression, physical controls, walking visuals and listening checks open. No release approval.
+
 ## Phase 5G.12 — Tutorial exit (2026-12-29)
 
 Play opens Fight Setup. How to Play returns to the guide. Both pointer routes passed in the Windows player using a forced lesson ending. Full lesson progression and editor tests remain to be rerun.

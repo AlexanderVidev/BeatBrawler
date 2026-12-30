@@ -1,10 +1,14 @@
 # Project state — 2026-12-30
 
+## Phase 7 in progress
+
+The [case study](PORTFOLIO.md) and [career drafts](CAREER_DRAFTS.md) are private. Review contributor credit and distribution permissions before sharing. The local interactive tour uses earlier development captures. Replace them with an approved capture of the candidate before public use.
+
 ## Windows verification kit
 
-[Build and profile instructions](WINDOWS_RC.md) cover the private source ZIP, Unity test gates and clean-machine evidence. The checkout can stage all 15 CC0 textures from the archived sources. Three practice audio files are pointers. The staged project skips those placeholders and lets training fall back to a bundled full track. Current loop regions passed offline sample-boundary checks. The [private Windows candidate](evidence/WINDOWS_3b66a4d.md) passed all 72 Unity tests and packaged successfully. Player runs averaged 239.6 FPS at requested 720p and 239.2 FPS at requested 1080p. Raw profile review, hands-on acceptance and contributor permissions remain open.
+[Build and profile instructions](WINDOWS_RC.md) cover the private source ZIP, Unity test gates and clean-machine evidence. The checkout can stage all 15 CC0 textures from the archived sources. Three practice audio files are pointers. The staged project skips those placeholders and lets training fall back to a bundled full track. Current loop regions passed offline sample-boundary checks. The [private Windows candidate](evidence/WINDOWS_3b66a4d.md) passed all 72 Unity tests and packaged successfully. Player runs averaged 239.6 FPS at requested 720p and 239.2 FPS at requested 1080p. The local XML and CSV review confirmed the test totals and dispatch measurements. Hands-on acceptance, memory and GC measurements, clean-machine verification and contributor permissions remain open.
 
-Phase 6 is active. The build includes remappable controls and a sound effects preview. The [portable suite](evidence/PHASE_6_PORTABLE.md) passed locally and in GitHub Actions. Use the packaged 3b66a4d build for physical acceptance. Combine the remaining Windows playtest, profiling and candidate checks in the same phase. Phase 7 consumes the verified results for the portfolio and permitted release. See the [roadmap](ROADMAP.md) and [verification matrix](TEST_MATRIX.md). The plan does not mark these checks complete.
+Remaining Phase 6 checks continue alongside private portfolio work. The build includes remappable controls and a sound effects preview. The [portable suite](evidence/PHASE_6_PORTABLE.md) passed locally and in GitHub Actions. Use the packaged 3b66a4d build for physical acceptance. Combine the remaining Windows playtest, profiling and candidate checks in the same phase. Phase 7 consumes the verified results for the portfolio and permitted release. See the [roadmap](ROADMAP.md) and [verification matrix](TEST_MATRIX.md). The plan does not mark these checks complete.
 
 ## Keyboard controls and effects preview — 2026-12-29
 

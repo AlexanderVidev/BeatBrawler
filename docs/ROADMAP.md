@@ -1,6 +1,6 @@
 # BeatBrawler roadmap
 
-Updated December 30, 2026. Gameplay is feature-complete for the current scope. The Windows build remains a private development build. Two phases remain.
+Updated December 30, 2026. Gameplay is feature-complete for the current scope. The Windows build remains a private development build. Phase 7 private drafting is active alongside the remaining Phase 6 checks.
 
 ## Phase 6 — Engineering verification and release candidate
 
@@ -17,7 +17,7 @@ Updated December 30, 2026. Gameplay is feature-complete for the current scope. T
 
 ## Phase 7 — Portfolio and permitted distribution
 
-**Next · ChatGPT for writing, Codex for verification.** Draft the README, architecture diagram, short gameplay demo, case study, résumé bullets and LinkedIn project entry from the same report. Show one timing or AI decision from input to outcome. Explain the original CMPM 146 team's work and the independent continuation separately.
+**In progress · ChatGPT for writing, Codex for verification.** See the [engineering case study](PORTFOLIO.md) and [private career drafts](CAREER_DRAFTS.md). Draft the README, architecture diagram, short gameplay demo, case study, résumé bullets and LinkedIn project entry from the same report. Show one timing or AI decision from input to outcome. Explain the original CMPM 146 team's work and the independent continuation separately.
 
 | Audience | Evidence to highlight |
 |---|---|

@@ -1,6 +1,6 @@
 # Private Windows candidate 3b66a4d
 
-The owner ran Build.cmd with Unity 6000.7.1f1 on Windows. The supplied console manifest for run `3b66a4d5-4jxzneid` records a completed package pending physical verification. The source digest matches the retained kit. The executable and ZIP digests below come from the owner's manifest. The binaries and final XML and build logs were not supplied for independent inspection.
+The owner ran Build.cmd with Unity 6000.7.1f1 on Windows. The supplied console manifest for run `3b66a4d5-4jxzneid` records a completed package pending physical verification. The source digest matches the retained kit. Local review confirmed the executable and private ZIP hashes below and counted passing test cases in both Unity XML files.
 
 | Item | SHA |
 |---|---|
@@ -24,6 +24,15 @@ The owner supplied console summaries from two runs of the packaged player. Both 
 
 Both beat delays were below 33 ms at the observed frame rates. The controlled 60 FPS Unity checks are separate. Dispatch delay measures when the game processed a beat. It does not measure speaker latency.
 
-The launcher reported writing `Playtest-ft46jdjt.zip` locally. Only the console summaries were available for review. Actual display dimensions, hardware, matched settings, sample counts, median frame times, process CPU time, peak working set, GC allocation rate and skipped or duplicate beat counts remain unverified for these sessions.
+## Review of local evidence
 
-Keep the candidate private pending [permissions review](../ASSET_PROVENANCE.md). The summaries do not establish clean-machine compatibility, tutorial completion, physical input behavior, audio quality or settings persistence. See the [physical checklist](../WINDOWS_RC.md).
+Recalculated from the four CSV files in playtest ft46jdjt. The summary references the same revision and both verified package hashes. The recorded resolutions match the requests. Each capture contains one round.
+
+| Recorded resolution | Frames | Sampled frame time total | Median frame | Beats | Median dispatch | Max dispatch | Skipped / duplicate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1280 × 720 | 8,343 | 34.82 s | 4.1672 ms | 83 | 11.1389 ms | 21.1513 ms | 0 / 0 |
+| 1920 × 1080 | 4,407 | 18.42 s | 4.1630 ms | 42 | 10.9933 ms | 20.7167 ms | 0 / 0 |
+
+For each capture, beat indices run consecutively from zero. The skip fields and duplicate counters are zero. Sort each timing series and take rank ceil(0.95 × count) for p95. Mean FPS uses recorded frame count divided by summed frame duration. The session clocks include time outside those samples. Neither FPS figure represents an entire session or a hardware comparison.
+
+The profiler reported zero peak working set and unavailable allocation values. Exclude both from performance claims. Process CPU time lacks matching capture windows. Hardware, physical input, sound quality, clean-machine use and [distribution permissions](../ASSET_PROVENANCE.md) remain separate checks. See the [physical checklist](../WINDOWS_RC.md).

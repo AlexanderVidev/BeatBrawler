@@ -1,12 +1,44 @@
-# Beat Brawler — consolidated product roadmap V3.1
+# BeatBrawler roadmap
 
-**Updated** 2026-12-30 · **Current phase** 6A checks complete, final gameplay acceptance and release QA open.
-**Historical source baseline:** `aa5b3de` (63/63 final Unity checks and subsequent owner playtest).  
-This is the current, complete roadmap for the original Unity/C# rhythm fighter. It supersedes conflicting scope and sequencing in the historical V2.0 plan and V3.1 schedule; the V3.1 engineering workflow, test discipline, authorship and release-permission constraints stay in force.
+Updated December 30, 2026. Gameplay is feature-complete for the current scope. The Windows build remains a private development build. Two phases remain.
+
+## Phase 6 — Engineering verification and release candidate
+
+**In progress · Codex High.** Finish the open 5G playtest and Phase 6 QA together. Use the same revision, test cases and measurements for engineering decisions and the eventual case study. The 6A checks are a baseline. Reuse their tests and rerun them on the candidate.
+
+| Work | Deliverable | Acceptance |
+|---|---|---|
+| Automate portable tests | One local command and a read-only GitHub Actions workflow on pushes and pull requests. Run Python tests, timing and combat cadence checks with the repository's SDK targets. | Run from a clean checkout without Unity or private assets. Use synthetic fixtures where required. Fail on unexpected skips, invalid results or a nonzero exit. Demonstrate one controlled failure and a passing revision. Retain a compact machine-readable report. |
+| Verify input handling and AI | Include malformed beat maps, nonfinite values, conflicting bindings and damaged preferences. Replay fixed-seed AI scenarios against the existing baselines. | Reject invalid input safely. Verify no access to future observations. Report prediction quality separately from match outcomes, including unfavorable cases. |
+| Profile and playtest | Run the asset-complete Windows build and current Unity suites using the [test matrix](TEST_MATRIX.md). Capture normal play, rematches, frame times, CPU, memory and allocations together. | Keep the existing timing, reset and content checks below. Confirm actual input, walking, sound and saved preferences. Fix measured defects, compare identical scenarios and rerun affected tests plus final regression. |
+| Package the candidate | Build cleanly from documented inputs. Record the revision, build hash, dependencies, licenses and contributor roles. | Verify launch, fight, rematch and exit on a clean Windows setup. Keep uncleared material private. Record any missing permissions separately. |
+
+**Exit.** Attach one revision-specific report with commands, environment, pass/fail/skip counts, raw measurement references and remaining limitations. A failing, skipped or unavailable required check stays open. A working local build alone does not establish release readiness.
+
+## Phase 7 — Portfolio and permitted distribution
+
+**Next · ChatGPT for writing, Codex for verification.** Draft the README, architecture diagram, short gameplay demo, case study, résumé bullets and LinkedIn project entry from the same report. Show one timing or AI decision from input to outcome. Explain the original CMPM 146 team's work and the independent continuation separately.
+
+| Audience | Evidence to highlight |
+|---|---|
+| Software and systems engineering | Beat scheduling, frame-time measurements, automated regression checks and an actual defect reproduced and fixed. |
+| Defensive security | Validation at file boundaries, failure cases, least-privilege CI and a dependency inventory. Describe the exact protections tested. |
+| Full-stack engineering | Automated checks and release engineering here. Leave browser workflows and data refresh to ReadySetCitizen. |
+| AI engineering | Explain the bounded opponent model and baseline comparison. Leave classifier calibration research to the CS388 project. |
+
+**Exit.** Trace every metric to a run or published report. Verify links and credits. Prepare private drafts even if redistribution is blocked. Release only approved material after rights review and owner approval. Keep the repository private until separately authorized.
+
+## Scope decisions
+
+No new leaderboard, account system, multiplayer, standalone replay engine, extra content or AI rewrite. Reconsider only when a reproduced problem or a specific target role justifies the cost. Do not promise a speedup before measuring it.
+
+## Historical plans and detailed acceptance criteria
+
+The two phases above govern sequencing. Earlier status labels below are historical. Retain the detailed tests, rights restrictions and technical thresholds.
 
 ## Current state and findings
 
-**Latest owner playtest:** See Phase 5G below for the authoritative correction scope and order. The earlier combined Windows review passed 1 EditMode, 46 PlayMode and 16 Main checks at 1080p, but the physical playtest identified real usability and gameplay problems that reopen acceptance. The previous source/plan descriptions below are retained for history where superseded by 5G.
+**Earlier owner playtest.** See Phase 5G below for the original correction scope. The earlier combined Windows review passed 1 EditMode, 46 PlayMode and 16 Main checks at 1080p, but the physical playtest identified real usability and gameplay problems that reopen acceptance. The previous source/plan descriptions below are retained for history where superseded by 5G.
 
 - Phases 1–3 established a playable project, combat/match lifecycle and verified shared DSP beat scheduler/music analysis. Phase 4 implemented bounded statistical adaptive AI and seeded policy comparisons. Phase 5A selected cleared pixel art; Phase 5B integrated Echo Grove, fighters/animations, health and beat HUD, title/track/difficulty/guide/pause/result menus, normal and perfect guards, original combat sounds, settings and visual feedback.
 - The previous checkpoint passed 1 Edit Mode + 29 Play Mode tests before final presentation-only corrections; all 7 Main checks passed after corrections. All three track sweeps passed. The baseline is functionally verified, not final-quality gameplay acceptance.

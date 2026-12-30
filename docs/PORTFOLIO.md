@@ -1,6 +1,6 @@
 # BeatBrawler · Making a rhythm fighter predictable enough to learn
 
-Aleksandar Videv · Independent continuation of a UC Santa Cruz CMPM 146 team project · Unity, C#, Python
+Aleksandar Videv · Gameplay and systems engineering · Unity, C#, Python
 
 A player should be able to learn when to guard. The opponent should be able to learn that the player keeps guarding. The engineering problem is keeping those decisions on the same clock without letting the opponent see the player's next input.
 
@@ -39,4 +39,4 @@ The [Windows candidate](evidence/WINDOWS_3b66a4d.md) passed 72 Unity tests. The 
 
 ## Attribution
 
-The original class team built the prototype. My continuation focused on beat scheduling, opponent behavior, combat and interface revisions, and repeatable verification. [Asset and credit records](ASSET_PROVENANCE.md) govern distribution.
+I developed the core player mechanics and contributed to the UI in the [original collaboration](REPOSITORY_TRANSFER.md). My independent work focused on beat scheduling, opponent behavior, combat and interface revisions, and repeatable verification. [Asset and credit records](ASSET_PROVENANCE.md) govern distribution.

@@ -1,10 +1,10 @@
 # BeatBrawler development roadmap
 
-This timeline follows the project's engineering milestones from the original team prototype through the current private Windows candidate. The phases describe work across revisions. Later fixes and validation overlap earlier milestones.
+This timeline groups the work by engineering milestone. The original game already had beat-synchronized combat, music analysis and an adaptive opponent. The later phases document how I extended and tested those systems.
 
 | Phase | Engineering work | Status |
 |---|---|---|
-| 1 · Project recovery | Preserved the team prototype, audited scene references and established the independent development baseline. | Complete |
+| 1 · Player mechanics and UI | Developed core player mechanics, contributed to the original interface and audited the Unity scene for continued development. | Complete |
 | 2 · Combat foundation | Tested hit detection, guarding, movement, round resets and rematches. | Complete |
 | 3 · Rhythm engine | Scheduled actions against the audio clock and analyzed tracks in Python. | Complete |
 | 4 · Adaptive opponent | Compared action frequencies and transition models in seeded simulations. | Complete |
@@ -12,15 +12,15 @@ This timeline follows the project's engineering milestones from the original tea
 | 6 · Verification | Automated checks on Windows and Linux, packaged a Windows candidate and measured frame and beat timing. | Final checks open |
 | 7 · Presentation and distribution | Documented engineering decisions and results. Public distribution awaits approval. | In progress |
 
-## 1 · Recover the project
+## 1 · Develop player mechanics and establish a baseline
 
-Preserve the original CMPM 146 project and establish an independent workspace. The baseline audit inventoried scripts and package dependencies, checked script identifiers in the main scene and identified missing assets. [Project origins](REPOSITORY_TRANSFER.md) · [Historical baseline records](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/PROJECT_STATE.md)
+I developed the core player mechanics and contributed to the interface while the team integrated combat, music analysis and opponent behavior. When I continued independently, I inventoried scripts and package dependencies, checked the main scene’s script references and audited asset availability. [Original contributions](REPOSITORY_TRANSFER.md) · [Historical baseline records](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/PROJECT_STATE.md)
 
 ## 2 · Stabilize combat and match state
 
 Establish consistent damage, guard priority and round transitions. Add regression cases for both winners, movement, facing, changing tracks and stale inputs after rematches. The later knockout-only rules supersede the prototype's end-of-song behavior. [Original regression records](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/TEST_MATRIX.md)
 
-## 3 · Build the rhythm engine
+## 3 · Refine the rhythm engine
 
 Generate beat maps in Python, schedule beats on Unity's DSP clock and buffer player actions for a target beat. Define how pause, skipped beats and expired inputs interact. The original practice tracks and the later full-length match tracks serve different roles. [Rhythm design](RHYTHM_TIMING.md)
 
@@ -28,7 +28,7 @@ Generate beat maps in Python, schedule beats on Unity's DSP clock and buffer pla
 
 Estimate next-action probabilities from completed actions and compare against simpler policies using repeatable seeds. Test recovery, range, guards and movement in Unity separately from the statistical simulation. [AI benchmark](AI_BENCHMARK.md) · [Windows checkpoint](evidence/PHASE_4_WINDOWS_FINAL_2026-12-27.md)
 
-## 5 · Turn the prototype into a playable duel
+## 5 · Expand the playable game
 
 | Milestone | Result |
 |---|---|

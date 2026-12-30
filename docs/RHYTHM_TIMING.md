@@ -1,14 +1,14 @@
-# Phase 3 rhythm timing
+# Beat scheduling and input timing
 
 ## Play and calibrate
 
-The match menu offers Lantern Drift, Prism Drive and Voltage Rush. Slate Circuit, Copper Current and Static Relay were the original practice tracks. Their recordings remain unverified in the candidate. See the [Windows build notes](WINDOWS_RC.md).
+The match menu offers Lantern Drift, Prism Drive and Voltage Rush. Each track loops until knockout. See the [Windows build notes](WINDOWS_RC.md).
 
-Press J or K up to **200 ms before** the upcoming beat to queue an attack or guard. The latest eligible press replaces the earlier one and guard takes priority when both keys go down on the same frame. A press after a beat can only qualify for a future beat. If a frame hitch skips the targeted beat, its input expires. Escape pauses and resumes the duel. Pausing clears pending input and shifts future DSP deadlines by the pause duration.
+With the default bindings, tap J for a light attack, hold H through a beat and release in green for a heavy attack, or hold K to guard. A fresh guard within 75 ms of impact prevents damage. See the [control guide](QUICK_START.md) for remapping. Escape pauses and resumes the duel. Pausing clears pending input and shifts future DSP deadlines by the pause duration.
 
 `AudioSync.globalOffset` is an Inspector setting in seconds. Positive values shift gameplay later relative to the clip. The default is zero for the new tracks. The scheduler limits positive offset at the end of the track and adds count-in when an early first beat needs scheduling lead time. Scenario tests expose the observed DSP timestamp of gameplay dispatch and first physics damage separately. Output-device latency and perceived audiovisual alignment need local measurement.
 
-When the game catches up after a frame hitch, it dispatches the most recent due beat and counts the intervening beats as skipped. The beat ID, planned DSP timestamp, observed DSP timestamp, and next interval are available to AI and gameplay callbacks before they run. If the last beat is close to the clip end, the round allows up to 150 ms after that beat for physics contact.
+When the game catches up after a frame hitch, it dispatches the most recent due beat and counts the intervening beats as skipped. The beat ID, planned DSP timestamp, observed DSP timestamp, and next interval are available to AI and gameplay callbacks before they run. In a live match, the end of the music clip starts the next loop.
 
 ## Analyze a local track
 
@@ -41,4 +41,6 @@ dotnet run --project Tools/TimingCheck -- Assets/Songs/Phase3/*.json
 
 The standalone .NET 8 check compiles the same C# scheduler as Unity. It exercises fixed and variable intervals, clock calibration, a pause, invalid maps, early input, missed beats during a hitch, and dispatch at 30, 60, and 120 simulated FPS. It prints dispatch error, counts and end-to-start delay change. It uses simulated frame timestamps.
 
-In Unity 6000.1.13f1, run **Window → General → Test Runner → Play Mode**. `SupportedTrackCompletesAt60Fps` plays each imported track in a programmatic fight, checks its beat count and result, and reports p95 and maximum DSP dispatch delay. `ScheduledBeatPublishesTimingBeforePhysicsImpact` logs a separate hit timestamp. Record editor version, platform, frame cap, DSP buffer and audio output configuration for actual timing evidence.
+In Unity 6000.7.1f1, run **Window → General → Test Runner → Play Mode**. `SupportedTrackCompletesAt60Fps` checks six maps, including three that use silent fixtures in the Windows kit. Each programmatic fight checks its beat count and result, and reports p95 and maximum DSP dispatch delay. `ScheduledBeatPublishesTimingBeforePhysicsImpact` logs a separate hit timestamp. Record editor version, platform, frame cap, DSP buffer and audio output configuration for actual timing evidence.
+
+[Full engineering roadmap](ROADMAP.md)

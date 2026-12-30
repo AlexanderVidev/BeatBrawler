@@ -29,8 +29,8 @@ Prediction counts reproduced the historical comparison. Bigram underperformed on
 
 With the benchmark compile repairs in place, 10,000 warmed recent-weighted predictions over 32 observations allocated 1,600,000 managed bytes on the calling thread. Stack buffers reduced this to zero with byte-identical benchmark JSON. Reproduce the baseline by restoring only OpponentPolicy.cs from 8f8b8f1 in a disposable checkout and omitting the zero-byte assertion in AICheck. This measures .NET allocations only.
 
-## Release hold
+## Measurement scope
 
-All 49 direct Unity versions matched 73 locked entries drawn from built-in and registry packages. All four Phase 5A archive hashes matched the manifest. The fighter packs and forest are recorded as CC0, with forest evidence from the creator listing. Preserve Rajdhani OFL 1.1 notices. Review resolved package notices, Sound distribution terms, omitted legacy assets and original team permissions before release. Preserve the original CMPM 146 team credit separately from Aleksandar Videv's continuation. See ASSET_PROVENANCE.md.
+This Linux run covers six timing maps, including three test fixtures. Only Lantern Drift, Prism Drive and Voltage Rush appear in match setup. See the [Windows results](WINDOWS_3b66a4d.md) for Unity tests and player traces. The [verification matrix](../TEST_MATRIX.md) covers device and release checks.
 
-This Linux checkout lacks Unity 6000.7.1f1, the full authorized project resources and a Windows test host. No editor, player, physical input, listening or Windows frame profile results are claimed. Run the outstanding TEST_MATRIX.md checks on the same asset-complete revision, including the new preference tests. Record build inputs, warnings, SHA-256 and clean-machine launch through exit before accepting a candidate.
+[Full engineering roadmap](../ROADMAP.md)

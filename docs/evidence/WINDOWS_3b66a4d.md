@@ -1,4 +1,6 @@
-# Private Windows candidate 3b66a4d
+# BeatBrawler Windows results · 3b66a4d
+
+**72 Unity tests passed.** Across two recorded rounds, 125 beats dispatched without a skip or duplicate. See the [verification matrix](../TEST_MATRIX.md) for the scope of these measurements.
 
 The owner ran Build.cmd with Unity 6000.7.1f1 on Windows. The supplied console manifest for run `3b66a4d5-4jxzneid` records a completed package pending physical verification. The source digest matches the retained kit. Local review confirmed the executable and private ZIP hashes below and counted passing test cases in both Unity XML files.
 
@@ -36,3 +38,5 @@ Recalculated from the four CSV files in playtest ft46jdjt. The summary reference
 For each capture, beat indices run consecutively from zero. The skip fields and duplicate counters are zero. Sort each timing series and take rank ceil(0.95 × count) for p95. Mean FPS uses recorded frame count divided by summed frame duration. The session clocks include time outside those samples. Neither FPS figure represents an entire session or a hardware comparison.
 
 The profiler reported zero peak working set and unavailable allocation values. Exclude both from performance claims. Process CPU time lacks matching capture windows. Hardware, physical input, sound quality, clean-machine use and [distribution permissions](../ASSET_PROVENANCE.md) remain separate checks. See the [physical checklist](../WINDOWS_RC.md).
+
+[Full engineering roadmap](../ROADMAP.md)

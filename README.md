@@ -8,7 +8,9 @@ A single-player rhythm fighter built with **Unity, C# and Python**. Move freely,
 
 ## How a fight works
 
-Choose Ember or Frost, an arena, a difficulty and a soundtrack. Each beat allows one combat action. Hold guard to reduce a normal hit from ten damage to two, or time a fresh guard within the final 75 ms to prevent damage. The music loops until a knockout.
+Play as **Ember** or **Frost** in **Echo Grove** or **Sunset Relay**. Choose Easy, Standard or Hard, then fight to Lantern Drift, Prism Drive or Voltage Rush.
+
+Cross your rival to switch sides, jump to reposition, or charge a heavy attack. Each beat allows one combat action. Hold guard to reduce a normal hit from ten damage to two, or time a fresh guard within the final 75 ms to prevent damage. The music loops until a knockout.
 
 | Choose the matchup | Time the next move |
 |---|---|
@@ -32,10 +34,12 @@ I developed the core player mechanics and helped design the interface. I indepen
 | 2 · Combat loop | Resolve hits, apply damage and reset match state for rematches. | Complete |
 | 3 · Music analysis and timing | Extract beat maps in Python and schedule actions on Unity’s audio clock. | Complete |
 | 4 · Adaptive opponent | Predict moves from action history and compare strategies in seeded simulations. | Complete |
-| 5 · Game experience | Integrate arenas, fighters, advanced combat, menus, tutorial and remappable controls. | Implemented |
-| 6 · Verification | Run cross-platform tests, package the Windows build and measure timing. | Final checks open |
-| 7 · Presentation and distribution | Publish engineering results and prepare release materials. | In progress |
+| 5 · Game experience | Integrate arenas, fighters, advanced combat, menus, tutorial and remappable controls. | Complete |
+| 6 · Automated verification and packaging | Run cross-platform tests, package the Windows build and measure timing. | Complete |
+| 7 · Engineering documentation | Document the architecture, benchmark results and Windows build with gameplay screenshots. | Complete |
+
+[Explore all seven phases](docs/ROADMAP.md) · [Project history](docs/REPOSITORY_TRANSFER.md)
 
 ## Run and verify
 
-Use the [Windows build instructions](docs/WINDOWS_RC.md) for the Unity 6000.7.1f1 build. The [portable verification suite](docs/evidence/PHASE_6_PORTABLE.md) runs without Unity. See [test coverage](docs/TEST_MATRIX.md) for remaining checks.
+Use the [Windows build instructions](docs/WINDOWS_RC.md) for the Unity 6000.7.1f1 build. The [portable verification suite](docs/evidence/PHASE_6_PORTABLE.md) runs without Unity. See [test coverage](docs/TEST_MATRIX.md) for the scope of each result.

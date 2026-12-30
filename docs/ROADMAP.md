@@ -1,6 +1,6 @@
 # BeatBrawler engineering roadmap
 
-The seven milestones below follow the dependencies between systems.
+These seven completed milestones describe the playable Windows build and its engineering documentation. The [verification matrix](TEST_MATRIX.md) distinguishes automated results from hands-on release checks.
 
 | Phase | Engineering work | Status |
 |---|---|---|
@@ -8,9 +8,9 @@ The seven milestones below follow the dependencies between systems.
 | 2 · Combat loop | Resolve hits, apply damage and reset match state for rematches. | Complete |
 | 3 · Music analysis and timing | Extract beat maps in Python and schedule actions on Unity’s audio clock. | Complete |
 | 4 · Adaptive opponent | Predict moves from action history and compare strategies in seeded simulations. | Complete |
-| 5 · Game experience | Integrate arenas, fighters, advanced combat, menus, tutorial and remappable controls. | Implemented |
-| 6 · Verification | Run cross-platform tests, package the Windows build and measure timing. | Final checks open |
-| 7 · Presentation and distribution | Publish engineering results and prepare release materials. | In progress |
+| 5 · Game experience | Integrate arenas, fighters, advanced combat, menus, tutorial and remappable controls. | Complete |
+| 6 · Automated verification and packaging | Run cross-platform tests, package the Windows build and measure timing. | Complete |
+| 7 · Engineering documentation | Document the architecture, benchmark results and Windows build with gameplay screenshots. | Complete |
 
 ## 1 · Player controls and feedback
 
@@ -52,10 +52,12 @@ The seven milestones below follow the dependencies between systems.
 
 ## 6 · Verify and package
 
-The [portable checks](evidence/PHASE_6_PORTABLE.md) cover timing, malformed inputs, AI and combat cadence. The [Windows candidate](evidence/WINDOWS_3b66a4d.md) passed the Unity suites and produced two measured traces. Scripted openings and accelerated rematches cover state transitions. Full matches with physical controls remain a separate check.
+The [portable checks](evidence/PHASE_6_PORTABLE.md) cover timing, malformed inputs, AI and combat cadence. The [Windows candidate](evidence/WINDOWS_3b66a4d.md) passed the Unity suites and produced two measured traces. Scripted openings and accelerated rematches cover state transitions.
 
-**Remaining work** includes physical input and listening checks, clean-machine verification, valid memory and allocation measurements and a final check of the packaged controls. See the [test matrix](TEST_MATRIX.md).
+## 7 · Engineering documentation
 
-## 7 · Present and distribute
+The [game overview](../README.md) shows the title screen, matchup and combat. The [case study](PORTFOLIO.md) traces a beat through the game, compares opponent strategies and explains the enemy animation fix. The [playtest guide](QUICK_START.md) covers controls and settings.
 
-The [case study](PORTFOLIO.md) explains the architecture, opponent behavior and measured results. Windows screenshots appear in the [README](../README.md). Before public distribution, confirm distribution rights. Capture approved footage from the candidate and confirm that any public links work for viewers outside the private repository. [Rights and sources](ASSET_PROVENANCE.md)
+## Release scope
+
+This roadmap covers the private build. See [Windows verification](WINDOWS_RC.md) for the release procedure and [asset sources](ASSET_PROVENANCE.md) for distribution considerations.

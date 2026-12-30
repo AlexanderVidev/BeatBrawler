@@ -1,5 +1,9 @@
 # Project state — 2026-12-25
 
+## Phase 5G.12 — Tutorial exit (2026-12-29)
+
+Play opens Fight Setup. How to Play returns to the guide. Both pointer routes passed in the Windows player using a forced lesson ending. Full lesson progression and editor tests remain to be rerun.
+
 ## Phase 5G.11 — Encore menus and Fight Setup V2 (2026-12-29)
 
 The approved interface combines the Encore title, guide, fighter selection, pause and results screens with the live map preview. Select a soundtrack, then press Fight. The segmented HUD stays in place. Resume now works even when the system denies preference writes.

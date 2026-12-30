@@ -1148,18 +1148,18 @@ public class Phase4MainSceneChecks
         CaptureVisual($"trained-{side}");
         yield return null;
         var menu=gm.GetComponent<MatchMenuView>();
-        CheckOptions(menu,"REPLAY TUTORIAL","HOW TO PLAY");
-        if(side<0)
+        CheckOptions(menu,"PLAY","HOW TO PLAY");
+        if(side<0) ClickOption(menu,"PLAY");
+        else
         {
-            ClickOption(menu,"REPLAY TUTORIAL");
-            Assert.AreEqual(TrainingLesson.Step.Move,gm.Lesson.Current);
-            gm.PauseFight();
-            gm.ReturnToTrackSelection();
+            ClickOption(menu,"HOW TO PLAY");
+            Assert.IsTrue(menu.GuideVisible);
+            ClickOption(menu,"BACK");
+            ClickOption(menu,"PLAY");
         }
-        else ClickOption(menu,"HOW TO PLAY");
-        Assert.IsTrue(menu.GuideVisible);
-        ClickOption(menu,"BACK");
-        ClickOption(menu,"PLAY");
+        Assert.IsNull(gm.Lesson);
+        Assert.IsTrue(gm.songMenuPanel.activeSelf);
+        Assert.IsFalse(gm.victoryPanel.activeSelf);
         Assert.IsTrue(gm.LaunchFullTrack(gm.songLibrary[3]));
         Assert.IsNull(gm.Lesson);
     }

@@ -1,5 +1,17 @@
 # Verification matrix
 
+## Phase 5G.14 — Windows player review
+
+2026-12-29, gameplay based on 6915158, Unity 6000.7.1f1, Windows D3D11. The editor exited during licensing. The following is supplemental player evidence, not a Unity Test Runner report.
+
+- Used a private copy of the staged Matchup player. Recompiled the gameplay assembly with local Roslyn, the test sources and NUnit. A temporary coroutine driver ran setup, cases and teardown, including parameter combinations. For nine reruns, redirected NUnit TestContext output to Debug.Log. The six real-time track tests used the corresponding loaded Main clips and maps in place of the editor AssetDatabase. No assertions were bypassed.
+- 105 of 106 distinct checks passed across runs. Count each final case once across the 720p suite and focused reruns. The settings case expected music 0.37 after Resume. PlayerPrefs rejected the write. The pause menu remained usable. The new independent results case exercised win, loss, draw, rematch and title. Navigation and result checks ran at 720p and 1080p. Hidden-window screenshots were black, so they cannot establish visual acceptance.
+- Both full tutorials returned to the guide. Tested all 36 full-track, map, fighter and difficulty setups. Both edge checks reported zero player drift. Both repeat-attack trials and both retreat-bait trials lost. Timed guarding and striking won with 36 HP. These scripted trials do not establish subjective balance.
+- Both rival skins held Move through eight draws of one movement tick and returned to Idle on a stationary tick. In a disposable negative control that resampled every draw, the new test failed on the second draw as expected. The control change is absent from the game.
+- All six 60 FPS track cases completed with 967 total beats, no duplicates or skips, and per-track p95 dispatch delay of 20.24–20.53 ms. The shortened runtime loop probe passed. Maximum measured seam sample deltas for Lantern Drift, Prism Drive and Voltage Rush were 0.000458, 0.001282 and 0.005157. Listening is still required.
+- Ran `python -m unittest discover -s Tools -v` and `python Tools/baseline_audit.py` in the staged project. Nine passed, two skipped for missing librosa, static audit passed. Compiled Tools/CombatCadenceCheck, TimingCheck and AICheck with Roslyn against .NET 10.0.16 references. All three exited successfully after replacing obsolete contact-limit assumptions. Cadence used 30 seeds × 2,000 beats per difficulty. Timing used all six maps, AI used the three Phase 3 maps.
+- Separate playable copy uses the existing standalone shell and a fresh gameplay-only assembly (five compiler warnings, no errors). Startup reached input initialization and scene load without a managed exception. Unity network endpoints were unavailable. No executable or media is included here.
+
 ## Phase 5G owner playtest regression additions — pending (2026-12-28)
 
 The following acceptance cases supersede conflicting previous practice-menu, charge-deferral and Time Up expectations. Do not erase historical test reports. No new game run was performed for this plan.

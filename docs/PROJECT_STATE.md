@@ -1,4 +1,10 @@
-# Project state — 2026-12-25
+# Project state — 2026-12-29
+
+## Phase 5G.14 — Windows gameplay review
+
+The 5G.13 game is unchanged. Keep the approved Encore screens, automatic tutorial return and separate J/H attacks. The updated AI benchmark and supplemental Main tests cover crossover, the one-row title, all three outcomes and repeated draws of each rival skin. See [verification details](TEST_MATRIX.md#phase-5g14--windows-player-review).
+
+The Windows player rejected preference writes in the restricted session. The dedicated test still requires real PlayerPrefs readback. Verify music, effects, coaching and reduced motion on a normal Windows launch, after resume, rematch and relaunch. The owner still needs to play both sides, check walking, timing and combat feel, and listen through loop boundaries. Rerun licensed Unity tests and the two missing analyzer tests before closing 5G. Phase 6 remains on hold.
 
 ## Phase 5G.13 — Automatic tutorial exit and enemy movement (2026-12-29)
 

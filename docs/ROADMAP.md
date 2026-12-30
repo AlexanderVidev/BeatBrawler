@@ -1,7 +1,7 @@
 # Beat Brawler — consolidated product roadmap V3.1
 
-**Updated:** 2026-12-28 · **Current:** Phase 5G owner playtest corrections; Phase 6 is gated.
-**Source baseline:** `aa5b3de` (63/63 final Unity checks and subsequent owner playtest).  
+**Updated** 2026-12-30 · **Current phase** 6A checks complete, final gameplay acceptance and release QA open.
+**Historical source baseline:** `aa5b3de` (63/63 final Unity checks and subsequent owner playtest).  
 This is the current, complete roadmap for the original Unity/C# rhythm fighter. It supersedes conflicting scope and sequencing in the historical V2.0 plan and V3.1 schedule; the V3.1 engineering workflow, test discipline, authorship and release-permission constraints stay in force.
 
 ## Current state and findings
@@ -29,8 +29,8 @@ This is the current, complete roadmap for the original Unity/C# rhythm fighter. 
 | 5D — Combat feel & adaptive AI 2.0 | Implemented; owner-confirmed balance defects, 5G | Fair range, readable defense, responsive combat, genuinely adaptive opponent; charge trial | Codex medium/high for AI |
 | 5E — Music, arenas & fighter choice | Automated pass; map/selection and match flow reopened in 5G | Longer cleared tracks, small map selection and selectable fighters | Codex medium / ChatGPT creative |
 | 5F — Final presentation & integration | Automated pass; presentation and tutorial reopened in 5G | Premium cohesive UI, clean HUD, effects, training and real whole-game playtest | Codex medium / ChatGPT review |
-| 5G — Owner playtest corrections | **Next / pending implementation** | Grounding, fair combat, charge, clean menus, distinct maps, KO-only matches and impact feedback | Codex medium/high |
-| 6 — QA, performance & release candidate | Planned; gated by 5G | Regression/benchmarks, clean Windows build, accessibility and reproducibility | Codex medium |
+| 5G — Owner playtest corrections | Implemented, hands-on acceptance open | Grounding, fair combat, charge, clean menus, distinct maps, KO-only matches and impact feedback | Codex medium/high |
+| 6 — QA, performance & release candidate | 6A checks complete, release candidate pending | Regression/benchmarks, clean Windows build, accessibility and reproducibility | Codex medium |
 | 7A — Distribution | Planned, permission-gated | Authorized clean build/source release | Codex low/medium |
 | 7B — Portfolio | Planned | README, demo, case study, résumé and LinkedIn | ChatGPT low/medium |
 
@@ -216,7 +216,7 @@ Still defer online multiplayer, story/campaign, complex progression, large roste
 
 **5G.11–12:** Owner approved Encore and Fight Setup V2. 5G.13 supersedes the two-button tutorial exit.
 
-**Immediate task:** Finish physical controls and audio checks, verify settings persistence and rerun the updated regression suite before Phase 6. Keep J/H as the default.
+**Next steps** — Confirm keyboard controls, enemy walking, difficulty, audio loops and settings across restarts. Profile normal gameplay and rerun the current regression suite. Verify the clean Windows package and distribution rights before publication.
 
 
 Windows standalone player build succeeded: 0 errors, 9 warnings, 118,703,685 bytes; `outputs/BeatBrawler-5G9/BeatBrawler.exe` in the local verification workspace. Previous 5G.8 build preserved. Executable startup is not independently smoke-tested in this revision; prior 5G.8 startup passed. No build binaries committed.

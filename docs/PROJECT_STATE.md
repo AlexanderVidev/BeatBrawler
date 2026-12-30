@@ -1,4 +1,6 @@
-# Project state — 2026-12-25
+# Project state — 2026-12-30
+
+The current Windows build includes customizable controls and the sound effects preview. Keep the feature set stable during final playtesting. The remaining work is listed in the [roadmap](ROADMAP.md). Earlier entries below describe their respective checkpoints.
 
 ## Keyboard controls and effects preview — 2026-12-29
 

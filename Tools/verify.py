@@ -14,8 +14,8 @@ os.chdir(ROOT)
 OUT = Path("verification")
 OUT.mkdir(exist_ok=True)
 os.environ["DOTNET_NOLOGO"] = "1"
-old = sorted(Path("Assets/Songs/Phase3").glob("*.json"))
-current = sorted(Path("Assets/Resources/Phase5E").glob("*-map.json"))
+old = sorted(Path("Assets/Songs/PracticeMaps").glob("*.json"))
+current = sorted(Path("Assets/Resources/MatchMusic").glob("*-map.json"))
 
 
 def require(condition, message):
@@ -50,7 +50,7 @@ def assets():
     for name, version in direct.items():
         require(locked[name]["version"] == version, f"Dependency mismatch {name}")
     report["packages"] = {"direct": len(direct), "locked": len(locked)}
-    base = Path("ThirdParty/Phase5A")
+    base = Path("ThirdParty/ArtSources")
     archives = json.loads((base / "manifest.json").read_text())["archives"]
     require(len(archives) == 4, "Incomplete archive manifest")
     for entry in archives:

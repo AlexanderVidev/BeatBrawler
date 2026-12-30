@@ -15,7 +15,7 @@ class LoopTests(unittest.TestCase):
         code = (ROOT / "Assets/Scripts/Gameplay/GameManager.cs").read_text(encoding="utf8")
         tracks = re.findall(r'\("([a-z-]+)",\s*"[^"]+",\s*[.\d]+f,\s*(\d+),\s*(\d+)\)', code)
         self.assertEqual(len(tracks), 3)
-        base = ROOT / "Assets/Resources/Phase5E"
+        base = ROOT / "Assets/Resources/MatchMusic"
         for name, first, end in tracks:
             with self.subTest(track=name):
                 first, end = int(first), int(end)

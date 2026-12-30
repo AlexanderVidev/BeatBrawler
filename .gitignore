@@ -110,7 +110,7 @@ __pycache__/
 /Tools/AICheck/bin/
 /Tools/AICheck/obj/
 
-# Derived from the verified Phase 5A archives by Tools/stage_echo.py
+# Derived from the verified art archives by Tools/stage_game_art.py
 /Assets/Resources/EchoGrove/
 /Assets/Resources/EchoGrove.meta
 
@@ -118,3 +118,12 @@ __pycache__/
 /Tools/CombatCadenceCheck/bin/
 /Tools/CombatCadenceCheck/obj/
 /verification/
+
+# Local builds and credentials
+.env
+.env.*
+!.env.example
+*.pfx
+*.keystore
+*.pem
+*.ulf

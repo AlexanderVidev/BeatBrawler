@@ -1166,7 +1166,7 @@ public class MatchTests
     public IEnumerator SupportedTrackCompletesAt60Fps([ValueSource(nameof(SupportedTracks))] string track)
     {
         bool full = System.Array.IndexOf(SupportedTracks,track)>=3;
-        string path = (full ? "Assets/Resources/Phase5E/" : "Assets/Songs/Phase3/") + track;
+        string path = (full ? "Assets/Resources/MatchMusic/" : "Assets/Songs/PracticeMaps/") + track;
         var clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".ogg");
         var map = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(path + (full ? "-map.json" : ".json"));
         Assert.That(map, Is.Not.Null);

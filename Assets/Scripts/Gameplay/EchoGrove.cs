@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// Local CC0 sheet import. Tools/stage_echo.py verifies source hashes.
+// Local CC0 sheet import. Tools/stage_game_art.py verifies source hashes.
 public sealed class EchoGrove : MonoBehaviour
 {
     readonly List<Object> owned = new();

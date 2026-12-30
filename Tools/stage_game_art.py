@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from zipfile import ZipFile
 
-source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("ThirdParty/Phase5A")
+source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("ThirdParty/ArtSources")
 output = Path("Assets/Resources/EchoGrove")
 archives = [
     ("Martial Hero 3", "45ca3c5f89e7fdbdff1e1fd0b5c67db2ecaa8ad6ca061fd7f5ac740db18a8696"),

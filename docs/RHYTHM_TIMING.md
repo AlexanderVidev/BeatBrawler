@@ -2,7 +2,7 @@
 
 ## Play and calibrate
 
-The match menu offers Lantern Drift, Prism Drive and Voltage Rush. Each track loops until knockout. See the [Windows build notes](WINDOWS_RC.md).
+The match menu offers Lantern Drift, Prism Drive and Voltage Rush. Each track loops until knockout. See the [Windows build notes](WINDOWS_BUILD.md).
 
 With the default bindings, tap J for a light attack, hold H through a beat and release in green for a heavy attack, or hold K to guard. A fresh guard within 75 ms of impact prevents damage. See the [control guide](QUICK_START.md) for remapping. Escape pauses and resumes the duel. Pausing clears pending input and shifts future DSP deadlines by the pause duration.
 
@@ -36,7 +36,7 @@ python Tools/audio_analyzer.py --input /path/to/local-audio.ogg --output /path/t
 
 ```sh
 python -m unittest discover -s Tools -p 'test_*.py' -v
-dotnet run --project Tools/TimingCheck -- Assets/Songs/Phase3/*.json
+dotnet run --project Tools/TimingCheck -- Assets/Songs/PracticeMaps/*.json
 ```
 
 The standalone .NET 8 check compiles the same C# scheduler as Unity. It exercises fixed and variable intervals, clock calibration, a pause, invalid maps, early input, missed beats during a hitch, and dispatch at 30, 60, and 120 simulated FPS. It prints dispatch error, counts and end-to-start delay change. It uses simulated frame timestamps.

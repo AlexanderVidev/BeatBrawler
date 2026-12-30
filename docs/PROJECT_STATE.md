@@ -1,6 +1,6 @@
 # Project state — 2026-12-30
 
-Phase 6 is active. The build includes remappable controls and a sound effects preview. The next implementation task is one portable regression command shared by local development and CI. Combine the remaining Windows playtest, profiling and candidate checks in the same phase. Phase 7 consumes the verified results for the portfolio and permitted release. See the [roadmap](ROADMAP.md) and [verification matrix](TEST_MATRIX.md). The plan does not mark these checks complete.
+Phase 6 is active. The build includes remappable controls and a sound effects preview. The [portable suite](evidence/PHASE_6_PORTABLE.md) passed locally and in GitHub Actions. Unity and Windows acceptance remains open. Combine the remaining Windows playtest, profiling and candidate checks in the same phase. Phase 7 consumes the verified results for the portfolio and permitted release. See the [roadmap](ROADMAP.md) and [verification matrix](TEST_MATRIX.md). The plan does not mark these checks complete.
 
 ## Keyboard controls and effects preview — 2026-12-29
 

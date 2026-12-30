@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Phase 6 portable repairs
+
+AICheck referenced removed collision clamping. CombatCadenceCheck lacked Unity key labels. Both compile again and run in the portable suite. Invalid volume and binding persistence have regression tests awaiting Unity. See [verification](evidence/PHASE_6_PORTABLE.md).
+
 ## Latest owner playtest — Phase 5G (2026-12-28)
 
 Reviewed build: `aa5b3de`. See [Phase 5G roadmap](ROADMAP.md#phase-5g--owner-playtest-corrections-current-execution-plan). All owner-reported items remain subject to the combined acceptance gate. BB-016 has an implemented and Windows-verified automated repair; the original physical trigger remains unconfirmed. BB-026/027 have targeted Windows and proxy verification, but full playtest acceptance remains open.

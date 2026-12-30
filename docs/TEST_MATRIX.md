@@ -1,12 +1,13 @@
 # Verification matrix
 
-## Phase 6 evidence checklist — planned
+## Phase 6 evidence checklist — [portable results](evidence/PHASE_6_PORTABLE.md)
 
 For each run record commit, tool versions, command, fixture or seed, platform, result, skip reason and artifact location. Keep CI simulation measurements and live Windows measurements in separate rows.
 
-- [ ] Clean checkout runs portable tests. Inject one known failing fixture in a temporary copy to verify failure propagation. Confirm a clean rerun and archive the CI summary.
-- [ ] Compare the opponent against fixed baselines on the same seeds and player profiles. Record sample sizes, decisions and fight outcomes.
-- [ ] Validate all six timing maps at controlled 60 FPS. Require p95 beat error at most 33 ms and zero missing or duplicate beats. Report 30/120 FPS and hitch behavior separately.
+- [x] Clean checkout passed locally and a deliberately invalid BPM failed.
+- [x] [Hosted CI](https://github.com/AlexanderVidev/BeatBrawler/actions/runs/52717559703) passed and uploaded portable-results.
+- [x] Compare the opponent against fixed baselines on the same seeds and player profiles. Record sample sizes, decisions and fight outcomes.
+- [x] Validate all six timing maps at controlled 60 FPS. Require p95 beat error at most 33 ms and zero missing or duplicate beats. Report 30/120 FPS and hitch behavior separately.
 - [ ] Run current EditMode, PlayMode and Main checks. Cover 36 launch combinations (2 maps × 2 fighters × 3 tracks × 3 difficulty levels), both KO directions, the tutorial return and 20 consecutive rematches. Distinguish scripted openings from full fights.
 - [ ] Profile representative normal fights at 720p and 1080p on documented hardware. Record median and p95 frame time, CPU, peak memory and GC allocation rate. Use matching settings for any before/after comparison.
 - [ ] Check real keyboard input, binding conflicts, restart persistence, walking at high render rates, guard timing, music loops, sound mix and reduced motion. Retest the packaged Windows candidate.

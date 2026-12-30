@@ -5,8 +5,11 @@ internal enum CombatCue { Swing, Hit, Block, PerfectBlock, Knockout, Charge, Hea
 
 internal static class PresentationSettings
 {
-    private static float music = Mathf.Clamp01(PlayerPrefs.GetFloat("BB.music",.8f));
-    private static float effects = Mathf.Clamp01(PlayerPrefs.GetFloat("BB.effects",.52f));
+    internal static float Volume(float value, float fallback) =>
+        float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp01(value);
+
+    private static float music = Volume(PlayerPrefs.GetFloat("BB.music",.8f), .8f);
+    private static float effects = Volume(PlayerPrefs.GetFloat("BB.effects",.52f), .52f);
     internal static bool Coaching {get;set;} = PlayerPrefs.GetInt("BB.coach",0)!=0;
     internal static void Save()
     {
@@ -16,8 +19,8 @@ internal static class PresentationSettings
         PlayerPrefs.SetInt("BB.reduced",ReducedEffects?1:0);
         PlayerPrefs.Save();
     }
-    internal static float Music { get => music; set => music = Mathf.Clamp01(value); }
-    internal static float Effects { get => effects; set => effects = Mathf.Clamp01(value); }
+    internal static float Music { get => music; set => music = Volume(value, .8f); }
+    internal static float Effects { get => effects; set => effects = Volume(value, .52f); }
     internal static bool ReducedEffects { get; set; } = PlayerPrefs.GetInt("BB.reduced",0)!=0;
 }
 

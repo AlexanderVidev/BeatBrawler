@@ -117,3 +117,4 @@ __pycache__/
 # Standalone combat cadence check
 /Tools/CombatCadenceCheck/bin/
 /Tools/CombatCadenceCheck/obj/
+/verification/

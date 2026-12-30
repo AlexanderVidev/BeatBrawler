@@ -7,6 +7,31 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
+public class PreferenceTests
+{
+    [Test]
+    public void RejectsDamagedBindingsAtomically()
+    {
+        Assert.IsTrue(Bindings.TryDecode("A,D,Space,J,H,K,Escape", out var valid));
+        Assert.AreEqual(KeyCode.J, valid[3]);
+        foreach (string value in new[] { null, "", "A,D", new string(',', 129),
+            "A,D,Space,J,H,A,Escape", "97,D,Space,J,H,K,Escape", "Escape,D,Space,J,H,K,A" })
+        {
+            Assert.IsFalse(Bindings.TryDecode(value, out var result));
+            Assert.IsNull(result);
+        }
+    }
+
+    [Test]
+    public void RejectsNonFiniteVolume()
+    {
+        foreach (float value in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+            Assert.AreEqual(.52f, PresentationSettings.Volume(value, .52f));
+        Assert.AreEqual(1f, PresentationSettings.Volume(2f, .52f));
+        Assert.AreEqual(0f, PresentationSettings.Volume(-1f, .52f));
+    }
+}
+
 public class MatchTests
 {
     private GameObject fixture;

@@ -263,21 +263,40 @@ internal static class Bindings
     {
         if(!Application.isEditor && System.IO.File.Exists(LocalFile))
         {
-            try { return System.IO.File.ReadAllText(LocalFile); }
+            try
+            {
+                using (var reader = System.IO.File.OpenText(LocalFile))
+                {
+                    var buffer = new char[MaxLength + 1];
+                    int count = reader.ReadBlock(buffer, 0, buffer.Length);
+                    if (count <= MaxLength) return new string(buffer, 0, count);
+                }
+            }
             catch(System.Exception e) when(e is System.IO.IOException || e is System.UnauthorizedAccessException) { }
         }
         return PlayerPrefs.GetString(Pref,"");
     }
+    const int MaxLength = 128;
     static Bindings()
     {
-        var saved=Load().Split(',');
-        if(saved.Length!=keys.Length) return;
-        for(int i=0;i<keys.Length;i++)
+        if (TryDecode(Load(), out var decoded)) decoded.CopyTo(keys, 0);
+    }
+
+    internal static bool TryDecode(string value, out KeyCode[] decoded)
+    {
+        decoded = null;
+        if (string.IsNullOrEmpty(value) || value.Length > MaxLength) return false;
+        var saved = value.Split(',');
+        if (saved.Length != defaults.Length) return false;
+        var candidate = new KeyCode[saved.Length];
+        for (int i = 0; i < saved.Length; i++)
         {
-            if(!System.Enum.TryParse(saved[i],out KeyCode k) || !Allowed(k,i) || System.Array.IndexOf(keys,k,0,i)>=0)
-            { defaults.CopyTo(keys,0); return; }
-            keys[i]=k;
+            if (!System.Enum.TryParse(saved[i], out KeyCode key) || key.ToString() != saved[i] ||
+                !Allowed(key, i) || System.Array.IndexOf(candidate, key, 0, i) >= 0) return false;
+            candidate[i] = key;
         }
+        decoded = candidate;
+        return true;
     }
     internal static KeyCode Jump=>keys[2];
     internal static KeyCode Strike=>keys[3];
@@ -298,6 +317,7 @@ internal static class Bindings
         k==KeyCode.Space || k==KeyCode.LeftShift || k==KeyCode.RightShift || (i==6 && k==KeyCode.Escape);
     internal static string Assign(int i,KeyCode key)
     {
+        if(i < 0 || i >= keys.Length) return "Unknown action.";
         if(!Allowed(key,i)) return "Use a letter, number, arrow, Shift or Space.";
         int other=System.Array.IndexOf(keys,key);
         if(other>=0 && other!=i) return Name(other)+" is assigned to "+Actions[other]+".";

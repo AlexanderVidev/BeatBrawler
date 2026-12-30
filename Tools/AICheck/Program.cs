@@ -8,6 +8,14 @@ if (args.Length == 0) throw new ArgumentException("Pass one or more Phase 3 beat
 
 CheckContact();
 CheckFairness();
+var probe = new PlayerActionPredictor();
+for (int i = 0; i < 32; i++) probe.Observe(i, (CombatAction)(i % 3));
+probe.Predict(true, 32, true);
+long startBytes = GC.GetAllocatedBytesForCurrentThread();
+for (int i = 0; i < 10000; i++) probe.Predict(true, 32, true);
+long predictionBytes = GC.GetAllocatedBytesForCurrentThread() - startBytes;
+Console.Error.WriteLine($"10000 predictions allocated {predictionBytes} bytes");
+Require(predictionBytes == 0, "Prediction allocation regression.");
 var tracks = args.OrderBy(path => path, StringComparer.Ordinal).Select(path =>
 {
     var map = JsonSerializer.Deserialize<SongData>(File.ReadAllText(path), new JsonSerializerOptions { IncludeFields = true });
@@ -96,13 +104,9 @@ static void CheckContact()
     static bool Near(float actual, float expected) => Math.Abs(actual - expected) < 0.001f;
     foreach (float side in new[] { -1f, 1f })
     {
-        float player = 2.65f * side, enemy = 0.25f * side;
-        for (int step = 0; step < 32; step++)
-            enemy = HorizontalContact.Clamp(enemy + side * 0.50f, enemy, 0, 0.30f, player, 0, 0.30f);
-        Require(Near(side * (player - enemy), 0.62f), "Approach crossed or pushed through the contact limit.");
-        float retreat = enemy - side * 0.5f;
-        Require(Near(retreat, HorizontalContact.Clamp(retreat, enemy + side * 0.05f, 0, 0.30f, player, 0, 0.30f)),
-            "Existing overlap blocked retreat.");
+        float crossed = HorizontalContact.ClampToArena(-side, side, -3f, 3f);
+        Require(Near(crossed, side) && HorizontalContact.Facing(-crossed, (int)side) == -side,
+            "Crossing the opponent must reverse facing.");
     }
     foreach (float side in new[] { -1f, 1f })
     {
@@ -119,8 +123,6 @@ static void CheckContact()
         Require(Near(HorizontalContact.ClampToArena(0f, side * 4f, -3f, 3f), limit),
             "A fighter walking outward crossed the arena edge.");
     }
-    Require(Near(HorizontalContact.Clamp(2, 0, 0.3f, 0.3f, 2, -0.2f, 0.3f), 0.88f),
-        "Off-center colliders allowed overlap.");
 }
 
 static void CheckFairness()

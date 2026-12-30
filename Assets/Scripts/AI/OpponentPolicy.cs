@@ -39,8 +39,10 @@ internal sealed class PlayerActionPredictor
 
     internal ActionPrediction Predict(bool useTransitions, int upcomingBeat, bool recent = false)
     {
-        var frequencies = new double[3];
-        var transitions = new double[3, 3];
+        Span<double> frequencies = stackalloc double[3];
+        Span<double> transitions = stackalloc double[9];
+        frequencies.Clear();
+        transitions.Clear();
         int last = 0, previousBeat = -2;
         double count = 0;
         foreach (var observation in history)
@@ -55,11 +57,11 @@ internal sealed class PlayerActionPredictor
                 for (int i=0; i<3; i++)
                 {
                     frequencies[i] *= .87;
-                    for (int j=0; j<3; j++) transitions[i,j] *= .87;
+                    for (int j=0; j<3; j++) transitions[i * 3 + j] *= .87;
                 }
             }
             frequencies[current]++;
-            if (observation.beat == previousBeat + 1) transitions[last, current]++;
+            if (observation.beat == previousBeat + 1) transitions[last * 3 + current]++;
             last = current;
             previousBeat = observation.beat;
             count++;
@@ -69,11 +71,11 @@ internal sealed class PlayerActionPredictor
         double guard = (frequencies[(int)CombatAction.Guard] + 1d) / (count + 3);
         if (!useTransitions || previousBeat != upcomingBeat - 1) return new ActionPrediction(attack, guard);
 
-        double rowTotal = transitions[last, 0] + transitions[last, 1] + transitions[last, 2];
+        double rowTotal = transitions[last * 3 + 0] + transitions[last * 3 + 1] + transitions[last * 3 + 2];
         const double backoffWeight = 4;
         return new ActionPrediction(
-            (transitions[last, (int)CombatAction.Attack] + backoffWeight * attack) / (rowTotal + backoffWeight),
-            (transitions[last, (int)CombatAction.Guard] + backoffWeight * guard) / (rowTotal + backoffWeight));
+            (transitions[last * 3 + (int)CombatAction.Attack] + backoffWeight * attack) / (rowTotal + backoffWeight),
+            (transitions[last * 3 + (int)CombatAction.Guard] + backoffWeight * guard) / (rowTotal + backoffWeight));
     }
 }
 

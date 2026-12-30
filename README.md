@@ -4,15 +4,25 @@ A Unity/C# rhythm-based fighting game with beat-synchronized actions and an adap
 
 Originally developed as a CMPM 146 team project. This is Aleksandar Videv's independent continuation, not a claim of sole authorship of the original project. Historical contributor credit and release permissions are tracked in the project records.
 
+## Play a match
+
+Choose Ember or Frost, pick Echo Grove or Sunset Relay, and select Easy, Standard or Hard. Fight to a knockout on **Lantern Drift**, **Prism Drive** or **Voltage Rush**. The track loops until the fight ends.
+
+Move through your opponent to change sides. Time a light attack, charge a heavy attack or guard just before impact. The tutorial walks through each move. Settings and Pause share keyboard remapping, music and effects volume, reduced motion and coaching.
+
+## How the opponent adapts
+
+The opponent uses up to 32 completed beat observations to estimate what the player will do next. It combines action frequencies with transitions between consecutive actions. Difficulty changes how it responds to repeated attacks, blocks and recovery opportunities.
+
+- [AI benchmark](docs/AI_BENCHMARK.md) covers earlier seeded simulations and their limits.
+- [Rhythm timing](docs/RHYTHM_TIMING.md) describes the beat scheduler and analyzer.
+
 ## Development status
-Phases 1–5B established the working Windows Unity 6.7 LTS baseline, beat engine, adaptive AI, Echo Grove visual integration, normal/precise guard, menus, HUD and combat effects. Latest guard checkpoint passed 30 checked-in Unity cases before presentation-only corrections, then 7/7 supplemental Main cases after corrections. The expanded product roadmap is active: next home-menu polish, full arena traversal and crossover, jumping, combat and AI improvements, longer music, modest map/fighter selection, final presentation and full QA. The current playable baseline is not a release candidate.
 
-- Unity: follow `ProjectSettings/ProjectVersion.txt` for the checked-out revision. The verified version is 6000.7.1f1 (Unity 6.7 LTS), using URP 17.7.0.
-- Local setup and controls: [Quick start](docs/QUICK_START.md)
-- Roadmap: [Complete current roadmap V3.0](docs/ROADMAP.md) · [Phase schedule](docs/PHASE_SCHEDULE.md) · [Historical project plan](docs/PROJECT_PLAN.md)
-- Verification: [Test matrix](docs/TEST_MATRIX.md) and [Phase 5B status](docs/PHASE_5B_STATUS.md)
-- Asset and release permissions: [Provenance](docs/ASSET_PROVENANCE.md)
+Playable on Windows in the asset-complete workspace. Phase 6A covered accelerated rematches, audio metadata and timing. Full regression, performance profiling, hands-on input and listening checks, and a clean release build remain open.
 
-Legacy prototype assets and songs are not cleared for public redistribution. Phase 3 includes three original tracks. A clean release will use verified redistributable content.
+- [Setup and controls](docs/QUICK_START.md) · [Project state](docs/PROJECT_STATE.md)
+- [Roadmap](docs/ROADMAP.md) · [Test evidence](docs/TEST_MATRIX.md)
+- [Assets and permissions](docs/ASSET_PROVENANCE.md) · [Repository transfer](docs/REPOSITORY_TRANSFER.md)
 
-**Private source snapshot:** Existing uncleared audio and third-party binary art are intentionally not committed to this repository. The full local development workspace remains playable; follow [repository transfer notes](docs/REPOSITORY_TRANSFER.md) before attempting a clean-clone playtest.
+This private source snapshot omits binary dependencies. A clean clone alone cannot reproduce the full Windows game. Public distribution remains pending rights review.

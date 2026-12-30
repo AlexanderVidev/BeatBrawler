@@ -23,9 +23,9 @@ public class PlayerController : Fighter
 
     internal System.Func<(float Horizontal, bool Attack, bool Guard)> ReadInput { get; set; } = ReadLiveInput;
 
-    internal System.Func<bool> GuardPressed { get; set; } = () => Input.GetKeyDown(KeyCode.K);
-    internal System.Func<bool> ReadChargeHeld { get; set; } = () => Input.GetKey(KeyCode.H);
-    internal System.Func<bool> ReadAttackHeld { get; set; } = () => Input.GetKey(KeyCode.J);
+    internal System.Func<bool> GuardPressed { get; set; } = () => Input.GetKeyDown(Bindings.Guard);
+    internal System.Func<bool> ReadChargeHeld { get; set; } = () => Input.GetKey(Bindings.Heavy);
+    internal System.Func<bool> ReadAttackHeld { get; set; } = () => Input.GetKey(Bindings.Strike);
     readonly UnifiedAttackGesture unifiedGesture=new();
     internal bool UnifiedAttack { get; private set; }
     internal void ConfigureAttackControls(bool unified)
@@ -41,7 +41,7 @@ public class PlayerController : Fighter
     private Camera cam;
     internal CombatAction QueuedAction => bufferedBeatIndex.HasValue ? bufferedAction : CombatAction.Idle;
     internal float EffectiveClampPadding => EdgePadding(clampPadding);
-    internal System.Func<bool> JumpPressed { get; set; } = () => Input.GetKeyDown(KeyCode.Space);
+    internal System.Func<bool> JumpPressed { get; set; } = () => Input.GetKeyDown(Bindings.Jump);
 
     protected override void Awake()
     {
@@ -198,7 +198,7 @@ public class PlayerController : Fighter
     }
 
     private static (float Horizontal, bool Attack, bool Guard) ReadLiveInput() =>
-        (Input.GetAxisRaw("Horizontal"), Input.GetKeyDown(KeyCode.J), Input.GetKey(KeyCode.K));
+        (Bindings.Horizontal, Input.GetKeyDown(Bindings.Strike), Input.GetKey(Bindings.Guard));
 
     internal void MoveHorizontally(float direction, float deltaTime)
     {
@@ -247,5 +247,82 @@ public class PlayerController : Fighter
         off.x = Mathf.Abs(off.x) * (facingRight ? 1 : -1);
         SpawnHitbox(attackDamage, 0.12f, hitboxSize, off);
 
+    }
+}
+
+
+// The same bindings drive gameplay, coaching, the guide and the pause screen.
+internal static class Bindings
+{
+    internal static readonly string[] Actions={"MOVE LEFT","MOVE RIGHT","JUMP","LIGHT ATTACK","HEAVY ATTACK","GUARD","PAUSE"};
+    static readonly KeyCode[] defaults={KeyCode.A,KeyCode.D,KeyCode.Space,KeyCode.J,KeyCode.H,KeyCode.K,KeyCode.Escape};
+    static readonly KeyCode[] keys=(KeyCode[])defaults.Clone();
+    const string Pref="BB.controls.v1";
+    static string LocalFile=>System.IO.Path.Combine(Application.dataPath,"..","BeatBrawler-controls.txt");
+    static string Load()
+    {
+        if(!Application.isEditor && System.IO.File.Exists(LocalFile))
+        {
+            try { return System.IO.File.ReadAllText(LocalFile); }
+            catch(System.Exception e) when(e is System.IO.IOException || e is System.UnauthorizedAccessException) { }
+        }
+        return PlayerPrefs.GetString(Pref,"");
+    }
+    static Bindings()
+    {
+        var saved=Load().Split(',');
+        if(saved.Length!=keys.Length) return;
+        for(int i=0;i<keys.Length;i++)
+        {
+            if(!System.Enum.TryParse(saved[i],out KeyCode k) || !Allowed(k,i) || System.Array.IndexOf(keys,k,0,i)>=0)
+            { defaults.CopyTo(keys,0); return; }
+            keys[i]=k;
+        }
+    }
+    internal static KeyCode Jump=>keys[2];
+    internal static KeyCode Strike=>keys[3];
+    internal static KeyCode Heavy=>keys[4];
+    internal static KeyCode Guard=>keys[5];
+    internal static KeyCode Pause=>keys[6];
+    static bool Held(int i,KeyCode arrow)=>Input.GetKey(keys[i]) ||
+        (keys[i]==defaults[i] && System.Array.IndexOf(keys,arrow)<0 && Input.GetKey(arrow));
+    internal static float Horizontal=>(Held(1,KeyCode.RightArrow)?1f:0f)-(Held(0,KeyCode.LeftArrow)?1f:0f);
+    internal static string Name(int i)
+    {
+        var k=keys[i];
+        if(k>=KeyCode.Alpha0 && k<=KeyCode.Alpha9) return ((int)k-(int)KeyCode.Alpha0).ToString();
+        return k==KeyCode.Escape?"ESC":k.ToString().Replace("Arrow","").Replace("LeftShift","L SHIFT").Replace("RightShift","R SHIFT").ToUpperInvariant();
+    }
+    static bool Allowed(KeyCode k,int i)=>(k>=KeyCode.A && k<=KeyCode.Z) ||
+        (k>=KeyCode.Alpha0 && k<=KeyCode.Alpha9) || (k>=KeyCode.UpArrow && k<=KeyCode.LeftArrow) ||
+        k==KeyCode.Space || k==KeyCode.LeftShift || k==KeyCode.RightShift || (i==6 && k==KeyCode.Escape);
+    internal static string Assign(int i,KeyCode key)
+    {
+        if(!Allowed(key,i)) return "Use a letter, number, arrow, Shift or Space.";
+        int other=System.Array.IndexOf(keys,key);
+        if(other>=0 && other!=i) return Name(other)+" is assigned to "+Actions[other]+".";
+        keys[i]=key;
+        return Save();
+    }
+    internal static string Reset() { defaults.CopyTo(keys,0); return Save(); }
+    static string Save()
+    {
+        try {
+            string value=string.Join(",",keys);
+            if(!Application.isEditor && System.IO.File.Exists(LocalFile)) return SaveLocal(value);
+            PlayerPrefs.SetString(Pref,value);
+            PlayerPrefs.Save();
+            return "Controls saved.";
+        }
+        catch(PlayerPrefsException) { return SaveLocal(string.Join(",",keys)); }
+    }
+    static string SaveLocal(string value)
+    {
+        if(!Application.isEditor)
+        {
+            try { System.IO.File.WriteAllText(LocalFile,value); return "Controls saved."; }
+            catch(System.Exception e) when(e is System.IO.IOException || e is System.UnauthorizedAccessException) { }
+        }
+        return "Applied for this session. Saving unavailable.";
     }
 }

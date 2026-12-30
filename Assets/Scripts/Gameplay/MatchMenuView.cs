@@ -77,6 +77,26 @@ public sealed class MatchMenuView : MonoBehaviour
     AudioSource menuMusic;
     SongChoice menuTrack;
 
+    internal bool EditingControls { get; private set; }
+    int listening=-1;
+    string keyNote="";
+    float nextPreview;
+    void PreviewEffects(float level)
+    {
+        PresentationSettings.Effects=level;
+        if(level<=0) { CombatAudio.Silence(); return; }
+        if(Time.unscaledTime<nextPreview) return;
+        CombatAudio.Emit(CombatCue.Hit);
+        nextPreview=Time.unscaledTime+.14f;
+    }
+    void Controls(bool open)
+    {
+        EditingControls=open;
+        listening=-1;
+        keyNote="";
+        page=-1;
+    }
+
     void CloseSettings()
     {
         showSettings=false;
@@ -236,6 +256,7 @@ public sealed class MatchMenuView : MonoBehaviour
     int ScreenPage()
     {
         if(!match) return -1;
+        if(EditingControls) return 8;
         if(match.PauseVisible) return 6;
         if(!match.MenuVisible) return -1;
         if(Visible(match.victoryPanel) || Visible(match.songPromptPanel)) return 3;
@@ -325,15 +346,24 @@ public sealed class MatchMenuView : MonoBehaviour
                 Option(new Rect(404,459,288,54),"CHANGE SETUP",match.ReturnToTrackSelection);
                 Option(new Rect(706,459,214,54),"TITLE",match.ReturnToTitle);
                 break;
+            case 8:
+                for(int i=0;i<Bindings.Actions.Length;i++)
+                {
+                    int row=i;
+                    Option(new Rect(552,104+i*47,336,39),listening==i?"PRESS A KEY":Bindings.Name(i),
+                        ()=>{ listening=row; keyNote=""; },selected:listening==i);
+                }
+                Option(new Rect(40,463,258,48),"RESET DEFAULTS",()=>{listening=-1; keyNote=Bindings.Reset();});
+                Option(new Rect(668,463,220,48),"BACK",()=>Controls(false),true);
+                break;
             case 7:
             case 6:
-                if(screen==6) Option(new Rect(418,100,492,45),"RESUME  [ESC]",match.ResumeFight,true);
+                if(screen==6) Option(new Rect(418,100,492,45),"RESUME  ["+Bindings.Name(6)+"]",match.ResumeFight,true);
                 Slider(new Rect(418,164,492,38),"MUSIC",()=>PresentationSettings.Music,v=>PresentationSettings.Music=v);
-                Slider(new Rect(418,210,492,38),"EFFECTS",()=>PresentationSettings.Effects,v=>PresentationSettings.Effects=v);
+                Slider(new Rect(418,210,492,38),"SOUND FX",()=>PresentationSettings.Effects,PreviewEffects);
                 Option(new Rect(418,258,492,38),"REDUCED MOTION & FLASHES   "+(PresentationSettings.ReducedEffects?"ON":"OFF"),()=>PresentationSettings.ReducedEffects=!PresentationSettings.ReducedEffects);
                 Option(new Rect(418,304,492,38),"MATCH COACHING   "+(PresentationSettings.Coaching?"ON":"OFF"),()=>PresentationSettings.Coaching=!PresentationSettings.Coaching);
-                if(match.Lesson==null)
-                    Option(new Rect(418,370,492,37),"NEXT FIGHT: "+(match.ExperimentalAttackNextRound?"J TAP / HOLD [TEST]":"J + H [DEFAULT]"),()=>match.SetExperimentalAttackControls(!match.ExperimentalAttackNextRound));
+                Option(new Rect(418,370,492,46),"CHANGE CONTROLS",()=>Controls(true));
                 if(screen==7)
                 {
                     Option(new Rect(418,446,492,48),"BACK",CloseSettings,true);
@@ -350,6 +380,21 @@ public sealed class MatchMenuView : MonoBehaviour
     internal bool HandleMenuKey(KeyCode key,bool down)
     {
         RefreshMenuOptions();
+        if(page==8 && down && key!=KeyCode.None)
+        {
+            if(key==KeyCode.Escape)
+            {
+                if(listening>=0) { listening=-1; keyNote=""; }
+                else Controls(false);
+                return true;
+            }
+            if(listening>=0)
+            {
+                keyNote=Bindings.Assign(listening,key);
+                listening=-1;
+                return true;
+            }
+        }
         if(key==KeyCode.Return || key==KeyCode.KeypadEnter)
         {
             if(!down) { confirmHeld=false; return true; }
@@ -604,7 +649,7 @@ public sealed class MatchMenuView : MonoBehaviour
         DrawRhythmMeter(new Rect(386,41,188,14),interval,player.inputLeadSeconds,Fighter.PerfectWindow,distance,ready,precise);
         DrawImpacts();
         if(!match.Coaching) return;
-        string prompt=precise ? "TAP K   /   PERFECT" : ready ? (player.UnifiedAttack ? "TAP J   /   STRIKE     K   /   GUARD" : "J   /   STRIKE       K   /   GUARD") : "WAIT FOR THE BEAT";
+        string prompt=precise ? $"TAP {Bindings.Name(5)}  /  PERFECT" : ready ? $"{Bindings.Name(3)} STRIKE    {Bindings.Name(5)} GUARD" : "WAIT FOR THE BEAT";
         if(player.QueuedAction!=CombatAction.Idle)
             prompt=player.QueuedAction==CombatAction.Attack ? "STRIKE QUEUED" : "GUARD QUEUED";
         Fill(new Rect(328,494,304,30),Ink);
@@ -676,6 +721,7 @@ public sealed class MatchMenuView : MonoBehaviour
             else if(screen==5) DrawFighterChooser();
             else if(screen==6) DrawPaused();
             else if(screen==7) DrawSettings();
+            else if(screen==8) DrawControls();
             else DrawTitle();
             for(int i=0;i<options.Count;i++) DrawOption(options[i],i);
             var e=Event.current;
@@ -802,7 +848,7 @@ public sealed class MatchMenuView : MonoBehaviour
     void DrawGuide()
     {
         Header("HOW TO PLAY","TIME YOUR INPUT TO THE BEAT");
-        string[] tips={"Watch the markers approach.","Queue a strike or guard.","Tap K to take zero damage."};
+        string[] tips={"Watch the markers approach.","Queue a strike or guard.",$"Tap {Bindings.Name(5)} to take zero damage."};
         string[] names={"WAIT","STRIKE OR GUARD","PERFECT BLOCK"};
         for(int i=0;i<3;i++)
         {
@@ -813,34 +859,44 @@ public sealed class MatchMenuView : MonoBehaviour
             DrawRhythmMeter(new Rect(x+25,150,234,14),.6f,.2f,Fighter.PerfectWindow,i==0?.78f:i==1?.25f:.08f,i>0,i==2);
             Print(new Rect(x,172,284,35),tips[i],15,Paper,TextAnchor.MiddleCenter);
         }
-        GuideRow(40,235,"A / D","Move or cross your rival. Arrow keys work too.");
-        GuideRow(490,235,"SPACE","Jump. Land before attacking or guarding.");
-        GuideRow(40,301,"J","Tap in green to strike. Recover for one beat.");
-        GuideRow(490,301,"K","Hold to reduce damage. Tap in gold for a perfect block.");
-        GuideRow(40,367,"H","Hold for a beat. Release in green within two beats. K cancels. Recover for two beats.");
-        GuideRow(490,367,"ESC","Pause, change settings or restart.");
+        GuideRow(40,235,Bindings.Name(0)+" / "+Bindings.Name(1),"Move or cross your rival.");
+        GuideRow(490,235,Bindings.Name(2),"Jump. Land before attacking or guarding.");
+        GuideRow(40,301,Bindings.Name(3),"Tap in green to strike. Recover for one beat.");
+        GuideRow(490,301,Bindings.Name(5),"Hold to reduce damage. Tap in gold for a perfect block.");
+        GuideRow(40,367,Bindings.Name(4),$"Hold for a beat. Release in green within two beats. {Bindings.Name(5)} cancels.");
+        GuideRow(490,367,Bindings.Name(6),"Pause, change settings or restart.");
     }
     void GuideRow(float x,float y,string key,string hint)
     {
         Fill(new Rect(x,y,86,55),Paper);
-        Print(new Rect(x,y,86,55),key,18,Deep,TextAnchor.MiddleCenter);
+        Print(new Rect(x,y,86,55),key,key.Length>9?9:key.Length>5?12:18,Deep,TextAnchor.MiddleCenter);
         Label(new Rect(x+98,y-3,328,61),hint,small,Paper);
     }
+    void DrawControls()
+    {
+        Header("CONTROLS",listening<0?"SELECT A KEY TO CHANGE IT":"ESC TO CANCEL");
+        for(int i=0;i<Bindings.Actions.Length;i++)
+        {
+            var y=104+i*47;
+            Fill(new Rect(40,y,506,39),Deep);
+            Print(new Rect(55,y,470,39),Bindings.Actions[i],17,listening==i?Mint:Paper);
+        }
+        Print(new Rect(40,427,870,21),keyNote!=""?keyNote:"Choose a key, then press a letter, number, arrow, Shift or Space.",14,Gold);
+    }
+
     void DrawSettings()
     {
         Header("SETTINGS","CHANGES APPLY IMMEDIATELY");
-        Fill(new Rect(40,112,335,306),Deep);
-        if(arena && arena.Ready) arena.DrawMapPreview(new Rect(40,112,335,178),arena.Rooftop);
-        Print(new Rect(58,300,298,30),"MENU MUSIC",14,Gold);
-        Print(new Rect(58,330,298,42),menuTrack!=null?menuTrack.songName:"Unavailable",26,Paper,TextAnchor.MiddleLeft,true);
-        for(int i=0;i<43;i++)
+        Print(new Rect(40,111,335,37),"CURRENT CONTROLS",19,Gold);
+        for(int i=0;i<Bindings.Actions.Length;i++)
         {
-            float time=PresentationSettings.ReducedEffects?0:Time.unscaledTime*4;
-            float h=3+PresentationSettings.Music*28*Mathf.Abs(Mathf.Sin(i*1.74f+time)*Mathf.Cos(i*.17f));
-            Fill(new Rect(60+7*i,401-h,4,h),Mint);
+            float y=164+i*42;
+            Fill(new Rect(40,y,339,36),Deep);
+            Print(new Rect(53,y,210,36),Bindings.Actions[i],15,Paper);
+            Print(new Rect(260,y,104,36),Bindings.Name(i),16,Mint,TextAnchor.MiddleRight);
         }
         Print(new Rect(418,111,492,37),"AUDIO & GAMEPLAY",19,Gold);
-        Print(new Rect(418,344,492,24),"Attack controls apply to the next fight.",14,Muted);
+        Print(new Rect(418,344,492,24),"Sound FX controls hits, blocks and swings.",14,Muted);
         Print(new Rect(40,464,360,30),"ESC   /   BACK",15,Muted);
     }
 
@@ -850,10 +906,6 @@ public sealed class MatchMenuView : MonoBehaviour
         Fill(new Rect(389,0,6,540),Red);
         Print(new Rect(416,14,450,71),"PAUSED",42,Paper,TextAnchor.MiddleLeft,true);
         Stripes(842,41,5,Red);
-        if(match.Lesson!=null) return;
-        bool hold=((PlayerController)match.player).UnifiedAttack;
-        Print(new Rect(418,344,490,24),hold?"Current controls    J tap / hold":"Current controls    J + H",14,Muted);
-        Print(new Rect(418,410,490,29),"Restart to apply the new attack controls.",14,Gold);
     }
 
     void DrawResult()

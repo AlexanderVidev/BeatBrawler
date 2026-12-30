@@ -1,5 +1,9 @@
 # Project state — 2026-12-25
 
+## Keyboard controls and effects preview — 2026-12-29
+
+Settings and Pause offer Change Controls. Seven actions can be rebound individually. The former experimental attack selector is hidden. The guide, lesson and coaching labels reflect the bindings. Sound FX previews a hit. Windows player probes verified remapping, duplicate rejection, preview cue emission, pause navigation, reset and W surviving a restart through the local controls file when PlayerPrefs writes were unavailable. Physical playtesting and editor regression remain open.
+
 ## Main menu settings and audio — 2026-12-29
 
 Settings shares volume, reduced motion, coaching and next-fight controls with Pause. Lantern Drift loops on the front-end screens. Windows player smoke checks verified advancing playback, immediate gain changes, stopping menu playback for combat, shared pause volume and restarting music on return. Confirm audible mix and persistence on a normal Windows launch. Full editor regression remains open.

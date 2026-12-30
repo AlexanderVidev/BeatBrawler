@@ -860,7 +860,7 @@ public class Phase4MainSceneChecks
             Assert.IsTrue(gm.PauseVisible);
             PresentationSettings.Music=.37f; PresentationSettings.Effects=.64f;
             PresentationSettings.Coaching=!coaching; PresentationSettings.ReducedEffects=!reduced;
-            ClickOption(view,"RESUME  [ESC]");
+            ClickOption(view,"RESUME  ["+Bindings.Name(6)+"]");
             Assert.IsFalse(gm.PauseVisible);
             Assert.AreEqual(.37f,PlayerPrefs.GetFloat(prefs[0]),.001f);
             Assert.AreEqual(.64f,PlayerPrefs.GetFloat(prefs[1]),.001f);
@@ -954,10 +954,10 @@ public class Phase4MainSceneChecks
             ClickOption(view,"FIGHT");
             gm.PauseFight();
             Assert.IsTrue(gm.PauseVisible);
-            CheckOptions(view,"RESUME  [ESC]","MUSIC","EFFECTS",
+            CheckOptions(view,"RESUME  ["+Bindings.Name(6)+"]","MUSIC","SOUND FX",
                 "REDUCED MOTION & FLASHES   "+(reduced?"ON":"OFF"),
                 "MATCH COACHING   "+(coaching?"ON":"OFF"),
-                "NEXT FIGHT: J + H [DEFAULT]","RESTART","CHANGE SETUP");
+                "CHANGE CONTROLS","RESTART","CHANGE SETUP");
             PresentationSettings.Music=.5f;
             view.HandleMenuPointer(view.Options[1].Bounds.center,EventType.MouseMove);
             Assert.IsTrue(view.HandleMenuKey(KeyCode.RightArrow,true));
@@ -979,7 +979,7 @@ public class Phase4MainSceneChecks
             yield return null;
             CaptureVisual("5g7b-pause");
             yield return null;
-            ClickOption(view,"RESUME  [ESC]");
+            ClickOption(view,"RESUME  ["+Bindings.Name(6)+"]");
             Assert.IsFalse(gm.PauseVisible);
             Assert.IsTrue(AudioSync.Instance.IsPlaying && !AudioSync.Instance.IsPaused);
             gm.PauseFight();
@@ -994,7 +994,7 @@ public class Phase4MainSceneChecks
             gm.PauseFight();
             Assert.IsTrue(gm.PauseVisible);
             view.RefreshMenuOptions();
-            Assert.IsFalse(view.Options.Any(o=>o.Text.StartsWith("NEXT FIGHT")));
+            Assert.IsTrue(view.Options.Any(o=>o.Text=="CHANGE CONTROLS"));
             ClickOption(view,"HOW TO PLAY");
             Assert.IsTrue(view.GuideVisible && !gm.PauseVisible);
         }
@@ -1128,7 +1128,13 @@ public class Phase4MainSceneChecks
         ClickOption(view,"SETTINGS");
         view.RefreshMenuOptions();
         Assert.AreEqual("MUSIC",view.Options[0].Text);
-        Assert.AreEqual("EFFECTS",view.Options[1].Text);
+        Assert.AreEqual("SOUND FX",view.Options[1].Text);
+        ClickOption(view,"CHANGE CONTROLS");
+        Assert.IsTrue(view.EditingControls);
+        view.RefreshMenuOptions();
+        Assert.AreEqual(9,view.Options.Count);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
+        Assert.IsFalse(view.EditingControls);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
         CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
         yield return null;

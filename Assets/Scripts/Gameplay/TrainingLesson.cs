@@ -47,17 +47,17 @@ internal sealed class TrainingLesson
 
     internal string Hint(int beat,bool reachable)
     {
-        if(Current>=Step.Strike && !Done && !reachable) return "Move within sword range using A or D.";
+        if(Current>=Step.Strike && !Done && !reachable) return $"Move within sword range using {Bindings.Name(0)} or {Bindings.Name(1)}.";
         return Current switch {
-            Step.Move => "Hold A or D to move.",
+            Step.Move => $"Hold {Bindings.Name(0)} or {Bindings.Name(1)} to move.",
             Step.Cross => "Walk through your rival to switch sides. Watch both fighters turn.",
-            Step.Jump => "Press Space and land. You can steer with A and D.",
-            Step.Strike => "Tap J as the markers enter the green zone. Land a hit.",
-            Step.Guard => "Hold K before the warning to block. A regular block takes 2 damage.",
-            Step.Perfect => "Release K. On the warning, tap K as the markers reach gold.",
-            Step.Counter when counterBeat==beat+1 => "Release K and tap J in green for the very next beat.",
+            Step.Jump => $"Press {Bindings.Name(2)} and land. You can steer with {Bindings.Name(0)} and {Bindings.Name(1)}.",
+            Step.Strike => $"Tap {Bindings.Name(3)} as the markers enter the green zone. Land a hit.",
+            Step.Guard => $"Hold {Bindings.Name(5)} before the warning to block. A regular block takes 2 damage.",
+            Step.Perfect => $"Release {Bindings.Name(5)}. On the warning, tap {Bindings.Name(5)} as the markers reach gold.",
+            Step.Counter when counterBeat==beat+1 => $"Release {Bindings.Name(5)} and tap {Bindings.Name(3)} in green for the very next beat.",
             Step.Counter => "Stay close. Block the next swing, then strike on the following beat.",
-            Step.Charge => "Hold H through a beat. Release in green within two beats to land a heavy hit.",
+            Step.Charge => $"Hold {Bindings.Name(4)} through a beat. Release in green within two beats to land a heavy hit.",
             _ => "Training complete"
         };
     }

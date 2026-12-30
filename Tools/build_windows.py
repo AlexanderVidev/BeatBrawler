@@ -56,13 +56,15 @@ def digest(path):
 
 def archive_source(archive):
     """Stage only project inputs from an extracted GitHub source ZIP."""
+    # Windows may supply an 8.3 alias for a temporary directory.
+    root = ROOT.resolve()
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         for folder in ("Assets", "Packages", "ProjectSettings", "Tools", "ThirdParty"):
-            for path in sorted((ROOT / folder).rglob("*")):
-                rel = path.relative_to(ROOT)
+            for path in sorted((root / folder).rglob("*")):
+                rel = path.relative_to(root)
                 if "__pycache__" in rel.parts or (folder == "Tools" and {"bin", "obj"} & set(rel.parts)):
                     continue
-                if path.is_file() and path.resolve().is_relative_to(ROOT):
+                if path.is_file() and path.resolve().is_relative_to(root):
                     bundle.write(path, rel)
 
 

@@ -58,7 +58,8 @@ public class GameManager : MonoBehaviour
     {
         if (!player || !(enemy is ReactiveEnemyController) || songLibrary==null ||
             songLibrary.Count==0 || (AudioSync.Instance && AudioSync.Instance.IsPlaying)) return false;
-        var tutorialTrack=songLibrary.Take(PracticeCount).FirstOrDefault(t=>t!=null && t.audioClip && t.beatMapJson);
+        var tutorialTrack=songLibrary.Take(PracticeCount).FirstOrDefault(t=>t!=null && t.audioClip && t.beatMapJson)
+            ?? FullTracks.FirstOrDefault();
         if(tutorialTrack==null) return false;
         selectedSong=tutorialTrack;
         Lesson=new TrainingLesson(player.MovementX,enemy.MovementX);

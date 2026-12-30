@@ -29,7 +29,7 @@ In the [earlier seeded benchmark](AI_BENCHMARK.md), the transition predictor sco
 
 ## A defect at the boundary between clocks
 
-Enemy movement advanced on physics ticks. At higher rendering rates, a second draw could see the same position and incorrectly select idle. The fix retains the last movement decision until the physics clock advances. A [targeted regression](PROJECT_STATE.md) held the movement pose across eight draws in one tick for each fighter. A human visual check remains useful.
+Enemy movement advanced on physics ticks. At higher rendering rates, a second draw could see the same position and incorrectly select idle. The fix retains the last movement decision until the physics clock advances. A [targeted regression](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/PROJECT_STATE.md) held the movement pose across eight draws in one tick for each fighter. A human visual check remains useful.
 
 ## Verification and tradeoffs
 

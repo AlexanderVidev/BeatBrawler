@@ -1,32 +1,43 @@
-# Beat Brawler
+# BeatBrawler
 
-A Unity/C# rhythm-based fighting game with beat-synchronized actions and an adaptive opponent that uses music characteristics and recent player decisions.
+A single-player rhythm fighter built with **Unity, C# and Python**. Move freely, time attacks to the music and face an opponent that adapts to your last 32 actions.
 
-Originally developed as a CMPM 146 team project. This is Aleksandar Videv's independent continuation, not a claim of sole authorship of the original project. Historical contributor credit and release permissions are tracked in the project records.
+![BeatBrawler title screen with Ember and Frost in Echo Grove](docs/images/title.png)
 
-**[Engineering case study](docs/PORTFOLIO.md) · [Windows measurements](docs/evidence/WINDOWS_3b66a4d.md) · [Run the portable checks](docs/evidence/PHASE_6_PORTABLE.md)**
+[Playtest guide](docs/QUICK_START.md) · [Engineering case study](docs/PORTFOLIO.md) · [Full roadmap](docs/ROADMAP.md) · [Windows results](docs/evidence/WINDOWS_3b66a4d.md)
 
-## Play a match
+## How a fight works
 
-Choose Ember or Frost, pick Echo Grove or Sunset Relay, and select Easy, Standard or Hard. Fight to a knockout on **Lantern Drift**, **Prism Drive** or **Voltage Rush**. The track loops until the fight ends.
+Choose Ember or Frost, an arena, a difficulty and a soundtrack. Each beat allows one combat action. Hold guard to reduce a normal hit from ten damage to two, or time a fresh guard within the final 75 ms to prevent damage. The music loops until a knockout.
 
-Move through your opponent to change sides. Time a light attack, charge a heavy attack or guard just before impact. The tutorial walks through each move. Settings and Pause share keyboard remapping, music and effects volume, reduced motion and coaching.
+| Choose the matchup | Time the next move |
+|---|---|
+| ![Sunset Relay setup with Hard difficulty and Prism Drive selected](docs/images/setup.png) | ![Ember and Frost facing each other under the beat meter](docs/images/fight.png) |
 
-## How the opponent adapts
+*Screenshots from earlier Windows development builds.*
 
-The opponent uses up to 32 completed beat observations to estimate what the player will do next. It combines action frequencies with transitions between consecutive actions. Difficulty changes how it responds to repeated attacks, blocks and recovery opportunities.
+## Engineering highlights
 
-- [AI benchmark](docs/AI_BENCHMARK.md) covers earlier seeded simulations and their limits.
-- [Rhythm timing](docs/RHYTHM_TIMING.md) describes the beat scheduler and analyzer.
+- **Rhythm scheduling.** A shared audio clock coordinates queued inputs, attack timing and opponent decisions. [Timing design](docs/RHYTHM_TIMING.md)
+- **Adaptive AI.** In a seeded simulation, using action transitions improved next-move prediction on mixed patterns from 40.3% to 55.5%. Uniform random actions stayed near chance. [Benchmark and limitations](docs/AI_BENCHMARK.md)
+- **Verification.** The Windows candidate passed 72 Unity tests. Two one-round captures recorded 125 beats without skips or duplicates. The 95th percentile dispatch delay was 19.99 ms at 720p and 19.70 ms at 1080p. These measure game processing, not speaker latency. [Measurements](docs/evidence/WINDOWS_3b66a4d.md)
 
-## Verification
+## Development timeline
 
-The private Windows candidate passed 72 Unity tests. Across two one-round samples, the game dispatched all 125 recorded beats without a skip or duplicate. The 95th percentile dispatch delay was 19.99 ms at 720p and 19.70 ms at 1080p. This measures game-side scheduling. Audio output latency requires a separate measurement.
+| Phase | Engineering work | Status |
+|---|---|---|
+| 1 · Project recovery | Preserved the team prototype, audited scene references and established the independent development baseline. | Complete |
+| 2 · Combat foundation | Tested hit detection, guarding, movement, round resets and rematches. | Complete |
+| 3 · Rhythm engine | Scheduled actions against the audio clock and analyzed tracks in Python. | Complete |
+| 4 · Adaptive opponent | Compared action frequencies and transition models in seeded simulations. | Complete |
+| 5 · Playable game | Integrated pixel art, arenas, jumping, heavy attacks, tutorial, HUD and remappable controls. | Implemented |
+| 6 · Verification | Automated checks on Windows and Linux, packaged a Windows candidate and measured frame and beat timing. | Final checks open |
+| 7 · Presentation and distribution | Documented engineering decisions and results. Public distribution awaits approval. | In progress |
 
-The [portable suite](docs/evidence/PHASE_6_PORTABLE.md) runs without launching Unity. The [Windows instructions](docs/WINDOWS_RC.md) cover asset staging, editor checks, packaging and physical validation. Three original practice recordings remain unverified.
+## Run and verify
 
-- [Setup and controls](docs/QUICK_START.md) · [Project state](docs/PROJECT_STATE.md)
-- [Roadmap](docs/ROADMAP.md) · [Test evidence](docs/TEST_MATRIX.md)
-- [Asset permissions](docs/ASSET_PROVENANCE.md) · [Repository transfer](docs/REPOSITORY_TRANSFER.md)
+Use the [Windows build instructions](docs/WINDOWS_RC.md) for the private Unity 6000.7.1f1 candidate. The [portable verification suite](docs/evidence/PHASE_6_PORTABLE.md) runs without Unity. See [test coverage](docs/TEST_MATRIX.md) for remaining checks.
 
-Private development project. Hands-on acceptance and distribution permissions remain open.
+## Credits and availability
+
+BeatBrawler began as a UC Santa Cruz CMPM 146 team project. Aleksandar Videv independently continued development in this repository. See [original contributors](docs/REPOSITORY_TRANSFER.md) and [asset credits](docs/ASSET_PROVENANCE.md). The Windows build remains private pending final playtesting and permissions review.

@@ -2,7 +2,7 @@
 
 ## Play and calibrate
 
-The Main song menu offers Slate Circuit, Copper Current and Static Relay. The development branch stores the three original encodes through Git LFS. After checking out the branch, use `git lfs pull` if a remote checkout contains pointers in place of clips.
+The match menu offers Lantern Drift, Prism Drive and Voltage Rush. Slate Circuit, Copper Current and Static Relay were the original practice tracks. Their recordings remain unverified in the candidate. See the [Windows build notes](WINDOWS_RC.md).
 
 Press J or K up to **200 ms before** the upcoming beat to queue an attack or guard. The latest eligible press replaces the earlier one and guard takes priority when both keys go down on the same frame. A press after a beat can only qualify for a future beat. If a frame hitch skips the targeted beat, its input expires. Escape pauses and resumes the duel. Pausing clears pending input and shifts future DSP deadlines by the pause duration.
 

@@ -1,6 +1,6 @@
 # Local playtest quick start
 
-Use the asset-complete Windows workspace. See [Repository transfer](REPOSITORY_TRANSFER.md) for dependencies omitted from the private source snapshot.
+Use the private Windows build or a staged Unity workspace. See the [Windows build guide](WINDOWS_RC.md) for setup.
 
 1. Launch `BeatBrawler.exe` from the Windows build folder. For editor testing, open the project in Unity Hub with the version in `ProjectSettings/ProjectVersion.txt`, load `Assets/Scenes/Main.unity` and press Play.
 2. Choose **How to Play → Tutorial**. Practice movement, crossing, jumping, striking, guarding, perfect blocks, counterattacks and heavy attacks. The lesson automatically returns to the guide.

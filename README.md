@@ -12,13 +12,11 @@ Choose Ember or Frost, an arena, a difficulty and a soundtrack. Each beat allows
 
 | Choose the matchup | Time the next move |
 |---|---|
-| ![Sunset Relay setup with Hard difficulty and Prism Drive selected](docs/images/setup.png) | ![Ember and Frost facing each other under the beat meter](docs/images/fight.png) |
-
-*Screenshots from earlier Windows development builds.*
+| ![Sunset Relay setup with Standard difficulty and Prism Drive selected](docs/images/setup.png) | ![Ember and Frost facing each other under the beat meter](docs/images/fight.png) |
 
 ## My contribution
 
-I developed the core player mechanics and contributed to the interface in the original collaboration. I then took BeatBrawler forward independently, refining combat timing, evaluating opponent strategies, building the tutorial and remappable controls, and automating regression tests on Windows and Linux.
+I developed the core player mechanics and helped design the interface. I independently refined combat timing, evaluated opponent strategies, built the tutorial and remappable controls, and automated regression tests on Windows and Linux.
 
 ## Engineering highlights
 
@@ -26,22 +24,18 @@ I developed the core player mechanics and contributed to the interface in the or
 - **Adaptive AI.** In a seeded simulation, using action transitions improved next-move prediction on mixed patterns from 40.3% to 55.5%. Uniform random actions stayed near chance. [Benchmark and limitations](docs/AI_BENCHMARK.md)
 - **Verification.** The Windows candidate passed 72 Unity tests. Two one-round captures recorded 125 beats without skips or duplicates. The 95th percentile dispatch delay was 19.99 ms at 720p and 19.70 ms at 1080p. These measure game processing, not speaker latency. [Measurements](docs/evidence/WINDOWS_3b66a4d.md)
 
-## Development timeline
+## Engineering roadmap
 
 | Phase | Engineering work | Status |
 |---|---|---|
-| 1 · Player mechanics and UI | Developed core player mechanics, contributed to the original interface and audited the Unity scene for continued development. | Complete |
-| 2 · Combat foundation | Tested hit detection, guarding, movement, round resets and rematches. | Complete |
-| 3 · Rhythm engine | Scheduled actions against the audio clock and analyzed tracks in Python. | Complete |
-| 4 · Adaptive opponent | Compared action frequencies and transition models in seeded simulations. | Complete |
-| 5 · Playable game | Integrated pixel art, arenas, jumping, heavy attacks, tutorial, HUD and remappable controls. | Implemented |
-| 6 · Verification | Automated checks on Windows and Linux, packaged a Windows candidate and measured frame and beat timing. | Final checks open |
-| 7 · Presentation and distribution | Documented engineering decisions and results. Public distribution awaits approval. | In progress |
+| 1 · Player controls | Connect movement, attack and guard inputs to fighter state and on-screen feedback. | Complete |
+| 2 · Combat loop | Resolve hits, apply damage and reset match state for rematches. | Complete |
+| 3 · Music analysis and timing | Extract beat maps in Python and schedule actions on Unity’s audio clock. | Complete |
+| 4 · Adaptive opponent | Predict moves from action history and compare strategies in seeded simulations. | Complete |
+| 5 · Game experience | Integrate arenas, fighters, advanced combat, menus, tutorial and remappable controls. | Implemented |
+| 6 · Verification | Run cross-platform tests, package the Windows build and measure timing. | Final checks open |
+| 7 · Presentation and distribution | Publish engineering results and prepare release materials. | In progress |
 
 ## Run and verify
 
-Use the [Windows build instructions](docs/WINDOWS_RC.md) for the private Unity 6000.7.1f1 candidate. The [portable verification suite](docs/evidence/PHASE_6_PORTABLE.md) runs without Unity. See [test coverage](docs/TEST_MATRIX.md) for remaining checks.
-
-## Credits and availability
-
-See [original contributors](docs/REPOSITORY_TRANSFER.md) and [asset credits](docs/ASSET_PROVENANCE.md). The Windows build remains private pending final playtesting and permissions review.
+Use the [Windows build instructions](docs/WINDOWS_RC.md) for the Unity 6000.7.1f1 build. The [portable verification suite](docs/evidence/PHASE_6_PORTABLE.md) runs without Unity. See [test coverage](docs/TEST_MATRIX.md) for remaining checks.

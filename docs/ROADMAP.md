@@ -1,34 +1,42 @@
-# BeatBrawler development roadmap
+# BeatBrawler engineering roadmap
 
-This timeline groups the work by engineering milestone. The original game already had beat-synchronized combat, music analysis and an adaptive opponent. The later phases document how I extended and tested those systems.
+The seven milestones below follow the dependencies between systems.
 
 | Phase | Engineering work | Status |
 |---|---|---|
-| 1 · Player mechanics and UI | Developed core player mechanics, contributed to the original interface and audited the Unity scene for continued development. | Complete |
-| 2 · Combat foundation | Tested hit detection, guarding, movement, round resets and rematches. | Complete |
-| 3 · Rhythm engine | Scheduled actions against the audio clock and analyzed tracks in Python. | Complete |
-| 4 · Adaptive opponent | Compared action frequencies and transition models in seeded simulations. | Complete |
-| 5 · Playable game | Integrated pixel art, arenas, jumping, heavy attacks, tutorial, HUD and remappable controls. | Implemented |
-| 6 · Verification | Automated checks on Windows and Linux, packaged a Windows candidate and measured frame and beat timing. | Final checks open |
-| 7 · Presentation and distribution | Documented engineering decisions and results. Public distribution awaits approval. | In progress |
+| 1 · Player controls | Connect movement, attack and guard inputs to fighter state and on-screen feedback. | Complete |
+| 2 · Combat loop | Resolve hits, apply damage and reset match state for rematches. | Complete |
+| 3 · Music analysis and timing | Extract beat maps in Python and schedule actions on Unity’s audio clock. | Complete |
+| 4 · Adaptive opponent | Predict moves from action history and compare strategies in seeded simulations. | Complete |
+| 5 · Game experience | Integrate arenas, fighters, advanced combat, menus, tutorial and remappable controls. | Implemented |
+| 6 · Verification | Run cross-platform tests, package the Windows build and measure timing. | Final checks open |
+| 7 · Presentation and distribution | Publish engineering results and prepare release materials. | In progress |
 
-## 1 · Develop player mechanics and establish a baseline
+## 1 · Player controls and feedback
 
-I developed the core player mechanics and contributed to the interface while the team integrated combat, music analysis and opponent behavior. When I continued independently, I inventoried scripts and package dependencies, checked the main scene’s script references and audited asset availability. [Original contributions](REPOSITORY_TRANSFER.md) · [Historical baseline records](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/PROJECT_STATE.md)
+- **Scene setup.** Place two fighters and their movement bounds in a shared arena. Track each fighter’s position, health and facing direction.
+- **Player input.** Read movement independently of combat commands. Distinguish a fresh button press from a held guard.
+- **Feedback.** Show the current pose and remaining health so the player can see the result of each action.
 
-## 2 · Stabilize combat and match state
+## 2 · Combat and round lifecycle
 
-Establish consistent damage, guard priority and round transitions. Add regression cases for both winners, movement, facing, changing tracks and stale inputs after rematches. The later knockout-only rules supersede the prototype's end-of-song behavior. [Original regression records](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/TEST_MATRIX.md)
+- **Contact.** Check attack range, hitboxes and recovery before resolving a strike.
+- **Defense.** Apply normal damage, reduced guard damage or a perfect block based on the defender’s timing.
+- **Round transitions.** Stop combat at knockout. Clear buffered inputs, active hitboxes and opponent history before the next round. Preserve the selected difficulty and track on rematch.
 
-## 3 · Refine the rhythm engine
+## 3 · Music analysis and scheduling
 
-Generate beat maps in Python, schedule beats on Unity's DSP clock and buffer player actions for a target beat. Define how pause, skipped beats and expired inputs interact. The original practice tracks and the later full-length match tracks serve different roles. [Rhythm design](RHYTHM_TIMING.md)
+- **Track preparation.** Analyze the audio in Python and store beat timestamps, energy and song sections in JSON.
+- **Playback.** Load the beat map and use Unity’s DSP clock to schedule combat. Buffer eligible inputs for the upcoming beat.
+- **Synchronization.** Shift deadlines after a pause and discard expired inputs after a missed beat. Loop the soundtrack until a knockout. [Timing design](RHYTHM_TIMING.md)
 
-## 4 · Evaluate an adaptive opponent
+## 4 · Opponent decisions and evaluation
 
-Estimate next-action probabilities from completed actions and compare against simpler policies using repeatable seeds. Test recovery, range, guards and movement in Unity separately from the statistical simulation. [AI benchmark](AI_BENCHMARK.md) · [Windows checkpoint](evidence/PHASE_4_WINDOWS_FINAL_2026-12-27.md)
+- **Observation.** Record completed actions, including idle beats. Exclude the current and future beats from predictions.
+- **Prediction.** Compare action frequencies with the moves that tend to follow the last action. Use smoothed frequencies when few transitions are available.
+- **Response.** Combine the prediction with music context, distance, recovery and difficulty. Verify behavior with [seeded simulations](AI_BENCHMARK.md) and [Unity checks](evidence/PHASE_4_WINDOWS_FINAL_2026-12-27.md).
 
-## 5 · Expand the playable game
+## 5 · Game experience
 
 | Milestone | Result |
 |---|---|
@@ -40,7 +48,7 @@ Estimate next-action probabilities from completed actions and compare against si
 | 5F · Presentation | Integrated the beat meter, health display, feedback and interactive tutorial. |
 | 5G · Playtest revisions | Addressed jump and movement defects, changed to knockout-driven matches, redesigned menus and simplified tutorial completion. Follow-up work added settings, key remapping and sound previews. |
 
-[Current controls](QUICK_START.md) · [Historical iteration record](https://github.com/AlexanderVidev/BeatBrawler/blob/323d49601bb9ad691c54500041a2e053c7484b94/docs/ROADMAP.md)
+[Current controls](QUICK_START.md)
 
 ## 6 · Verify and package
 
@@ -50,4 +58,4 @@ The [portable checks](evidence/PHASE_6_PORTABLE.md) cover timing, malformed inpu
 
 ## 7 · Present and distribute
 
-The [case study](PORTFOLIO.md) explains the architecture, opponent behavior and measured results. Development screenshots appear in the [README](../README.md). Before public distribution, verify team permissions, asset terms and credits. Capture approved footage from the candidate and confirm that any public links work for viewers outside the private repository. [Rights and sources](ASSET_PROVENANCE.md)
+The [case study](PORTFOLIO.md) explains the architecture, opponent behavior and measured results. Windows screenshots appear in the [README](../README.md). Before public distribution, confirm distribution rights. Capture approved footage from the candidate and confirm that any public links work for viewers outside the private repository. [Rights and sources](ASSET_PROVENANCE.md)

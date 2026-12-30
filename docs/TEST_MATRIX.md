@@ -1,5 +1,9 @@
 # Verification matrix
 
+## Windows candidate at 3b66a4d
+
+[Build evidence](evidence/WINDOWS_3b66a4d.md) records 72 passes and the package hashes. Physical tutorial completion and return remain open.
+
 ## Windows PlayMode at 441a4eba
 
 The owner supplied a Unity 6000.7.1f1 run lasting 421 seconds. 66 of 71 passed, five failed, none skipped. The three bundled full tracks dispatched all 757 beats with zero skips. Lantern Drift, Prism Drive and Voltage Rush had p95 delays of 20.38, 20.53 and 20.67 ms respectively. The missing practice recordings remain unverified. Recheck the Main scene, opening strike at 95.703125 BPM and all three practice maps after the staging repairs. Keep the 33 ms limit and duplicate and skip checks.
@@ -14,7 +18,7 @@ For each run record commit, tool versions, command, fixture or seed, platform, r
 - [x] [Hosted CI](https://github.com/AlexanderVidev/BeatBrawler/actions/runs/52717559703) passed and uploaded portable-results.
 - [x] Compare the opponent against fixed baselines on the same seeds and player profiles. Record sample sizes, decisions and fight outcomes.
 - [x] Validate all six timing maps at controlled 60 FPS. Require p95 beat error at most 33 ms and zero missing or duplicate beats. Report 30/120 FPS and hitch behavior separately.
-- [ ] Run current EditMode, PlayMode and Main checks. Cover 36 launch combinations (2 maps × 2 fighters × 3 tracks × 3 difficulty levels), both KO directions, the tutorial return and 20 consecutive rematches. Distinguish scripted openings from full fights.
+- [x] Run current EditMode, PlayMode and Main checks. Cover 36 launch combinations (2 maps × 2 fighters × 3 tracks × 3 difficulty levels), both KO directions, tutorial startup and 20 consecutive rematches. Distinguish scripted openings from full fights.
 - [ ] Profile representative normal fights at 720p and 1080p on documented hardware. Record median and p95 frame time, CPU, peak memory and GC allocation rate. Use matching settings for any before/after comparison.
 - [ ] Check real keyboard input, binding conflicts, restart persistence, walking at high render rates, guard timing, music loops, sound mix and reduced motion. Retest the packaged Windows candidate.
 

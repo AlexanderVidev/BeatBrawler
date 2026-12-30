@@ -47,3 +47,26 @@ class ReleaseGateTests(unittest.TestCase):
                 build_windows.archive_source(archive)
             with ZipFile(archive) as source:
                 self.assertEqual(set(source.namelist()), {"Assets/game.cs", "Tools/build_windows.py"})
+
+    def test_extracted_project_stages_without_git(self):
+        import build_windows
+        import shutil
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for folder in ("Assets", "Tools", "ThirdParty", "Packages", "ProjectSettings"):
+                shutil.copytree(build_windows.ROOT / folder, root / folder,
+                                ignore=shutil.ignore_patterns("bin", "obj", "__pycache__"))
+            out = root / "Builds"
+            out.mkdir()
+            with patch.object(build_windows, "ROOT", root), patch.object(build_windows, "KIT", root / "kit.json"):
+                project, _ = build_windows.stage(out, "source-zip")
+            self.assertEqual(len(list((project / "Assets/Resources/MatchMusic").glob("*.ogg"))), 3)
+            self.assertEqual(len(list((project / "Assets/Resources/EchoGrove").glob("*.bytes"))), 15)
+            view = (project / "Assets/Scripts/Gameplay/CombatView.cs").read_text(encoding="utf-8")
+            for prefix, controller in (("Player", "PlayerAnimator"), ("Opponent", "EnemyAnimator")):
+                self.assertIn('"' + prefix + '"', view)
+                states = (project / "Assets" / (controller + ".controller")).read_text(encoding="utf-8")
+                for action in ("Stand", "Attack", "Move", "Block"):
+                    self.assertIn("m_Name: " + prefix + action, states)
+                    self.assertTrue((project / "Assets" / (prefix + action + ".anim")).is_file())

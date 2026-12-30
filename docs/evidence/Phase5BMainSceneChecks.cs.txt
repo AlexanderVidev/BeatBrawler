@@ -410,7 +410,7 @@ public class Phase4MainSceneChecks
                 new Vector3(0,arena.FloorFor(rooftop).bounds.max.y,0)).y);
             Assert.AreEqual(projected,view.TitleGroundY,.01f);
             Assert.Greater(view.TitleGroundY,425f,"Title ground must not use the former raised platform");
-            CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+            CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
             yield return null;
             CaptureVisual(rooftop?"5g9-title-rooftop":"5g9-title-grove");
             yield return null;
@@ -430,14 +430,14 @@ public class Phase4MainSceneChecks
     {
         gm.ReturnToTitle();
         var view=gm.GetComponent<MatchMenuView>();
-        CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+        CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
         CaptureVisual("5g4-title");
         yield return null;
         gm.ReturnToTitle();
-        CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+        CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
         Assert.AreEqual(0,view.FocusedOption);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.UpArrow,true));
-        Assert.AreEqual(2,view.FocusedOption);
+        Assert.AreEqual(3,view.FocusedOption);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
         Assert.AreEqual(0,view.FocusedOption);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
@@ -458,7 +458,7 @@ public class Phase4MainSceneChecks
         Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
         Assert.AreEqual(0,view.FocusedOption);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
-        CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+        CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
         // Drag away from Play: no accidental activation.
         var play=view.Options[0].Bounds.center;
         Assert.IsTrue(view.HandleMenuPointer(play,EventType.MouseDown));
@@ -931,7 +931,7 @@ public class Phase4MainSceneChecks
         try
         {
             gm.ReturnToTitle();
-            CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+            CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
             yield return null;
             CaptureVisual("5g7b-title");
             yield return null;
@@ -1116,16 +1116,21 @@ public class Phase4MainSceneChecks
         Assert.AreEqual(1,MatchMenuView.LifeFraction(100,100));
         gm.ReturnToTitle();
         var view=gm.GetComponent<MatchMenuView>();
-        CheckOptions(view,"PLAY","HOW TO PLAY","EXIT");
+        CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
         var play=view.Options[0].Bounds;
         var guide=view.Options[1].Bounds;
-        var exit=view.Options[2].Bounds;
-        Assert.AreEqual(guide.y,exit.y);
-        Assert.AreEqual(guide.height,exit.height);
-        Assert.AreEqual(play.x,guide.x);
-        Assert.AreEqual(play.xMax,exit.xMax);
-        Assert.Less(guide.xMax,exit.x);
-        Assert.Less(play.yMax,guide.y);
+        var settings=view.Options[2].Bounds;
+        var exit=view.Options[3].Bounds;
+        Assert.AreEqual(play.y,exit.y);
+        Assert.Less(play.xMax,guide.x);
+        Assert.Less(guide.xMax,settings.x);
+        Assert.Less(settings.xMax,exit.x);
+        ClickOption(view,"SETTINGS");
+        view.RefreshMenuOptions();
+        Assert.AreEqual("MUSIC",view.Options[0].Text);
+        Assert.AreEqual("EFFECTS",view.Options[1].Text);
+        Assert.IsTrue(view.HandleMenuKey(KeyCode.Escape,true));
+        CheckOptions(view,"PLAY","HOW TO PLAY","SETTINGS","EXIT");
         yield return null;
         CaptureVisual("5g9r-title");
         yield return null;

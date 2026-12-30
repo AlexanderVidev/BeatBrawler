@@ -1,5 +1,9 @@
 # Project state — 2026-12-25
 
+## Main menu settings and audio — 2026-12-29
+
+Settings shares volume, reduced motion, coaching and next-fight controls with Pause. Lantern Drift loops on the front-end screens. Windows player smoke checks verified advancing playback, immediate gain changes, stopping menu playback for combat, shared pause volume and restarting music on return. Confirm audible mix and persistence on a normal Windows launch. Full editor regression remains open.
+
 ## Phase 5G.13 — Automatic tutorial exit and enemy movement (2026-12-29)
 
 The arena shows End of Tutorial for 1.5 seconds before returning to the guide. Enemy locomotion now samples movement once per physics tick. A Windows player probe drove the lesson state through the final heavy contact and verified automatic return. Both skins retained Move for eight draw calls in one movement tick. Confirm the original visual symptom in normal play during the final controls check.

@@ -73,10 +73,37 @@ public sealed class MatchMenuView : MonoBehaviour
         }
     }
     internal static string ImpactNumber(int damage) => damage<=0 ? "0" : "-"+damage;
-    private bool showGuide,showFighterChooser;
+    private bool showGuide,showFighterChooser,showSettings;
+    AudioSource menuMusic;
+    SongChoice menuTrack;
+
+    void CloseSettings()
+    {
+        showSettings=false;
+        page=-1;
+        try { PresentationSettings.Save(); }
+        catch(PlayerPrefsException) { Debug.LogWarning("Settings are available for this session only."); }
+    }
+
+    void UpdateMenuMusic()
+    {
+        if(!menuMusic) return;
+        bool active=match && !match.PauseVisible &&
+            (Visible(match.startMenuPanel) || Visible(match.songMenuPanel));
+        if(!active)
+        {
+            if(menuMusic.isPlaying) menuMusic.Stop();
+            return;
+        }
+        menuMusic.volume=.45f*PresentationSettings.Music;
+        if(!menuMusic.isPlaying && menuMusic.clip.loadState==AudioDataLoadState.Loaded)
+            menuMusic.Play();
+    }
+
+    void OnDisable() { if(menuMusic) menuMusic.Stop(); }
     int draftFighter;
     internal bool GuideVisible => match && Visible(match.startMenuPanel) && showGuide;
-    internal void SetGuide(bool value) { showGuide=value; showFighterChooser=false; page=-1; }
+    internal void SetGuide(bool value) { showSettings=false; showGuide=value; showFighterChooser=false; page=-1; }
     int page=-1, selectedIndex, pressedIndex=-1;
     bool confirmHeld;
     bool SwapReady => hero && rival && hero.CanSwap && rival.CanSwap;
@@ -134,6 +161,18 @@ public sealed class MatchMenuView : MonoBehaviour
             if (!group) group = hud.gameObject.AddComponent<CanvasGroup>();
             healthGroups.Add((group,group.alpha));
         }
+        menuTrack=match.FullTracks.FirstOrDefault();
+        if(menuTrack!=null)
+        {
+            var musicObject=new GameObject("Menu Music");
+            musicObject.transform.SetParent(transform,false);
+            menuMusic=musicObject.AddComponent<AudioSource>();
+            menuMusic.playOnAwake=false;
+            menuMusic.loop=true;
+            menuMusic.spatialBlend=0;
+            menuMusic.clip=menuTrack.audioClip;
+            if(menuMusic.clip.loadState==AudioDataLoadState.Unloaded) menuMusic.clip.LoadAudioData();
+        }
         foreach (var track in match.songLibrary)
         {
             if (track == null || !track.beatMapJson) continue;
@@ -148,6 +187,7 @@ public sealed class MatchMenuView : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateMenuMusic();
         impacts.RemoveAll(m=>!m.Target || Time.time-m.Created>=.75f);
         if (!match.MenuVisible && !match.PauseVisible) { confirmHeld=false; page=-1; pressedIndex=-1; showFighterChooser=false; }
         foreach (var previous in healthGroups)
@@ -156,6 +196,7 @@ public sealed class MatchMenuView : MonoBehaviour
 
     private void OnDestroy()
     {
+        if(menuMusic) Destroy(menuMusic.gameObject);
         // Restore the existing UI if this presentation is removed independently.
         foreach (var previous in legacy)
             if(previous.group) { previous.group.alpha = previous.alpha; previous.group.interactable = previous.interactable; previous.group.blocksRaycasts = previous.blocks; }
@@ -199,7 +240,7 @@ public sealed class MatchMenuView : MonoBehaviour
         if(!match.MenuVisible) return -1;
         if(Visible(match.victoryPanel) || Visible(match.songPromptPanel)) return 3;
         if(Visible(match.songMenuPanel)) return showFighterChooser ? 5 : 2;
-        return showGuide ? 1 : 0;
+        return showSettings ? 7 : showGuide ? 1 : 0;
     }
 
     void Option(Rect bounds,string text,System.Action action,bool primary=false,bool selected=false,bool quiet=false,int card=-1)
@@ -229,9 +270,10 @@ public sealed class MatchMenuView : MonoBehaviour
         switch(screen)
         {
             case 0:
-                Option(new Rect(159,465,245,53),"PLAY",match.OnClickStartGame,true);
-                Option(new Rect(418,465,229,53),"HOW TO PLAY",()=>SetGuide(true));
-                Option(new Rect(661,465,140,53),"EXIT",match.QuitToDesktop,quiet:true);
+                Option(new Rect(104,465,194,53),"PLAY",match.OnClickStartGame,true);
+                Option(new Rect(310,465,214,53),"HOW TO PLAY",()=>SetGuide(true));
+                Option(new Rect(536,465,182,53),"SETTINGS",()=>showSettings=true);
+                Option(new Rect(730,465,126,53),"EXIT",match.QuitToDesktop,quiet:true);
                 break;
             case 1:
                 Option(new Rect(40,464,155,48),"BACK",()=>SetGuide(false));
@@ -283,14 +325,20 @@ public sealed class MatchMenuView : MonoBehaviour
                 Option(new Rect(404,459,288,54),"CHANGE SETUP",match.ReturnToTrackSelection);
                 Option(new Rect(706,459,214,54),"TITLE",match.ReturnToTitle);
                 break;
+            case 7:
             case 6:
-                Option(new Rect(418,100,492,45),"RESUME  [ESC]",match.ResumeFight,true);
+                if(screen==6) Option(new Rect(418,100,492,45),"RESUME  [ESC]",match.ResumeFight,true);
                 Slider(new Rect(418,164,492,38),"MUSIC",()=>PresentationSettings.Music,v=>PresentationSettings.Music=v);
                 Slider(new Rect(418,210,492,38),"EFFECTS",()=>PresentationSettings.Effects,v=>PresentationSettings.Effects=v);
                 Option(new Rect(418,258,492,38),"REDUCED MOTION & FLASHES   "+(PresentationSettings.ReducedEffects?"ON":"OFF"),()=>PresentationSettings.ReducedEffects=!PresentationSettings.ReducedEffects);
                 Option(new Rect(418,304,492,38),"MATCH COACHING   "+(PresentationSettings.Coaching?"ON":"OFF"),()=>PresentationSettings.Coaching=!PresentationSettings.Coaching);
                 if(match.Lesson==null)
                     Option(new Rect(418,370,492,37),"NEXT FIGHT: "+(match.ExperimentalAttackNextRound?"J TAP / HOLD [TEST]":"J + H [DEFAULT]"),()=>match.SetExperimentalAttackControls(!match.ExperimentalAttackNextRound));
+                if(screen==7)
+                {
+                    Option(new Rect(418,446,492,48),"BACK",CloseSettings,true);
+                    break;
+                }
                 Option(new Rect(418,446,240,42),"RESTART",match.ResetFight);
                 Option(new Rect(670,446,240,42),match.Lesson!=null?"HOW TO PLAY":"CHANGE SETUP",match.ReturnToTrackSelection);
                 break;
@@ -324,7 +372,8 @@ public sealed class MatchMenuView : MonoBehaviour
             case KeyCode.DownArrow: case KeyCode.RightArrow: case KeyCode.Tab:
                 selectedIndex=WrapSelection(selectedIndex,1,options.Count); return true;
             case KeyCode.Escape:
-                if(page==1) SetGuide(false);
+                if(page==7) CloseSettings();
+                else if(page==1) SetGuide(false);
                 else if(page==5) CloseFighterChooser();
                 else if(page==2 || page==3) match.ReturnToTitle();
                 else return false;
@@ -626,6 +675,7 @@ public sealed class MatchMenuView : MonoBehaviour
             else if(screen==2) DrawTracks();
             else if(screen==5) DrawFighterChooser();
             else if(screen==6) DrawPaused();
+            else if(screen==7) DrawSettings();
             else DrawTitle();
             for(int i=0;i<options.Count;i++) DrawOption(options[i],i);
             var e=Event.current;
@@ -684,8 +734,8 @@ public sealed class MatchMenuView : MonoBehaviour
         Fill(new Rect(356,319,248,34),Deep);
         Print(new Rect(356,319,248,34),"R H Y T H M   /   F I G H T E R",14,Paper,TextAnchor.MiddleCenter);
         Fill(new Rect(0,451,960,89),Deep);
-        Stripes(59,482,6,Red);
-        Stripes(834,482,6,Red);
+        Stripes(36,482,4,Red);
+        Stripes(882,482,4,Red);
     }
 
     int trackIndex;
@@ -776,6 +826,24 @@ public sealed class MatchMenuView : MonoBehaviour
         Print(new Rect(x,y,86,55),key,18,Deep,TextAnchor.MiddleCenter);
         Label(new Rect(x+98,y-3,328,61),hint,small,Paper);
     }
+    void DrawSettings()
+    {
+        Header("SETTINGS","CHANGES APPLY IMMEDIATELY");
+        Fill(new Rect(40,112,335,306),Deep);
+        if(arena && arena.Ready) arena.DrawMapPreview(new Rect(40,112,335,178),arena.Rooftop);
+        Print(new Rect(58,300,298,30),"MENU MUSIC",14,Gold);
+        Print(new Rect(58,330,298,42),menuTrack!=null?menuTrack.songName:"Unavailable",26,Paper,TextAnchor.MiddleLeft,true);
+        for(int i=0;i<43;i++)
+        {
+            float time=PresentationSettings.ReducedEffects?0:Time.unscaledTime*4;
+            float h=3+PresentationSettings.Music*28*Mathf.Abs(Mathf.Sin(i*1.74f+time)*Mathf.Cos(i*.17f));
+            Fill(new Rect(60+7*i,401-h,4,h),Mint);
+        }
+        Print(new Rect(418,111,492,37),"AUDIO & GAMEPLAY",19,Gold);
+        Print(new Rect(418,344,492,24),"Attack controls apply to the next fight.",14,Muted);
+        Print(new Rect(40,464,360,30),"ESC   /   BACK",15,Muted);
+    }
+
     void DrawPaused()
     {
         Fill(new Rect(389,0,571,540),Ink);

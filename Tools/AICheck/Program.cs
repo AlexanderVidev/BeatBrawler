@@ -96,16 +96,18 @@ static void CheckContact()
     static bool Near(float actual, float expected) => Math.Abs(actual - expected) < 0.001f;
     foreach (float side in new[] { -1f, 1f })
     {
-        float player = 2.65f * side, enemy = 0.25f * side;
-        for (int step = 0; step < 32; step++)
-            enemy = HorizontalContact.Clamp(enemy + side * 0.50f, enemy, 0, 0.30f, player, 0, 0.30f);
-        Require(Near(side * (player - enemy), 0.62f), "Approach crossed or pushed through the contact limit.");
-        float retreat = enemy - side * 0.5f;
-        Require(Near(retreat, HorizontalContact.Clamp(retreat, enemy + side * 0.05f, 0, 0.30f, player, 0, 0.30f)),
-            "Existing overlap blocked retreat.");
-    }
-    foreach (float side in new[] { -1f, 1f })
-    {
+        // Fighters may pass through each other. The arena alone limits travel.
+        int facing = (int)side;
+        float x = -side;
+        for (int step = 1; step <= 4; step++)
+        {
+            x = HorizontalContact.ClampToArena(x, x + side * .5f, -3f, 3f);
+            Require(Near(x, side * (step * .5f - 1f)), "Crossover stopped inside the arena.");
+            facing = HorizontalContact.Facing(-x, facing);
+            Require(facing == (step <= 2 ? side : -side), "Facing changed early or failed to reverse.");
+        }
+        Require(Near(HorizontalContact.ClampToArena(x, x - side * .5f, -3f, 3f), side * .5f),
+            "Retreat after crossover was blocked.");
         const float inset = 0.10f;
         float limit = side * 3f;
         float stationary = limit + side * inset;
@@ -119,8 +121,12 @@ static void CheckContact()
         Require(Near(HorizontalContact.ClampToArena(0f, side * 4f, -3f, 3f), limit),
             "A fighter walking outward crossed the arena edge.");
     }
-    Require(Near(HorizontalContact.Clamp(2, 0, 0.3f, 0.3f, 2, -0.2f, 0.3f), 0.88f),
-        "Off-center colliders allowed overlap.");
+    Require(Near(HorizontalContact.InnerExtension(.7f, .4f, 1f), .25f),
+        "An offset strike did not cover the crossover gap.");
+    Require(Near(HorizontalContact.InnerExtension(-.7f, -.4f, 1f), .25f),
+        "Mirroring a strike changed its inward reach.");
+    Require(Near(HorizontalContact.InnerExtension(.2f, 0f, 1f), 0f),
+        "A strike already covering the center gained extra reach.");
 }
 
 static void CheckFairness()

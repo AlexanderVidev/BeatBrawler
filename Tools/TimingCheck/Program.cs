@@ -11,6 +11,45 @@ static void Require(bool condition, string failure)
 
 static bool Near(double actual, double expected) => Math.Abs(actual - expected) < 0.00001;
 
+static void CheckMetadata()
+{
+    static SongData Valid() => new SongData
+    {
+        schema_version = 1, duration_seconds = 2,
+        energy_curve = new List<float> { 0, 1 },
+        sections = new List<SongSection>
+        {
+            new SongSection { start = 0, end = 1, label = "low_energy" },
+            new SongSection { start = 1, end = 2, label = "high_energy" }
+        }
+    };
+
+    Require(Valid().HasValidMetadata(2), "Rejected valid metadata.");
+    Require(new SongData().HasValidMetadata(2), "Legacy maps must still load.");
+    foreach (double duration in new[] { double.NaN, double.PositiveInfinity, 0, -1 })
+    {
+        Require(!Valid().HasValidMetadata(duration), $"Accepted invalid clip duration {duration}.");
+        Require(!new SongData().HasValidMetadata(duration), "Legacy map accepted an invalid clip.");
+    }
+
+    static void Reject(string reason, Action<SongData> corrupt)
+    {
+        var song = Valid();
+        corrupt(song);
+        Require(!song.HasValidMetadata(2), "Accepted " + reason);
+    }
+    Reject("unknown schema", s => s.schema_version = 2);
+    Reject("missing energy", s => s.energy_curve = null);
+    Reject("NaN energy", s => s.energy_curve[0] = float.NaN);
+    Reject("out-of-range energy", s => s.energy_curve[1] = 1.01f);
+    Reject("missing sections", s => s.sections.Clear());
+    Reject("null section", s => s.sections[1] = null);
+    Reject("section gap", s => s.sections[1].start = 1.1f);
+    Reject("section overlap", s => s.sections[1].start = .9f);
+    Reject("incomplete coverage", s => s.sections[1].end = 1.9f);
+    Reject("unknown label", s => s.sections[0].label = "unknown");
+}
+
 static void CheckClockContract()
 {
     foreach (var invalid in new[] { Array.Empty<float>(), new[] { -1f }, new[] { 0.5f, 0.5f },
@@ -95,6 +134,7 @@ static object RunTiming(string name, float[] beats, float bpm, int fps, bool hit
     };
 }
 
+CheckMetadata();
 CheckClockContract();
 var results = new List<object>();
 foreach (int bpm in new[] { 96, 120, 150 })

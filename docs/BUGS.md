@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Phase 6 Windows staging
+
+The three Phase 3 practice recordings in a source checkout are Git LFS pointers. Staging excludes the placeholders from a disposable export. The tutorial has a full-track fallback. Run the Main scene PlayMode suite and physical tutorial before closing this issue.
+
 ## Phase 6 portable repairs
 
 AICheck referenced removed collision clamping. CombatCadenceCheck lacked Unity key labels. Both compile again and run in the portable suite. Invalid volume and binding persistence have regression tests awaiting Unity. See [verification](evidence/PHASE_6_PORTABLE.md).

@@ -16,3 +16,18 @@ class ReleaseGateTests(unittest.TestCase):
                 else:
                     with self.assertRaises(RuntimeError):
                         results(path)
+
+    def test_profile_rejects_incomplete_measurements(self):
+        from profile_summary import summarize
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run.csv"
+            path.write_text("# bufferFull=False\nround,frame_ms,gc_bytes\n1,16,3\n1,17,-1\n")
+            beats = path.with_suffix(".beats.csv")
+            beats.write_text("# bufferFull=False duplicates=0\nindex,skipped,delay_ms\n1,1,12\n")
+            result = summarize(path)
+            self.assertEqual(result["p95_ms"], 17)
+            self.assertIsNone(result["gc_bytes_per_second"])
+            self.assertFalse(result["timing_within_target"])
+            beats.write_text("# bufferFull=True duplicates=0\nindex,skipped,delay_ms\n0,0,10\n")
+            with self.assertRaises(ValueError):
+                summarize(path)

@@ -102,6 +102,7 @@ def main():
                 kit.write(out / "source.zip", "source.zip")
                 kit.write(manifest, "kit.json")
                 kit.write(project / "Tools/windows_rc.py", "Tools/windows_rc.py")
+                kit.write(project / "Tools/profile_summary.py", "Tools/profile_summary.py")
                 kit.write(ROOT / "docs/WINDOWS_RC.md", "README.md")
                 kit.writestr("Build.cmd", '@echo off\r\ncd /d "%~dp0"\r\npy -3.12 Tools\\windows_rc.py\r\nif errorlevel 1 echo Build failed. Check the output above and Unity logs.\r\npause\r\n')
         return

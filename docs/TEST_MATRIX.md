@@ -2,6 +2,8 @@
 
 ## Phase 6 evidence checklist — [portable results](evidence/PHASE_6_PORTABLE.md)
 
+Run `python Tools/windows_rc.py --stage-only` to create the [Windows verification kit](WINDOWS_RC.md). Require both XML suites, the Main matrix, build log, candidate hashes, profile CSV pairs and physical test notes from one revision.
+
 For each run record commit, tool versions, command, fixture or seed, platform, result, skip reason and artifact location. Keep CI simulation measurements and live Windows measurements in separate rows.
 
 - [x] Clean checkout passed locally and a deliberately invalid BPM failed.

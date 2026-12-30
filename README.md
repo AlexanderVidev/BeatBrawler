@@ -4,6 +4,8 @@ A Unity/C# rhythm-based fighting game with beat-synchronized actions and an adap
 
 Originally developed as a CMPM 146 team project. This is Aleksandar Videv's independent continuation, not a claim of sole authorship of the original project. Historical contributor credit and release permissions are tracked in the project records.
 
+**[Engineering case study](docs/PORTFOLIO.md) · [Windows measurements](docs/evidence/WINDOWS_3b66a4d.md) · [Run the portable checks](docs/evidence/PHASE_6_PORTABLE.md)**
+
 ## Play a match
 
 Choose Ember or Frost, pick Echo Grove or Sunset Relay, and select Easy, Standard or Hard. Fight to a knockout on **Lantern Drift**, **Prism Drive** or **Voltage Rush**. The track loops until the fight ends.
@@ -17,12 +19,14 @@ The opponent uses up to 32 completed beat observations to estimate what the play
 - [AI benchmark](docs/AI_BENCHMARK.md) covers earlier seeded simulations and their limits.
 - [Rhythm timing](docs/RHYTHM_TIMING.md) describes the beat scheduler and analyzer.
 
-## Development status
+## Verification
 
-Playable on Windows in the asset-complete workspace. Phase 6A covered accelerated rematches, audio metadata and timing. Phase 6 combines automated checks, profiling, hands-on playtesting and a clean Windows candidate. Phase 7 turns the verified results into a case study and release materials subject to permissions.
+The private Windows candidate passed 72 Unity tests. Across two one-round samples, the game dispatched all 125 recorded beats without a skip or duplicate. The 95th percentile dispatch delay was 19.99 ms at 720p and 19.70 ms at 1080p. This measures game-side scheduling. Audio output latency requires a separate measurement.
+
+The [portable suite](docs/evidence/PHASE_6_PORTABLE.md) runs without launching Unity. The [Windows instructions](docs/WINDOWS_RC.md) cover asset staging, editor checks, packaging and physical validation. Three original practice recordings remain unverified.
 
 - [Setup and controls](docs/QUICK_START.md) · [Project state](docs/PROJECT_STATE.md)
 - [Roadmap](docs/ROADMAP.md) · [Test evidence](docs/TEST_MATRIX.md)
-- [Assets and permissions](docs/ASSET_PROVENANCE.md) · [Repository transfer](docs/REPOSITORY_TRANSFER.md)
+- [Asset permissions](docs/ASSET_PROVENANCE.md) · [Repository transfer](docs/REPOSITORY_TRANSFER.md)
 
-This private source snapshot omits binary dependencies. A clean clone alone cannot reproduce the full Windows game. Public distribution remains pending rights review.
+Private development project. Hands-on acceptance and distribution permissions remain open.

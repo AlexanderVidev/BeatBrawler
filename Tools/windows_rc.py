@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -71,10 +72,26 @@ def stage(out, revision):
     return project, excluded
 
 
+def bundle_runtime(kit, archive):
+    # Official x64 embeddable distribution, including LICENSE.txt.
+    # https://www.python.org/downloads/release/python-31312/
+    if archive is None:
+        archive = Path(kit.filename).parent / "python-embed.zip"
+        url = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
+        with urllib.request.urlopen(url, timeout=90) as response, archive.open("wb") as dest:
+            shutil.copyfileobj(response, dest)
+    require(digest(archive) == "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0",
+            "Unexpected Windows runtime checksum")
+    with zipfile.ZipFile(archive) as runtime:
+        for name in runtime.namelist():
+            kit.writestr("Runtime/" + name, runtime.read(name))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--editor", type=Path, default=DEFAULT)
     parser.add_argument("--stage-only", action="store_true")
+    parser.add_argument("--runtime", type=Path, help="Cached official Windows embed ZIP for kit creation")
     args = parser.parse_args()
     if not args.stage_only:
         require(os.name == "nt" and args.editor.is_file(), f"Install and activate Unity {VERSION} or pass --editor")
@@ -104,7 +121,9 @@ def main():
                 kit.write(project / "Tools/windows_rc.py", "Tools/windows_rc.py")
                 kit.write(project / "Tools/profile_summary.py", "Tools/profile_summary.py")
                 kit.write(ROOT / "docs/WINDOWS_RC.md", "README.md")
-                kit.writestr("Build.cmd", '@echo off\r\ncd /d "%~dp0"\r\npy -3.12 Tools\\windows_rc.py\r\nif errorlevel 1 echo Build failed. Check the output above and Unity logs.\r\npause\r\n')
+                launcher = (project / "Tools/Build.cmd").read_text(encoding="ascii")
+                kit.writestr("Build.cmd", launcher.replace("\n", "\r\n"))
+                bundle_runtime(kit, args.runtime)
         return
     editor = args.editor.resolve()
 

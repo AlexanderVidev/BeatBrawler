@@ -1,13 +1,22 @@
-# Phase 5A verified source archives
+# Fighter, environment and font sources
 
-All four ZIPs were integrity-checked and acquired for $0. The fighters and forest are original creator ZIPs (CC0). Rajdhani-source.zip was assembled from unmodified official Google Fonts source files, with OFL 1.1 and metadata. Exact source URLs, license evidence and SHA-256 values: [manifest.json](manifest.json). Retain credits, notices, and original font license/copyright in distribution. The forest creator page explicitly grants CC0; no separate license file is embedded.
+Keep these four archives intact outside Unity’s Assets directory. The [manifest](manifest.json) records their source URLs, license evidence and SHA-256 hashes.
 
-Keep these archives outside Unity Assets; Phase 5B imports only required sprites/font files, using repository LFS rules and .meta files. Preserve original archives. See [art direction](../../docs/PHASE_5A_ART_DIRECTION.md) for precise slicing, UI, and validation steps.
+| Archive | Use | License |
+|---|---|---|
+| Martial Hero 3.zip | Fighter sprites | CC0 |
+| Medieval Warrior Pack 3.zip | Fighter sprites | CC0 |
+| dark_forest.zip | Echo Grove background layers | CC0 as stated on the creator’s page |
+| Rajdhani-source.zip | Font source, metadata and license | SIL Open Font License 1.1 |
 
-Verify from repository root in PowerShell:
+## Verify the archives
+
+From the repository root, run the following command in PowerShell.
 
 ```powershell
 Get-FileHash ThirdParty/Phase5A/*.zip -Algorithm SHA256
 ```
 
-Compare every hash with manifest.json before extracting. No Unity import or gameplay implementation here.
+Compare the hashes with the manifest before extraction. The forest archive has no embedded license file. Keep the source listing as evidence and retain the original font license and copyright notices.
+
+[Sprite and archive details](../../docs/PHASE_5A_ART_DIRECTION.md) · [Windows build guide](../../docs/WINDOWS_RC.md)

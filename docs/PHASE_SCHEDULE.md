@@ -1,8 +1,19 @@
-# Beat Brawler - V3.1 execution schedule
+# BeatBrawler execution schedule
 
-## Current execution order — Phase 5G owner playtest corrections (2026-12-28)
+The [roadmap](ROADMAP.md) defines the two remaining phases. This schedule replaces the earlier sequencing below.
 
-[ROADMAP.md V3.1](ROADMAP.md) is the current scope; the older schedule below is historical. 5A–5F were implemented and combined automated checks yielded 63/63 passes in the final Windows run. Owner's physical test reopened the following gates.
+| Phase | Execution order | Handoff |
+|---|---|---|
+| 6 · Codex High | Start with a clean-checkout test command. Reuse it in CI. Run the Windows profile, physical playtest and asset review alongside it. Repair failures and validate one candidate revision. | One report and a private Windows candidate. Record each outstanding check. |
+| 7 · ChatGPT and Codex | Turn that report into the technical case study, demo, résumé and LinkedIn drafts. Verify claims, licenses, authorship and links together. | Owner-reviewed materials. Public release requires separate permission. |
+
+A failed check returns to its owner within the same phase. Keep original commits and verify the merge. Carry forward existing test evidence with its original revision.
+
+## Schedule archive
+
+## Historical execution order — Phase 5G owner playtest corrections (2026-12-28)
+
+[ROADMAP.md V3.1](ROADMAP.md) was the scope at that checkpoint; the older schedule below is historical. 5A–5F were implemented and combined automated checks yielded 63/63 passes in the final Windows run. Owner's physical test reopened the following gates.
 
 | Package | Status | Focus | Capability |
 |---|---|---|---|
@@ -19,7 +30,7 @@
 
 All eight packages must meet the 5G exit criteria before Phase 6.
 
-## Current scope and execution order — 2026-12-28
+## Historical scope and execution order — 2026-12-28
 
 The [complete consolidated roadmap V3.0](ROADMAP.md) governs scope, detailed work packages and acceptance; preserve V3.1 execution principles. Phase 5B implemented the baseline and passed the final 7 supplemental Main checks after narrow presentation corrections (30 checked-in before those corrections). Unfinished 5B.4 manual/whole-round acceptance is carried into 5C–5F and Phase 6 rather than falsely closed. The owner expanded the product scope before QA:
 

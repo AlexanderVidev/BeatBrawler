@@ -19,7 +19,7 @@ The opponent uses up to 32 completed beat observations to estimate what the play
 
 ## Development status
 
-Playable on Windows in the asset-complete workspace. Phase 6A covered accelerated rematches, audio metadata and timing. Full regression, performance profiling, hands-on input and listening checks, and a clean release build remain open.
+Playable on Windows in the asset-complete workspace. Phase 6A covered accelerated rematches, audio metadata and timing. Phase 6 combines automated checks, profiling, hands-on playtesting and a clean Windows candidate. Phase 7 turns the verified results into a case study and release materials subject to permissions.
 
 - [Setup and controls](docs/QUICK_START.md) · [Project state](docs/PROJECT_STATE.md)
 - [Roadmap](docs/ROADMAP.md) · [Test evidence](docs/TEST_MATRIX.md)

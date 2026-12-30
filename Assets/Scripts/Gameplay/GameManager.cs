@@ -213,7 +213,8 @@ public class GameManager : MonoBehaviour
     private void RestoreTimeScale()
     {
         if (!timeScaleBeforePause.HasValue) return;
-        PresentationSettings.Save();
+        try { PresentationSettings.Save(); }
+        catch (PlayerPrefsException) { Debug.LogWarning("Settings could not be saved. Keeping them for this session."); }
         Time.timeScale = timeScaleBeforePause.Value;
         timeScaleBeforePause = null;
     }

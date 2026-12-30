@@ -344,7 +344,7 @@ public class Phase4MainSceneChecks
             CaptureVisual(rooftop?"5g9-title-rooftop":"5g9-title-grove");
             yield return null;
             ClickOption(view,"PLAY");
-            CheckOptions(view,"ECHO GROVE","SUNSET RELAY","CHOOSE FIGHTER","EASY","STANDARD","HARD","FIGHT","FIGHT","FIGHT","BACK");
+            CheckOptions(view,"ECHO GROVE","SUNSET RELAY","CHOOSE FIGHTER","EASY","STANDARD","HARD","Lantern Drift","Prism Drive","Voltage Rush","FIGHT","BACK");
             Assert.IsTrue(view.Options.Single(o=>o.Text==(rooftop?"SUNSET RELAY":"ECHO GROVE")).Selected);
             yield return null;
             CaptureVisual(rooftop?"5g9-setup-rooftop":"5g9-setup-grove");
@@ -411,9 +411,9 @@ public class Phase4MainSceneChecks
         Assert.AreEqual(6,gm.songLibrary.Count);
         CollectionAssert.AreEqual(gm.songLibrary.Skip(3).ToArray(),gm.FullTracks.ToArray());
         Assert.IsFalse(gm.LaunchFullTrack(gm.songLibrary[0]));
-        CheckOptions(view,"ECHO GROVE","SUNSET RELAY","CHOOSE FIGHTER","EASY","STANDARD","HARD","FIGHT","FIGHT","FIGHT","BACK");
+        CheckOptions(view,"ECHO GROVE","SUNSET RELAY","CHOOSE FIGHTER","EASY","STANDARD","HARD","Lantern Drift","Prism Drive","Voltage Rush","FIGHT","BACK");
         Assert.IsTrue(view.HandleMenuKey(KeyCode.UpArrow,true));
-        Assert.AreEqual(9,view.FocusedOption);
+        Assert.AreEqual(10,view.FocusedOption);
         Assert.IsTrue(view.HandleMenuKey(KeyCode.DownArrow,true));
         Assert.AreEqual(0,view.FocusedOption);
         yield return null;
@@ -427,9 +427,13 @@ public class Phase4MainSceneChecks
         CaptureVisual("5g4-setup-rooftop");
         yield return null;
         view.RefreshMenuOptions();
-        var second=view.Options.Where(o=>o.Text=="FIGHT").ElementAt(1).Bounds.center;
+        var second=view.Options.Single(o=>o.Text=="Prism Drive").Bounds.center;
         Assert.IsTrue(view.HandleMenuPointer(second,EventType.MouseDown));
         Assert.IsTrue(view.HandleMenuPointer(second,EventType.MouseUp));
+        view.RefreshMenuOptions();
+        Assert.IsTrue(gm.songMenuPanel.activeSelf);
+        Assert.IsTrue(view.Options.Single(o=>o.Text=="Prism Drive").Selected);
+        ClickOption(view,"FIGHT");
         Assert.AreSame(gm.songLibrary[4],GameManager.selectedSong);
         Assert.IsTrue(AudioSync.Instance.IsPlaying && gm.player.CanAct);
         Assert.IsNull(gm.Lesson);

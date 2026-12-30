@@ -1,5 +1,11 @@
 # Project state — 2026-12-25
 
+## Phase 5G.11 — Encore menus and Fight Setup V2 (2026-12-29)
+
+The approved interface combines the Encore title, guide, fighter selection, pause and results screens with the live map preview. Select a soundtrack, then press Fight. The segmented HUD stays in place. Resume now works even when the system denies preference writes.
+
+Windows player smoke test passed with the rebuilt gameplay assembly. Pointer input selected Sunset Relay, Hard and Prism Drive, then launched the selected song. The test paused, resumed and triggered a knockout. Updated the Main scene checks for track selection and focus wrapping. The Unity editor suite still needs a licensed rerun.
+
 ## Latest owner playtest corrections — Phase 5G.1–7a implemented (2026-12-29)
 
 All 5A–5F received combined Windows review, with 63/63 Unity checks in the final run at `aa5b3de`. Owner then played that build on Windows and reported issues documented in [Phase 5G](ROADMAP.md#phase-5g--owner-playtest-corrections-current-execution-plan) and BUGS.md. Phase 5 remains open. The prior automated pass is valid evidence for those fixtures; the reported infinite/elevated jump, universal repeated-attack win and retreat-punish weakness reopen acceptance.

@@ -72,6 +72,34 @@ public class Phase4MainSceneChecks
     }
 
     [UnityTest]
+    public IEnumerator RivalKeepsWalkingPoseBetweenPhysicsTicks()
+    {
+        var enemy=gm.enemy;
+        enemy.SetCanAct(false);
+        var view=enemy.GetComponent<CombatView>();
+        // Exercise the real pose selector repeatedly without advancing physics.
+        var draw=typeof(CombatView).GetMethod("DrawFrame",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(draw);
+        var args=new object[]{false};
+        foreach(int skin in new[]{0,1})
+        {
+            view.SetSkin(skin);
+            view.ResetView();
+            yield return new WaitForFixedUpdate();
+            Place(enemy,enemy.MovementX-.1f);
+            for(int frame=0;frame<8;frame++)
+            {
+                draw.Invoke(view,args);
+                Assert.AreEqual(CombatView.CombatPose.Move,view.Pose,$"skin {skin}, render {frame}");
+            }
+            yield return new WaitForFixedUpdate();
+            draw.Invoke(view,args);
+            Assert.AreEqual(CombatView.CombatPose.Idle,view.Pose,"A true stop should clear movement.");
+        }
+    }
+
+    [UnityTest]
     public IEnumerator TrainingLifecycleRestoresMatchControls()
     {
         Assert.IsFalse(gm.StartTraining());

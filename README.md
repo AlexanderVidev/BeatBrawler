@@ -16,6 +16,10 @@ Choose Ember or Frost, an arena, a difficulty and a soundtrack. Each beat allows
 
 *Screenshots from earlier Windows development builds.*
 
+## My contribution
+
+I developed the core player mechanics and contributed to the interface in the original collaboration. I then took BeatBrawler forward independently, refining combat timing, evaluating opponent strategies, building the tutorial and remappable controls, and automating regression tests on Windows and Linux.
+
 ## Engineering highlights
 
 - **Rhythm scheduling.** A shared audio clock coordinates queued inputs, attack timing and opponent decisions. [Timing design](docs/RHYTHM_TIMING.md)
@@ -26,7 +30,7 @@ Choose Ember or Frost, an arena, a difficulty and a soundtrack. Each beat allows
 
 | Phase | Engineering work | Status |
 |---|---|---|
-| 1 · Project recovery | Preserved the team prototype, audited scene references and established the independent development baseline. | Complete |
+| 1 · Player mechanics and UI | Developed core player mechanics, contributed to the original interface and audited the Unity scene for continued development. | Complete |
 | 2 · Combat foundation | Tested hit detection, guarding, movement, round resets and rematches. | Complete |
 | 3 · Rhythm engine | Scheduled actions against the audio clock and analyzed tracks in Python. | Complete |
 | 4 · Adaptive opponent | Compared action frequencies and transition models in seeded simulations. | Complete |
@@ -40,4 +44,4 @@ Use the [Windows build instructions](docs/WINDOWS_RC.md) for the private Unity 6
 
 ## Credits and availability
 
-BeatBrawler began as a UC Santa Cruz CMPM 146 team project. Aleksandar Videv independently continued development in this repository. See [original contributors](docs/REPOSITORY_TRANSFER.md) and [asset credits](docs/ASSET_PROVENANCE.md). The Windows build remains private pending final playtesting and permissions review.
+See [original contributors](docs/REPOSITORY_TRANSFER.md) and [asset credits](docs/ASSET_PROVENANCE.md). The Windows build remains private pending final playtesting and permissions review.

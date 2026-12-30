@@ -27,6 +27,10 @@ def require(condition, reason):
 def results(path):
     root = ET.parse(path).getroot()
     cases = root.findall(".//test-case")
+    for case in cases:
+        if case.get("result") != "Passed":
+            message = case.findtext("failure/message") or case.get("result")
+            print(case.get("fullname"), str(message)[:500], flush=True)
     require(root.get("result") == "Passed" and cases and
             len(cases) == int(root.get("total", "-1")) and
             all(c.get("result") == "Passed" for c in cases), f"Unverified suite in {path}")
@@ -65,6 +69,8 @@ def stage(out, revision):
             # Only remove pointer placeholders in this new build workspace.
             track.unlink()
             track.with_suffix(".ogg.meta").unlink()
+    if excluded:
+        (project / "omitted-practice.txt").write_text("\n".join(sorted(excluded)))
     subprocess.run([sys.executable, "Tools/stage_echo.py"], cwd=project, check=True)
     artwork = list((project / "Assets/Resources/EchoGrove").glob("*.bytes"))
     require(len(artwork) == 15 and all(f.read_bytes().startswith(b"\x89PNG") for f in artwork),
@@ -129,13 +135,30 @@ def main():
 
     def unity(label, *options):
         log = out / (label + ".log")
+        print(f"Running {label}. Progress in {log}", flush=True)
         subprocess.run([editor, "-batchmode", "-projectPath", project, "-buildTarget", "Win64",
                         "-logFile", log, *options], check=True, timeout=3600)
         require(VERSION in log.read_text(encoding="utf8", errors="replace"), "Unexpected editor log")
 
     for suite in ("EditMode", "PlayMode"):
         target = out / (suite + ".xml")
-        unity(suite, "-runTests", "-testPlatform", suite, "-testResults", target)
+        if suite == "PlayMode":
+            # EditMode resolves UGUI into this new project's package cache.
+            settings = project / "Assets/TextMesh Pro/Resources/TMP Settings.asset"
+            if not settings.is_file():
+                cache = project / "Library/PackageCache"
+                packages = list(cache.glob("com.unity.ugui@*/**/TMP Essential Resources.unitypackage"))
+                require(len(packages) == 1, f"Expected UGUI TMP Essential Resources under {cache}")
+                unity("ImportTMP", "-importPackage", packages[0], "-quit")
+                require(settings.is_file(), "TMP resources did not import. Check ImportTMP.log")
+            record["silentPracticeTimingOnly"] = excluded
+            save()
+        try:
+            unity(suite, "-runTests", "-testPlatform", suite, "-testResults", target)
+        except subprocess.CalledProcessError:
+            if target.is_file():
+                results(target)
+            raise
         cases = results(target)
         if suite == "PlayMode":
             for name in ("MainMatrixAndRematches", "RejectsDamagedBindingsAtomically", "RejectsNonFiniteVolume"):

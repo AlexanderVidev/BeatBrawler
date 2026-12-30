@@ -1,5 +1,9 @@
 # Issue backlog — baseline static findings
 
+## Windows PlayMode failures at 441a4eba
+
+Main logged two missing TMP material exceptions and three missing legacy parallax sprites. Import essentials, guard outline material use and remove the prototype background once the new arena is ready. Match fixtures logged missing-listener warnings and the first attack fixture missed the beat-zero input window. Add a fixture listener and allow one restart only on a measured pre-input hitch. Three missing OGG references failed the playback suite. Use silent clocks solely for the expressly omitted practice maps and keep original recording verification separate. Awaiting a new Unity run.
+
 ## Phase 6 Windows staging
 
 The three Phase 3 practice recordings in a source checkout are Git LFS pointers. Staging excludes the placeholders from a disposable export. The tutorial has a full-track fallback. Run the Main scene PlayMode suite and physical tutorial before closing this issue.

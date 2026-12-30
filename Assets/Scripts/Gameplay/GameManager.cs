@@ -255,9 +255,13 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
-        if (player && enemy && player.spriteRoot && enemy.spriteRoot && GameObject.Find("BackgroundRoot"))
+        var legacyBackground = GameObject.Find("BackgroundRoot");
+        if (player && enemy && player.spriteRoot && enemy.spriteRoot && legacyBackground)
         {
-            gameObject.AddComponent<EchoGrove>().Build(Camera.main);
+            var arena = gameObject.AddComponent<EchoGrove>();
+            arena.Build(Camera.main);
+            // Retire the old sprite layers only once their replacement is ready.
+            if (arena.Ready) legacyBackground.SetActive(false);
             var effects = new GameObject("Combat audio");
             effects.transform.SetParent(transform,false);
             effects.AddComponent<CombatAudio>();

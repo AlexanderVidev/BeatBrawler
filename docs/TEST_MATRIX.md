@@ -1,5 +1,9 @@
 # Verification matrix
 
+## Windows PlayMode at 441a4eba
+
+The owner supplied a Unity 6000.7.1f1 run lasting 421 seconds. 66 of 71 passed, five failed, none skipped. The three bundled full tracks dispatched all 757 beats with zero skips. Lantern Drift, Prism Drive and Voltage Rush had p95 delays of 20.38, 20.53 and 20.67 ms respectively. The missing practice recordings remain unverified. Recheck the Main scene, opening strike at 95.703125 BPM and all three practice maps after the staging repairs. Keep the 33 ms limit and duplicate and skip checks.
+
 ## Phase 6 evidence checklist — [portable results](evidence/PHASE_6_PORTABLE.md)
 
 Run `python Tools/windows_rc.py --stage-only` to create the [Windows verification kit](WINDOWS_RC.md). Require both XML suites, the Main matrix, build log, candidate hashes, profile CSV pairs and physical test notes from one revision.

@@ -43,8 +43,11 @@ public class HealthBarUI : MonoBehaviour
             {
                 healthText.fontStyle = FontStyles.Bold;
                 healthText.color = Color.white;
-                healthText.outlineColor = new Color32(8, 15, 28, 255);
-                healthText.outlineWidth = .24f;
+                if (healthText.font && healthText.fontSharedMaterial)
+                {
+                    healthText.outlineColor = new Color32(8, 15, 28, 255);
+                    healthText.outlineWidth = .24f;
+                }
             }
         }
         Refresh();

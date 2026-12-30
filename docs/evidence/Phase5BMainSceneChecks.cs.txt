@@ -1143,23 +1143,16 @@ public class Phase4MainSceneChecks
             yield return null;
         }
         Assert.IsTrue(lesson.Done,$"stuck {lesson.Current} dx={e.MovementX-p.MovementX} beat={clock.CurrentBeatIndex}");
-        Assert.AreEqual("Training complete!",gm.victoryText.text);
-        yield return new WaitForSecondsRealtime(1);
-        CaptureVisual($"trained-{side}");
-        yield return null;
         var menu=gm.GetComponent<MatchMenuView>();
-        CheckOptions(menu,"PLAY","HOW TO PLAY");
-        if(side<0) ClickOption(menu,"PLAY");
-        else
-        {
-            ClickOption(menu,"HOW TO PLAY");
-            Assert.IsTrue(menu.GuideVisible);
-            ClickOption(menu,"BACK");
-            ClickOption(menu,"PLAY");
-        }
+        yield return new WaitForSecondsRealtime(.3f);
+        CaptureVisual($"trained-{side}");
+        yield return new WaitForSecondsRealtime(1.5f);
+        Assert.IsTrue(menu.GuideVisible);
         Assert.IsNull(gm.Lesson);
-        Assert.IsTrue(gm.songMenuPanel.activeSelf);
         Assert.IsFalse(gm.victoryPanel.activeSelf);
+        CheckOptions(menu,"BACK","TUTORIAL");
+        ClickOption(menu,"BACK");
+        ClickOption(menu,"PLAY");
         Assert.IsTrue(gm.LaunchFullTrack(gm.songLibrary[3]));
         Assert.IsNull(gm.Lesson);
     }

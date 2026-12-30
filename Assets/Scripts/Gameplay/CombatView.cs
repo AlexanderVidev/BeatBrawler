@@ -18,6 +18,15 @@ public sealed class CombatView : MonoBehaviour
     GUIStyle label;
     Sprite[] idle, run, strike, hit, death;
     float previousX;
+    double sampledTick;
+    bool walking;
+
+    void ResetMotion()
+    {
+        previousX=fighter.MovementX;
+        sampledTick=Time.fixedTimeAsDouble;
+        walking=false;
+    }
     float guardBlend, tilt;
     internal bool HasReplacementArt => idle != null;
     bool QueuedStrike => fighter is PlayerController p && p.QueuedAction == CombatAction.Attack;
@@ -64,7 +73,7 @@ public sealed class CombatView : MonoBehaviour
             set.idle=Load("Idle");
         }
         SetSkin(fighter.team==Team.Player ? 0 : 1);
-        previousX=transform.position.x;
+        ResetMotion();
     }
 
     internal string PreviewName(int index) => skins[index].name;
@@ -98,8 +107,14 @@ public sealed class CombatView : MonoBehaviour
 
     void DrawFrame(bool preparing)
     {
-        bool walking = Mathf.Abs(transform.position.x-previousX) > .0001f;
-        previousX = transform.position.x;
+        // A second render of one enemy physics step is not a stop.
+        if (!(fighter is ReactiveEnemyController) || sampledTick!=Time.fixedTimeAsDouble)
+        {
+            float x=fighter.MovementX;
+            walking=Mathf.Abs(x-previousX) > .0001f;
+            previousX=x;
+            sampledTick=Time.fixedTimeAsDouble;
+        }
         var loop = walking ? run : idle;
         float age = Time.time-strikeAt;
         float sinceHit = Time.time-impactAt;
@@ -185,6 +200,7 @@ public sealed class CombatView : MonoBehaviour
 
     public void ResetView()
     {
+        ResetMotion();
         tilt=0;
         down = wasGuarding = wasPreparing = false;
         impactAt = deathAt = strikeAt = -10;

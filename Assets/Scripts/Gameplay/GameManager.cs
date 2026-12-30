@@ -71,7 +71,7 @@ public class GameManager : MonoBehaviour
         if(Lesson==null || hasEnded || !((attacker==player && target==enemy) ||
             (attacker==enemy && target==player))) return;
         Lesson.Contact(attacker==player,blocked,perfect,beat,heavy);
-        if(Lesson.Done) FinishRound("Training complete!");
+        if(Lesson.Done) FinishRound("End of tutorial");
     }
     private MatchMenuView menuView;
     private CombatContactResolver contacts;
@@ -179,6 +179,11 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
+        if(hasEnded && Lesson!=null && Lesson.Done)
+        {
+            if(Time.unscaledTime>=RevealResultAt) ReturnToGuide();
+            return;
+        }
         if(Lesson!=null && !hasEnded && AudioSync.Instance && !AudioSync.Instance.IsPaused)
         {
             Lesson.Observe(player.MovementX,enemy.MovementX,player.Airborne);
@@ -351,7 +356,7 @@ public class GameManager : MonoBehaviour
 
         bool knockout=(player && player.health && player.health.currentHealth<=0) ||
             (enemy && enemy.health && enemy.health.currentHealth<=0);
-        RevealResultAt=Time.unscaledTime+(knockout ? (PresentationSettings.ReducedEffects ? .40f : .52f) : 0f);
+        RevealResultAt=Time.unscaledTime+(Lesson!=null && Lesson.Done ? 1.5f : knockout ? (PresentationSettings.ReducedEffects ? .40f : .52f) : 0f);
         if (victoryText) victoryText.text = result;
         if (victoryPanel) victoryPanel.SetActive(true);
 
@@ -555,3 +560,4 @@ public class GameManager : MonoBehaviour
         foreach (var l in parallaxLayers) if (l) l.SetActive(on);
     }
 }
+

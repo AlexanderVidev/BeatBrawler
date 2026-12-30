@@ -11,7 +11,7 @@ Ember and Frost are the two selectable fighters. Either can face the other in Ec
 | [Dark forest](https://val-demar.itch.io/dark-forest) | Echo Grove scenery | CC0 on creator listing. Keep a copy of the listing. |
 | [Rajdhani](https://github.com/google/fonts/tree/main/ofl/rajdhani) | Regular and bold type | OFL 1.1. Retain copyright and license notices. |
 
-Sunset Relay uses project-authored procedural scenery. The project also supplies the combat cues, ground and interface graphics. See the [archive manifest](../ThirdParty/Phase5A/manifest.json) for hashes and the [art guide](PHASE_5A_ART_DIRECTION.md) for sprite geometry.
+Sunset Relay uses project-authored procedural scenery. The project also supplies the combat cues, ground and interface graphics. See the [archive manifest](../ThirdParty/ArtSources/manifest.json) for hashes and the [art guide](ART_DIRECTION.md) for sprite geometry.
 
 ## Match music
 
@@ -21,4 +21,4 @@ The timing suite also exercises three short practice maps with silent fixtures i
 
 ## Distribution
 
-Keep the build private until contributor permissions, music terms and package notices are confirmed. See [project history](REPOSITORY_TRANSFER.md) and the [Windows procedure](WINDOWS_RC.md).
+Keep the build private until contributor permissions, music terms and package notices are confirmed. See [project history](PROJECT_HISTORY.md) and the [Windows procedure](WINDOWS_BUILD.md).

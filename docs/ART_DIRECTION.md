@@ -17,4 +17,4 @@ Echo Grove uses five 512 × 360 forest layers. Sunset Relay uses procedural pixe
 
 ## Source verification
 
-The [archive guide](../ThirdParty/Phase5A/README.md) explains how to compare all four archives with the manifest. The [asset inventory](ASSET_PROVENANCE.md) identifies sources and license evidence.
+The [archive guide](../ThirdParty/ArtSources/README.md) explains how to compare all four archives with the manifest. The [asset inventory](ASSET_PROVENANCE.md) identifies sources and license evidence.

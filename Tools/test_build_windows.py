@@ -1,7 +1,7 @@
 import tempfile
 from pathlib import Path
 import unittest
-from windows_rc import results
+from build_windows import results
 
 
 class ReleaseGateTests(unittest.TestCase):
@@ -31,3 +31,19 @@ class ReleaseGateTests(unittest.TestCase):
             beats.write_text("# bufferFull=True duplicates=0\nindex,skipped,delay_ms\n0,0,10\n")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+    def test_source_zip_excludes_build_outputs(self):
+        import build_windows
+        from unittest.mock import patch
+        from zipfile import ZipFile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("Assets/game.cs", "Tools/build_windows.py", "Tools/bin/cache", "Builds/old.zip", ".env"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("example")
+            archive = root / "source.zip"
+            with patch.object(build_windows, "ROOT", root):
+                build_windows.archive_source(archive)
+            with ZipFile(archive) as source:
+                self.assertEqual(set(source.namelist()), {"Assets/game.cs", "Tools/build_windows.py"})

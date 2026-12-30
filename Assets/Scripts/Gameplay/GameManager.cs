@@ -143,7 +143,7 @@ public class GameManager : MonoBehaviour
         foreach(var (key,title,gain,first,end) in new[] { ("lantern-drift","Lantern Drift",1.24f,12,188),
             ("prism-drive","Prism Drive",.88f,4,244), ("voltage-rush","Voltage Rush",.68f,0,304) })
         {
-            string path="Phase5E/"+key;
+            string path="MatchMusic/"+key;
             var clip=Resources.Load<AudioClip>(path);
             var map=Resources.Load<TextAsset>(path+"-map");
             if(!clip || !map) { Debug.LogWarning("Missing full track or map: "+title); continue; }

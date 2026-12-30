@@ -2,6 +2,12 @@
 
 A single-player rhythm fighter built with **Unity, C# and Python**. Move freely, time attacks to the music and face an opponent that adapts to your last 32 actions.
 
+## Play on Windows
+
+**Have `BeatBrawler-Windows-x64.zip`?** Right-click the ZIP, choose **Extract All**, open the extracted folder and double-click **BeatBrawler.exe**. Keep the whole folder together. The player needs no Unity installation. Start with **How to Play → Tutorial** or choose **Play** to set up a match.
+
+**Used Code → Download ZIP?** GitHub supplies the Unity source. Install Unity **6000.7.1f1** with Windows build support and Python **3.11+**, extract the ZIP to a short path such as `C:\BB`, then double-click **Build and Play.cmd**. The first build runs the tests and takes several minutes. The game opens on success. [Build details and troubleshooting](docs/WINDOWS_BUILD.md)
+
 ![BeatBrawler title screen with Ember and Frost in Echo Grove](docs/images/title.png)
 
 [Playtest guide](docs/QUICK_START.md) · [Engineering case study](docs/PORTFOLIO.md) · [Full roadmap](docs/ROADMAP.md) · [Windows results](docs/evidence/WINDOWS_3b66a4d.md)
@@ -38,8 +44,8 @@ I developed the core player mechanics and helped design the interface. I indepen
 | 6 · Automated verification and packaging | Run cross-platform tests, package the Windows build and measure timing. | Complete |
 | 7 · Engineering documentation | Document the architecture, benchmark results and Windows build with gameplay screenshots. | Complete |
 
-[Explore all seven phases](docs/ROADMAP.md) · [Project history](docs/REPOSITORY_TRANSFER.md)
+[Explore all seven phases](docs/ROADMAP.md) · [Project history](docs/PROJECT_HISTORY.md)
 
 ## Run and verify
 
-Use the [Windows build instructions](docs/WINDOWS_RC.md) for the Unity 6000.7.1f1 build. The [portable verification suite](docs/evidence/PHASE_6_PORTABLE.md) runs without Unity. See [test coverage](docs/TEST_MATRIX.md) for the scope of each result.
+Use the [Windows build instructions](docs/WINDOWS_BUILD.md) for the Unity 6000.7.1f1 build. The [portable verification suite](docs/evidence/PORTABLE_RESULTS.md) runs without Unity. See [test coverage](docs/TEST_MATRIX.md) for the scope of each result.

@@ -33,7 +33,7 @@ Enemy movement advanced on physics ticks. At higher rendering rates, a second dr
 
 ## Verification and tradeoffs
 
-The [portable checks](evidence/PHASE_6_PORTABLE.md) exercise timing, combat cadence and the opponent without an editor. Setting a track tempo to zero in a disposable checkout demonstrated that malformed input fails the suite. Unity covers scene integration, including state cleanup across 20 accelerated rematches.
+The [portable checks](evidence/PORTABLE_RESULTS.md) exercise timing, combat cadence and the opponent without an editor. Setting a track tempo to zero in a disposable checkout demonstrated that malformed input fails the suite. Unity covers scene integration, including state cleanup across 20 accelerated rematches.
 
 The [Windows candidate](evidence/WINDOWS_3b66a4d.md) passed 72 Unity tests. The measured p95 dispatch delays were 19.99 ms and 19.70 ms in two single-round captures against a 33 ms target. Neither run lost or duplicated a recorded beat. Longer sessions and physical audio checks are still needed to characterize what players hear.
 
@@ -41,6 +41,6 @@ The [Windows candidate](evidence/WINDOWS_3b66a4d.md) passed 72 Unity tests. The 
 
 My independent work focused on beat scheduling, opponent behavior, combat and interface revisions, and repeatable verification.
 
-[Project history](REPOSITORY_TRANSFER.md) · [Asset sources](ASSET_PROVENANCE.md)
+[Project history](PROJECT_HISTORY.md) · [Asset sources](ASSET_PROVENANCE.md)
 
 [Full engineering roadmap](ROADMAP.md)

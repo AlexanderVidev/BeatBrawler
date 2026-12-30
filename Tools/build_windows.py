@@ -19,6 +19,18 @@ VERSION = (json.loads(KIT.read_text())["editor"] if KIT.exists() else
 DEFAULT = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Unity/Hub/Editor" / VERSION / "Editor/Unity.exe"
 
 
+PLAYER_GUIDE = """BeatBrawler | Windows x64
+
+1. Extract the whole ZIP to a folder you can write to.
+2. Double-click BeatBrawler.exe. Keep the Data folder, DLLs and Notices beside it.
+3. Choose How to Play > Tutorial, or Play to set up a fight.
+
+A/D or arrows: move    Space: jump    J: light attack
+H: charge and release a heavy attack    K: guard    Esc: pause
+Use Settings to change keys or adjust sound. No Unity installation is needed.
+"""
+
+
 def require(condition, reason):
     if not condition:
         raise RuntimeError(reason)
@@ -42,6 +54,18 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def archive_source(archive):
+    """Stage only project inputs from an extracted GitHub source ZIP."""
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for folder in ("Assets", "Packages", "ProjectSettings", "Tools", "ThirdParty"):
+            for path in sorted((ROOT / folder).rglob("*")):
+                rel = path.relative_to(ROOT)
+                if "__pycache__" in rel.parts or (folder == "Tools" and {"bin", "obj"} & set(rel.parts)):
+                    continue
+                if path.is_file() and path.resolve().is_relative_to(ROOT):
+                    bundle.write(path, rel)
+
+
 def stage(out, revision):
     project = out / "project"
     project.mkdir()
@@ -49,6 +73,8 @@ def stage(out, revision):
     if KIT.exists():
         shutil.copyfile(ROOT / "source.zip", archive)
         require(digest(archive) == json.loads(KIT.read_text())["sourceSHA256"], "Damaged kit")
+    elif revision == "source-zip":
+        archive_source(archive)
     else:
         subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision,
                         "Assets", "Packages", "ProjectSettings", "Tools", "ThirdParty"], cwd=ROOT, check=True,
@@ -57,13 +83,13 @@ def stage(out, revision):
         source.extractall(project)
     require((project / "ProjectSettings/ProjectVersion.txt").read_text().splitlines()[0].split()[1] == VERSION,
             "Editor version mismatch")
-    songs = list((project / "Assets/Resources/Phase5E").glob("*.ogg"))
+    songs = list((project / "Assets/Resources/MatchMusic").glob("*.ogg"))
     require(len(songs) == 3, "Expected three full tracks")
     for song in songs:
         with song.open("rb") as stream:
             require(stream.read(4) == b"OggS", f"Missing OGG data in {song}")
     excluded = []
-    for track in (project / "Assets/Songs/Phase3").glob("*.ogg"):
+    for track in (project / "Assets/Songs/PracticeMaps").glob("*.ogg"):
         if track.stat().st_size < 512 and track.read_bytes().startswith(b"version https://git-lfs"):
             excluded.append(track.name)
             # Only remove pointer placeholders in this new build workspace.
@@ -71,7 +97,7 @@ def stage(out, revision):
             track.with_suffix(".ogg.meta").unlink()
     if excluded:
         (project / "omitted-practice.txt").write_text("\n".join(sorted(excluded)))
-    subprocess.run([sys.executable, "Tools/stage_echo.py"], cwd=project, check=True)
+    subprocess.run([sys.executable, "Tools/stage_game_art.py"], cwd=project, check=True)
     artwork = list((project / "Assets/Resources/EchoGrove").glob("*.bytes"))
     require(len(artwork) == 15 and all(f.read_bytes().startswith(b"\x89PNG") for f in artwork),
             "Missing or corrupt staged art")
@@ -98,11 +124,14 @@ def main():
     parser.add_argument("--editor", type=Path, default=DEFAULT)
     parser.add_argument("--stage-only", action="store_true")
     parser.add_argument("--runtime", type=Path, help="Cached official Windows embed ZIP for kit creation")
+    parser.add_argument("--play", action="store_true", help="Start the verified player after building")
     args = parser.parse_args()
     if not args.stage_only:
         require(os.name == "nt" and args.editor.is_file(), f"Install and activate Unity {VERSION} or pass --editor")
     if KIT.exists():
         revision = json.loads(KIT.read_text())["revision"]
+    elif not (ROOT / ".git").exists():
+        revision = "source-zip"
     else:
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         print("Exporting commit", revision, "without local edits")
@@ -124,9 +153,9 @@ def main():
             with zipfile.ZipFile(out / "BeatBrawler-Windows-Kit.zip", "w", zipfile.ZIP_DEFLATED) as kit:
                 kit.write(out / "source.zip", "source.zip")
                 kit.write(manifest, "kit.json")
-                kit.write(project / "Tools/windows_rc.py", "Tools/windows_rc.py")
+                kit.write(project / "Tools/build_windows.py", "Tools/build_windows.py")
                 kit.write(project / "Tools/profile_summary.py", "Tools/profile_summary.py")
-                kit.write(ROOT / "docs/WINDOWS_RC.md", "README.md")
+                kit.write(ROOT / "docs/WINDOWS_BUILD.md", "README.md")
                 launcher = (project / "Tools/Build.cmd").read_text(encoding="ascii")
                 kit.writestr("Build.cmd", launcher.replace("\n", "\r\n"))
                 bundle_runtime(kit, args.runtime)
@@ -173,7 +202,7 @@ def main():
         require((player / name).is_file() and (player / name).stat().st_size, f"Missing {name}")
     notices = player / "Notices"
     notices.mkdir()
-    art = project / "ThirdParty/Phase5A"
+    art = project / "ThirdParty/ArtSources"
     shutil.copyfile(art / "manifest.json", notices / "Art.json")
     for source, member in [("Martial Hero 3", "Martial Hero 3/License.txt"),
                            ("Medieval Warrior Pack 3", "Medieval Warrior Pack 3/License.txt"),
@@ -185,8 +214,9 @@ def main():
         if license_file.is_file():
             shutil.copyfile(license_file, notices / (license_file.parent.name + "-" + license_file.name))
     # Unity symbol and diagnostic folders can contain source and local paths.
-    package = out / "BeatBrawler-private.zip"
+    package = out / "BeatBrawler-Windows-x64.zip"
     with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("START HERE.txt", PLAYER_GUIDE)
         for f in sorted(player.rglob("*")):
             rel = f.relative_to(player)
             if f.is_file() and not any("DoNotShip" in p or "BackUpThisFolder" in p for p in rel.parts):
@@ -195,6 +225,10 @@ def main():
                   zipSHA256=digest(package))
     save()
     print(manifest.read_text())
+    print("Play:", exe, flush=True)
+    print("Player ZIP:", package, flush=True)
+    if args.play:
+        subprocess.Popen([str(exe)], cwd=player)
 
 
 if __name__ == "__main__":

@@ -193,7 +193,7 @@ public sealed class CombatView : MonoBehaviour
     void Play(string action, float phase)
     {
         if (!anim || !anim.isActiveAndEnabled || !anim.runtimeAnimatorController) return;
-        string prefix = fighter.team == Team.Player ? "Samurai" : "Skeleton";
+        string prefix = fighter.team == Team.Player ? "Player" : "Opponent";
         int state = Animator.StringToHash("Base Layer." + prefix + action);
         if (anim.HasState(0,state)) anim.Play(state,0,phase);
     }

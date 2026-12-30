@@ -34,7 +34,7 @@ These seven completed milestones describe the playable Windows build and its eng
 
 - **Observation.** Record completed actions, including idle beats. Exclude the current and future beats from predictions.
 - **Prediction.** Compare action frequencies with the moves that tend to follow the last action. Use smoothed frequencies when few transitions are available.
-- **Response.** Combine the prediction with music context, distance, recovery and difficulty. Verify behavior with [seeded simulations](AI_BENCHMARK.md) and [Unity checks](evidence/PHASE_4_WINDOWS_FINAL_2026-12-27.md).
+- **Response.** Combine the prediction with music context, distance, recovery and difficulty. Verify behavior with [seeded simulations](AI_BENCHMARK.md) and [Unity checks](evidence/OPPONENT_TESTS_2026-12-27.md).
 
 ## 5 · Game experience
 
@@ -52,7 +52,7 @@ These seven completed milestones describe the playable Windows build and its eng
 
 ## 6 · Verify and package
 
-The [portable checks](evidence/PHASE_6_PORTABLE.md) cover timing, malformed inputs, AI and combat cadence. The [Windows candidate](evidence/WINDOWS_3b66a4d.md) passed the Unity suites and produced two measured traces. Scripted openings and accelerated rematches cover state transitions.
+The [portable checks](evidence/PORTABLE_RESULTS.md) cover timing, malformed inputs, AI and combat cadence. The [Windows candidate](evidence/WINDOWS_3b66a4d.md) passed the Unity suites and produced two measured traces. Scripted openings and accelerated rematches cover state transitions.
 
 ## 7 · Engineering documentation
 
@@ -60,4 +60,4 @@ The [game overview](../README.md) shows the title screen, matchup and combat. Th
 
 ## Release scope
 
-This roadmap covers the private build. See [Windows verification](WINDOWS_RC.md) for the release procedure and [asset sources](ASSET_PROVENANCE.md) for distribution considerations.
+This roadmap covers the private build. See [Windows verification](WINDOWS_BUILD.md) for the release procedure and [asset sources](ASSET_PROVENANCE.md) for distribution considerations.

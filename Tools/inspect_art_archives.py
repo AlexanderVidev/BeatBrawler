@@ -1,4 +1,4 @@
-"""Verify the Phase 5A sources and prepare a Phase 5B import outside Unity Assets."""
+"""Verify the art sources and prepare a preview outside Unity Assets."""
 
 import argparse
 import hashlib
@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "ThirdParty" / "Phase5A"
+SOURCE = ROOT / "ThirdParty" / "ArtSources"
 FIGHTERS = (
     {
         "name": "Hero", "archive": "Martial Hero 3.zip", "prefix": "Martial Hero 3/Sprite",

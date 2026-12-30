@@ -1,8 +1,6 @@
 # Play BeatBrawler
 
-Use the private Windows build or a staged Unity workspace. See the [Windows build guide](WINDOWS_RC.md) for setup.
-
-1. Launch `BeatBrawler.exe` from the Windows build folder. For editor testing, open the project in Unity Hub with the version in `ProjectSettings/ProjectVersion.txt`, load `Assets/Scenes/Main.unity` and press Play.
+1. Right-click `BeatBrawler-Windows-x64.zip` and choose **Extract All**. Open the extracted folder and launch `BeatBrawler.exe`. If you see `Assets` and `ProjectSettings`, you have the [source ZIP](WINDOWS_BUILD.md). Run **Build and Play.cmd** after installing the build prerequisites.
 2. Choose **How to Play → Tutorial**. Practice movement, crossing, jumping, striking, guarding, perfect blocks, counterattacks and heavy attacks. The lesson automatically returns to the guide.
 3. Choose **Play**. Choose Echo Grove or Sunset Relay and pick Ember or Frost. Set the difficulty to Easy, Standard or Hard. Choose Lantern Drift, Prism Drive or Voltage Rush. Press **Fight** to start.
 4. After a knockout, choose **Rematch**, **Change Setup** or **Title**.

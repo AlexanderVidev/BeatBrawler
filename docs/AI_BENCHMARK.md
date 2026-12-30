@@ -15,7 +15,7 @@ The runner uses three short test maps. These fixtures are separate from the thre
 Run from the repository root with .NET 8. The runner links the gameplay scheduler's companion AI, song-context and contact source files directly.
 
 ```sh
-dotnet run --project Tools/AICheck -- Assets/Songs/Phase3/copper-current.json Assets/Songs/Phase3/slate-circuit.json Assets/Songs/Phase3/static-relay.json
+dotnet run --project Tools/AICheck -- Assets/Songs/PracticeMaps/copper-current.json Assets/Songs/PracticeMaps/slate-circuit.json Assets/Songs/PracticeMaps/static-relay.json
 ```
 
 The runner outputs JSON with deterministic checks, prediction counts, policy probes and match rows. It uses player seeds 1000–1031 and corresponding AI seeds 51000–51031 for the match matrix. Prediction trials use 160 beats per seed. Each policy/profile/tier group runs 96 simulated matches across the three tracks. The benchmark starts both fighters at 100 HP and uses 10 damage or 2 chip damage. Each 16-beat block opens with three out-of-range beats. Range follows the same schedule for every policy. Damage is simultaneous in the simulation, including a possible double KO draw. Movement and sprite/hitbox contacts are checked separately in Unity.
@@ -49,6 +49,6 @@ In the Standard attack-spam scenario, Adaptive guarded 2,976 of 3,352 in-range r
 
 ## Applying the results to play
 
-The simulation measures prediction accuracy against scripted profiles. Live fighters can jump, cross sides, turn automatically, charge a heavy strike and prevent damage with a timed guard. To evaluate those interactions, use the [playtest guide](QUICK_START.md). For reproducible prediction counts, see the [portable results](evidence/PHASE_6_PORTABLE.md).
+The simulation measures prediction accuracy against scripted profiles. Live fighters can jump, cross sides, turn automatically, charge a heavy strike and prevent damage with a timed guard. To evaluate those interactions, use the [playtest guide](QUICK_START.md). For reproducible prediction counts, see the [portable results](evidence/PORTABLE_RESULTS.md).
 
 [Full engineering roadmap](ROADMAP.md)

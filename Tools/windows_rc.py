@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -11,7 +12,9 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = (ROOT / "ProjectSettings/ProjectVersion.txt").read_text().splitlines()[0].split()[1]
+KIT = ROOT / "kit.json"
+VERSION = (json.loads(KIT.read_text())["editor"] if KIT.exists() else
+           (ROOT / "ProjectSettings/ProjectVersion.txt").read_text().splitlines()[0].split()[1])
 DEFAULT = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Unity/Hub/Editor" / VERSION / "Editor/Unity.exe"
 
 
@@ -38,10 +41,22 @@ def stage(out, revision):
     project = out / "project"
     project.mkdir()
     archive = out / "source.zip"
-    subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision,
-                    "Assets", "Packages", "ProjectSettings", "Tools", "ThirdParty"], cwd=ROOT, check=True)
+    if KIT.exists():
+        shutil.copyfile(ROOT / "source.zip", archive)
+        require(digest(archive) == json.loads(KIT.read_text())["sourceSHA256"], "Damaged kit")
+    else:
+        subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision,
+                        "Assets", "Packages", "ProjectSettings", "Tools", "ThirdParty"], cwd=ROOT, check=True,
+                       env={**os.environ, "GIT_LFS_SKIP_SMUDGE": "1"})
     with zipfile.ZipFile(archive) as source:
         source.extractall(project)
+    require((project / "ProjectSettings/ProjectVersion.txt").read_text().splitlines()[0].split()[1] == VERSION,
+            "Editor version mismatch")
+    songs = list((project / "Assets/Resources/Phase5E").glob("*.ogg"))
+    require(len(songs) == 3, "Expected three full tracks")
+    for song in songs:
+        with song.open("rb") as stream:
+            require(stream.read(4) == b"OggS", f"Missing OGG data in {song}")
     excluded = []
     for track in (project / "Assets/Songs/Phase3").glob("*.ogg"):
         if track.stat().st_size < 512 and track.read_bytes().startswith(b"version https://git-lfs"):
@@ -63,9 +78,11 @@ def main():
     args = parser.parse_args()
     if not args.stage_only:
         require(os.name == "nt" and args.editor.is_file(), f"Install and activate Unity {VERSION} or pass --editor")
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    require(not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT),
-            "Commit tracked changes before building from HEAD")
+    if KIT.exists():
+        revision = json.loads(KIT.read_text())["revision"]
+    else:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        print("Exporting commit", revision, "without local edits")
     parent = ROOT / "Builds"
     parent.mkdir(exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix=revision[:8] + "-", dir=parent))
@@ -80,6 +97,13 @@ def main():
 
     save()
     if args.stage_only:
+        if not KIT.exists():
+            with zipfile.ZipFile(out / "BeatBrawler-Windows-Kit.zip", "w", zipfile.ZIP_DEFLATED) as kit:
+                kit.write(out / "source.zip", "source.zip")
+                kit.write(manifest, "kit.json")
+                kit.write(project / "Tools/windows_rc.py", "Tools/windows_rc.py")
+                kit.write(ROOT / "docs/WINDOWS_RC.md", "README.md")
+                kit.writestr("Build.cmd", '@echo off\r\ncd /d "%~dp0"\r\npy -3.12 Tools\\windows_rc.py\r\nif errorlevel 1 echo Build failed. Check the output above and Unity logs.\r\npause\r\n')
         return
     editor = args.editor.resolve()
 
@@ -104,6 +128,19 @@ def main():
     unity("Build", "-quit", "-buildWindows64Player", exe)
     for name in ("BeatBrawler.exe", "UnityPlayer.dll", "BeatBrawler_Data/globalgamemanagers"):
         require((player / name).is_file() and (player / name).stat().st_size, f"Missing {name}")
+    notices = player / "Notices"
+    notices.mkdir()
+    art = project / "ThirdParty/Phase5A"
+    shutil.copyfile(art / "manifest.json", notices / "Art.json")
+    for source, member in [("Martial Hero 3", "Martial Hero 3/License.txt"),
+                           ("Medieval Warrior Pack 3", "Medieval Warrior Pack 3/License.txt"),
+                           ("Rajdhani-source", "Rajdhani/OFL.txt")]:
+        with zipfile.ZipFile(art / (source + ".zip")) as z:
+            (notices / (source + ".txt")).write_bytes(z.read(member))
+    shutil.copyfile(project / "Packages/packages-lock.json", notices / "packages-lock.json")
+    for license_file in (project / "Library/PackageCache").glob("*/LICENSE*"):
+        if license_file.is_file():
+            shutil.copyfile(license_file, notices / (license_file.parent.name + "-" + license_file.name))
     # Unity symbol and diagnostic folders can contain source and local paths.
     package = out / "BeatBrawler-private.zip"
     with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as bundle:

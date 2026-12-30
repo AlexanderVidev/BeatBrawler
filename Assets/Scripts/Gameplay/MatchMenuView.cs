@@ -295,7 +295,7 @@ public sealed class MatchMenuView : MonoBehaviour
                 Option(new Rect(670,446,240,42),match.Lesson!=null?"HOW TO PLAY":"CHANGE SETUP",match.ReturnToTrackSelection);
                 break;
             case 4:
-                Option(new Rect(40,459,420,54),"REPLAY TUTORIAL",match.ResetFight,true);
+                Option(new Rect(40,459,420,54),"PLAY",()=>{ match.ReturnToTitle(); match.OnClickStartGame(); },true);
                 Option(new Rect(474,459,446,54),"HOW TO PLAY",match.ReturnToGuide);
                 break;
         }
@@ -795,7 +795,7 @@ public sealed class MatchMenuView : MonoBehaviour
         if(tutorial)
         {
             Print(new Rect(40,145,860,90),"READY FOR THE RING",56,Mint,TextAnchor.MiddleCenter,true);
-            Print(new Rect(40,236,860,60),"Replay the lesson or return to the controls.",20,Paper,TextAnchor.MiddleCenter);
+            Print(new Rect(40,236,860,60),"Choose a fight or review the controls.",20,Paper,TextAnchor.MiddleCenter);
             return;
         }
         for(int i=0;i<2;i++)
@@ -816,3 +816,4 @@ public sealed class MatchMenuView : MonoBehaviour
         }
     }
 }
+

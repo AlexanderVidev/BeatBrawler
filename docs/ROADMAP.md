@@ -137,7 +137,7 @@ Windows Unity 6000.7.1f1: first targeted run 1 EditMode + 44 PlayMode + 24 Main 
 ### 5G.4 — Simplify the menu and tutorial (BB-024/023, BB-031)
 
 - Home title screen: game name, prominent Play and How to Play, calm artwork/space; remove excess straplines, control legend, navigation hints, decorations and redundant text. Retain a small Exit utility only if needed for desktop usability. No extra player-facing main actions or clutter.
-- How to Play: concise controls and two clear actions, Back and Tutorial (rename Start Training). Remove Choose Track. Tutorial completion returns to How to Play/title with Replay Tutorial if helpful; no direct track picker from training. Normal match setup comes from Play on the title.
+- How to Play: concise controls and two clear actions, Back and Tutorial (rename Start Training). Remove Choose Track. Tutorial completion offers Play to enter Fight Setup and How to Play to reopen the guide.
 - Play opens a clean fight setup. Label the arena selector Map instead of Stage. Show selected map visually. Remove Show Practice / Show Full Tracks and practice tracks from normal selection. Only full-length songs appear in Play. Keep short tracks internally for tutorial and regression tests, no asset deletion. Keep difficulty and direct song selection clear.
 - Acceptance: keyboard and mouse navigation, no dead focus/wrap positions after removed controls, explicit back routes, no normal-match launch from tutorial, no hidden practice toggle, 720p and 1080p with no overlapping or crowded labels.
 
@@ -214,7 +214,9 @@ Re-run updated EditMode, PlayMode, supplemental Main, Python/CLI benchmarks and 
 
 Still defer online multiplayer, story/campaign, complex progression, large roster/maps, mobile ports, player-uploaded music, neural/RL redesign unless separately approved. Aim for a small excellent local duel. A charged strike is an adopted feature target subject to balanced implementation or explicit owner-approved deferral; jumping, full screen traversal, crossover, meaningful AI improvement, better home/HUD and clear normal gameplay are adopted priorities. Content targets and exact timing/damage/art choices are provisional until verified. Nothing in this roadmap authorizes purchases, external publication or use of protected assets/music.
 
-**Immediate task:** 5G.9R owner visual review and 5G.8 physical playtest/actual audio-device acceptance; repair confirmed issues. Keep default J/H unless the owner approves a change. Do not advance to Phase 6 before the new exit gate passes.
+**5G.11–12:** Owner approved Encore and Fight Setup V2. Tutorial completion now opens Fight Setup through Play or returns to How to Play.
+
+**Immediate task:** Finish physical controls and audio checks, verify settings persistence and rerun the updated regression suite before Phase 6. Keep J/H as the default.
 
 
 Windows standalone player build succeeded: 0 errors, 9 warnings, 118,703,685 bytes; `outputs/BeatBrawler-5G9/BeatBrawler.exe` in the local verification workspace. Previous 5G.8 build preserved. Executable startup is not independently smoke-tested in this revision; prior 5G.8 startup passed. No build binaries committed.

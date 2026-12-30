@@ -1,5 +1,9 @@
 # Project state — 2026-12-25
 
+## Phase 5G.13 — Automatic tutorial exit and enemy movement (2026-12-29)
+
+The arena shows End of Tutorial for 1.5 seconds before returning to the guide. Enemy locomotion now samples movement once per physics tick. A Windows player probe drove the lesson state through the final heavy contact and verified automatic return. Both skins retained Move for eight draw calls in one movement tick. Confirm the original visual symptom in normal play during the final controls check.
+
 ## Phase 5G.12 — Tutorial exit (2026-12-29)
 
 Play opens Fight Setup. How to Play returns to the guide. Both pointer routes passed in the Windows player using a forced lesson ending. Full lesson progression and editor tests remain to be rerun.

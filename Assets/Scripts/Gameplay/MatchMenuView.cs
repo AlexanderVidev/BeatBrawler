@@ -197,7 +197,7 @@ public sealed class MatchMenuView : MonoBehaviour
         if(!match) return -1;
         if(match.PauseVisible) return 6;
         if(!match.MenuVisible) return -1;
-        if(Visible(match.victoryPanel) || Visible(match.songPromptPanel)) return match.Lesson!=null ? 4 : 3;
+        if(Visible(match.victoryPanel) || Visible(match.songPromptPanel)) return 3;
         if(Visible(match.songMenuPanel)) return showFighterChooser ? 5 : 2;
         return showGuide ? 1 : 0;
     }
@@ -294,10 +294,6 @@ public sealed class MatchMenuView : MonoBehaviour
                 Option(new Rect(418,446,240,42),"RESTART",match.ResetFight);
                 Option(new Rect(670,446,240,42),match.Lesson!=null?"HOW TO PLAY":"CHANGE SETUP",match.ReturnToTrackSelection);
                 break;
-            case 4:
-                Option(new Rect(40,459,420,54),"PLAY",()=>{ match.ReturnToTitle(); match.OnClickStartGame(); },true);
-                Option(new Rect(474,459,446,54),"HOW TO PLAY",match.ReturnToGuide);
-                break;
         }
         selectedIndex=Mathf.Clamp(selectedIndex,0,Mathf.Max(0,options.Count-1));
         return screen;
@@ -331,7 +327,6 @@ public sealed class MatchMenuView : MonoBehaviour
                 if(page==1) SetGuide(false);
                 else if(page==5) CloseFighterChooser();
                 else if(page==2 || page==3) match.ReturnToTitle();
-                else if(page==4) match.ReturnToGuide();
                 else return false;
                 return true;
             default: return false;
@@ -575,7 +570,7 @@ public sealed class MatchMenuView : MonoBehaviour
 
     void OnGUI()
     {
-        if(match && Visible(match.victoryPanel) && Time.unscaledTime<match.RevealResultAt)
+        if(match && Visible(match.victoryPanel) && (match.Lesson?.Done==true || Time.unscaledTime<match.RevealResultAt))
         {
             if(Event.current.type==EventType.Repaint)
             {
@@ -588,6 +583,13 @@ public sealed class MatchMenuView : MonoBehaviour
                 {
                     Life(match.player,hero,false);
                     Life(match.enemy,rival,true);
+                    if(match.Lesson?.Done==true)
+                    {
+                        Surface(new Rect(365,11,230,54),Deep);
+                        Label(new Rect(365,11,230,54),"END OF TUTORIAL",button,Mint);
+                        DrawImpacts();
+                        return;
+                    }
                     Surface(new Rect(376,11,208,54),Deep);
                     Label(new Rect(376,14,208,25),"K.O.",button,Gold);
                     DrawImpacts();
@@ -620,7 +622,7 @@ public sealed class MatchMenuView : MonoBehaviour
         try
         {
             int screen=RefreshMenuOptions();
-            if(screen==3 || screen==4) DrawResult();
+            if(screen==3) DrawResult();
             else if(screen==2) DrawTracks();
             else if(screen==5) DrawFighterChooser();
             else if(screen==6) DrawPaused();
@@ -788,16 +790,9 @@ public sealed class MatchMenuView : MonoBehaviour
 
     void DrawResult()
     {
-        bool tutorial=match.Lesson!=null;
         bool win=match.enemy.health.currentHealth==0 && match.player.health.currentHealth>0;
-        string outcome=tutorial?"LESSON COMPLETE":win?"VICTORY":match.enemy.health.currentHealth>0?"DEFEAT":"DOUBLE K.O.";
+        string outcome=win?"VICTORY":match.enemy.health.currentHealth>0?"DEFEAT":"DOUBLE K.O.";
         Header(outcome,"TIME   "+GameManager.FormatElapsed(match.FightElapsedSeconds));
-        if(tutorial)
-        {
-            Print(new Rect(40,145,860,90),"READY FOR THE RING",56,Mint,TextAnchor.MiddleCenter,true);
-            Print(new Rect(40,236,860,60),"Choose a fight or review the controls.",20,Paper,TextAnchor.MiddleCenter);
-            return;
-        }
         for(int i=0;i<2;i++)
         {
             float x=40+i*450;

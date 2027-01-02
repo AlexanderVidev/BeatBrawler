@@ -2,6 +2,8 @@
 
 A single-player rhythm fighter built with **Unity, C# and Python**. Move freely, time attacks to the music and face an opponent that adapts to your last 32 actions.
 
+[See the combat system](#how-a-fight-works) · [Review my contribution](#my-contribution) · [Check the test results](docs/evidence/WINDOWS_3b66a4d.md)
+
 ## Play on Windows
 
 **Have `BeatBrawler-Windows-x64.zip`?** Right-click the ZIP, choose **Extract All**, open the extracted folder and double-click **BeatBrawler.exe**. Keep the whole folder together. The player needs no Unity installation. Start with **How to Play → Tutorial** or choose **Play** to set up a match.
